@@ -1,4 +1,4 @@
-import { PowerLabError, assertProbabilityOpen01 } from '../engine/errors.js';
+import { PowerLabError, assertProbabilityOpen01, assertProbabilityClosed01 } from '../engine/errors.js';
 
 const SQRT2 = Math.SQRT2;
 const SQRT2PI = Math.sqrt(2 * Math.PI);
