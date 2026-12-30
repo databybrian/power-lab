@@ -70,7 +70,8 @@ export function prop2SampleSize({
   const zBeta = normalQuantile(power);
   const n1Exact = ((1 + 1 / k) * (zAlpha + zBeta) ** 2) / (hAbs * hAbs);
 
-  let n1 = Math.max(2, Math.ceil(n1Exact));
+  const minN1 = Math.max(2, Math.ceil(2 / k));
+  let n1 = Math.max(minN1, Math.ceil(n1Exact));
   let n2 = Math.ceil(k * n1);
   while (prop2ArcsinePower({ n1, n2, h, alpha, alternative }) < power) {
     n1 += 1;
@@ -80,7 +81,7 @@ export function prop2SampleSize({
     }
   }
 
-  const powerBelow = n1 > 1 ? prop2ArcsinePower({ n1: n1 - 1, n2: Math.max(1, Math.ceil(k * (n1 - 1))), h, alpha, alternative }) : 0;
+  const powerBelow = n1 > minN1 ? prop2ArcsinePower({ n1: n1 - 1, n2: Math.ceil(k * (n1 - 1)), h, alpha, alternative }) : null;
 
   return {
     methodId: 'PL-PROP-2-01',
@@ -91,8 +92,8 @@ export function prop2SampleSize({
     n2,
     totalAnalyzable: n1 + n2,
     achievedPower: prop2ArcsinePower({ n1, n2, h, alpha, alternative }),
-    belowTargetAtN1Minus1: n1 === 2 ? null : powerBelow < power,
-    minimumAtBoundary: n1 === 2 && n1Exact < 2,
+    belowTargetAtN1Minus1: powerBelow == null ? null : powerBelow < power,
+    minimumAtBoundary: n1 === minN1 && n1Exact < minN1,
   };
 }
 
