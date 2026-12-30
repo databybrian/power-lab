@@ -1,19 +1,19 @@
 import { assertFinitePositive, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
-import { fQuantile, noncentralFCdf, solveMonotoneRoot } from '../math/special.js';
+import { fQuantile, noncentralFCdf, noncentralFSurvival, solveMonotoneRoot } from '../math/special.js';
 
 export function anova1wPower({nPerGroup,groups,f,alpha=0.05}) {
   if(!Number.isInteger(groups)||groups<2) throw new PowerLabError('DOMAIN_ERROR','groups must be an integer >= 2.',{groups});
   if(!Number.isInteger(nPerGroup)||nPerGroup<2) throw new PowerLabError('DOMAIN_ERROR','nPerGroup must be an integer >= 2.',{nPerGroup});
   assertFinitePositive(f,'f');assertProbabilityOpen01(alpha,'alpha');
   const df1=groups-1,df2=groups*(nPerGroup-1),lambda=groups*nPerGroup*f*f;
-  return 1-noncentralFCdf(fQuantile(1-alpha,df1,df2),df1,df2,lambda);
+  return noncentralFSurvival(fQuantile(1-alpha,df1,df2),df1,df2,lambda);
 }
 export function anova1wSampleSize({groups,f,power,alpha=0.05}) {
   if(!Number.isInteger(groups)||groups<2) throw new PowerLabError('DOMAIN_ERROR','groups must be an integer >= 2.',{groups});
   assertFinitePositive(f,'f');assertPowerAboveAlpha(power,alpha);
   const continuousPower=(n)=>{
     const df1=groups-1,df2=groups*(n-1),lambda=groups*n*f*f;
-    return 1-noncentralFCdf(fQuantile(1-alpha,df1,df2),df1,df2,lambda);
+    return noncentralFSurvival(fQuantile(1-alpha,df1,df2),df1,df2,lambda);
   };
   let hi=4;
   while(continuousPower(hi)<power){
