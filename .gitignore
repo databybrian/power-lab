@@ -1,0 +1,11 @@
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Local scratch / secrets
+.env
+.env.*
+*.local

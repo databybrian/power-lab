@@ -1,0 +1,75 @@
+/* Local fonts only (SIL Open Font License — bundled in lib/fonts/) */
+@font-face {
+  font-family: "Archivo";
+  src: url("../lib/fonts/Archivo-Variable.woff2") format("woff2");
+  font-weight: 600 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Figtree";
+  src: url("../lib/fonts/Figtree-Variable.woff2") format("woff2");
+  font-weight: 400 600;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  /* Core surfaces & parent palette */
+  --bg-page: #000000;
+  --bg-surface: #0b1113;
+  --shell-purple-start: #2b1b4d;
+  --shell-purple-end: #140d26;
+  --border-plum: #3b2f5e;
+  --label-lilac: #c9bdf0;
+
+  /* Accents (meaningful, non-decorative) */
+  --accent-teal: #0d9488;
+  --accent-blue: #4c879e;
+  --accent-plum: #7c5cbf;
+  --accent-amber: #f59e0b;
+
+  /* Text */
+  --text-primary: #f1f5f9;
+  --text-muted: #94a3b8;
+
+  /* Typography */
+  --font-heading: "Archivo", system-ui, sans-serif;
+  --font-body: "Figtree", system-ui, sans-serif;
+}
+
+.pl-shell-bar {
+  background: linear-gradient(180deg, var(--shell-purple-start), var(--shell-purple-end));
+  border-color: var(--border-plum);
+  color: var(--text-primary);
+}
+
+.pl-shell-label {
+  color: var(--label-lilac);
+  font-family: var(--font-body);
+  font-weight: 500;
+}
+
+.pl-panel {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-plum);
+}
+
+.pl-btn-primary {
+  background: var(--accent-teal);
+  color: var(--text-primary);
+}
+
+/* Methodological advisories vs. neutral design choices */
+.pl-advisory--method {
+  border-left: 3px solid var(--accent-amber);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+}
+
+.pl-advisory--choice {
+  border-left: 3px solid var(--accent-blue);
+  background: var(--bg-surface);
+  color: var(--text-muted);
+}
