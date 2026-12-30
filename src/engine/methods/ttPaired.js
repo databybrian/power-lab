@@ -1,4 +1,4 @@
-import { assertAlternative, assertFinitePositive, assertProbabilityOpen01, PowerLabError } from '../errors.js';
+import { assertAlternative, assertFinitePositive, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
 import { noncentralTCdf, solveMonotoneRoot, tQuantile } from '../math/special.js';
 
 export function ttPairedPower({n,dz,alpha=0.05,alternative='two-sided'}) {
@@ -10,7 +10,7 @@ export function ttPairedPower({n,dz,alpha=0.05,alternative='two-sided'}) {
   return noncentralTCdf(-critical,df,ncp)+(1-noncentralTCdf(critical,df,ncp));
 }
 export function ttPairedSampleSize({dz,power,alpha=0.05,alternative='two-sided'}) {
-  assertFinitePositive(dz,'dz');assertProbabilityOpen01(power,'power');assertProbabilityOpen01(alpha,'alpha');assertAlternative(alternative);
+  assertFinitePositive(dz,'dz');assertPowerAboveAlpha(power,alpha);assertAlternative(alternative);
   const continuousPower=(n)=>{
     const df=n-1,ncp=dz*Math.sqrt(n),critical=tQuantile(alternative==='one-sided'?1-alpha:1-alpha/2,df);
     return alternative==='one-sided'?1-noncentralTCdf(critical,df,ncp):
