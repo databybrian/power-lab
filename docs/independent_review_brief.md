@@ -4,11 +4,12 @@
 
 ## 1. Product and current scope
 
-Power Lab is a browser-based statistical power and sample-size calculator. The active engine currently contains five method IDs:
+Power Lab is a browser-based statistical power and sample-size calculator. The active engine currently contains six method IDs:
 
 | Method ID | Method | Review status |
 |---|---|---|
-| PL-TT-ONE-01 | One-sample t-test | Newly implemented; validation pending |
+| PL-TT-ONE-01 | One-sample t-test | Selected pinned reference checks passed; broader review ongoing |
+| PL-TT-WELCH-01 | Welch independent-samples t-test | Newly implemented; validation pending |
 | PL-TT-IND-01 | Independent two-sample pooled-variance t-test | Selected pinned reference checks passed; broader review ongoing |
 | PL-TT-PAIRED-01 | Paired t-test | Selected pinned reference checks passed; broader review ongoing |
 | PL-ANOVA-1W-01 | Balanced one-way fixed-effects omnibus ANOVA | Selected pinned reference checks passed; broader review ongoing |
