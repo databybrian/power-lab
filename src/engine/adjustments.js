@@ -70,3 +70,55 @@ export function applyAdjustments({
     warnings,
   };
 }
+
+// Apply a common attrition assumption to each method-specific analysis allocation.
+// This preserves group balance/ratio instead of inflating only the pooled total.
+export function applyAttritionToAllocation({ methodId, sampleSize, attritionRate = 0, groups = null }) {
+  if (!sampleSize || !Number.isInteger(sampleSize.totalAnalyzable) || sampleSize.totalAnalyzable <= 0) {
+    throw new PowerLabError('DOMAIN_ERROR', 'sampleSize must contain a positive integer totalAnalyzable value.', { sampleSize });
+  }
+  const base = applyAdjustments({ n0Analyzable: sampleSize.totalAnalyzable, attritionRate });
+  const inflate = (n) => Math.ceil(n / (1 - attritionRate));
+  let recruitmentAllocation;
+  let recruitmentUnit;
+
+  if (methodId === 'PL-TT-ONE-01') {
+    recruitmentAllocation = { nRecruit: inflate(sampleSize.n) };
+    recruitmentUnit = 'observations';
+  } else if (methodId === 'PL-TT-PAIRED-01') {
+    recruitmentAllocation = { nPairsRecruit: inflate(sampleSize.n) };
+    recruitmentUnit = 'complete pairs';
+  } else if (methodId === 'PL-PROP-PAIRED-01') {
+    recruitmentAllocation = { nPairsRecruit: inflate(sampleSize.nPairs) };
+    recruitmentUnit = 'complete pairs';
+  } else if (methodId === 'PL-ANOVA-1W-01') {
+    if (!Number.isInteger(groups) || groups < 2) {
+      throw new PowerLabError('DOMAIN_ERROR', 'groups must be an integer >= 2 for ANOVA attrition allocation.', { groups });
+    }
+    recruitmentAllocation = { nPerGroupRecruit: inflate(sampleSize.nPerGroup), groups };
+    recruitmentUnit = 'participants';
+  } else if (['PL-TT-IND-01', 'PL-TT-WELCH-01', 'PL-PROP-2-01'].includes(methodId)) {
+    recruitmentAllocation = {
+      n1Recruit: inflate(sampleSize.n1),
+      n2Recruit: inflate(sampleSize.n2),
+    };
+    recruitmentUnit = 'participants';
+  } else {
+    throw new PowerLabError('DOMAIN_ERROR', 'No attrition allocation rule is registered for this method.', { methodId });
+  }
+
+  const nRecruit = recruitmentAllocation.nRecruit
+    ?? recruitmentAllocation.nPairsRecruit
+    ?? (recruitmentAllocation.nPerGroupRecruit !== undefined
+      ? recruitmentAllocation.nPerGroupRecruit * recruitmentAllocation.groups
+      : recruitmentAllocation.n1Recruit + recruitmentAllocation.n2Recruit);
+
+  return {
+    ...base,
+    nRecruit,
+    recruitmentAllocation,
+    recruitmentUnit,
+    step3AttritionAdjusted: nRecruit,
+    step4OperationalParticipants: nRecruit,
+  };
+}
