@@ -40,6 +40,14 @@ export const WARNING_CATALOG = Object.freeze({
     message:
       'Low event rates or extreme anticipated proportions can affect approximation accuracy. Inspect expected cell counts before finalizing the sample size.',
   },
+  'W-MCNEMAR-01': {
+    code: 'W-MCNEMAR-01',
+    severity: 'advisory',
+    label: 'Advisory · Exact McNemar test',
+    evaluate: ({ methodId }) => methodId === 'PL-PROP-PAIRED-01',
+    message:
+      'The conditional exact McNemar test uses only discordant pairs. Its power is discrete and the exact test may be conservative. The joint discordance probabilities p12 and p21 must be justified; marginal pre/post proportions alone are insufficient.',
+  },
   'W-WELCH-01': {
     code: 'W-WELCH-01',
     severity: 'advisory',
