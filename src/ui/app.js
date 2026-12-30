@@ -21,10 +21,11 @@ function renderInputs(){
   wrap.appendChild(input);host.appendChild(wrap);
  });
 }
-function adjusted(n0){
+function adjusted(n0,methodId){
  const a=state.adjustments;
  if(!Number.isInteger(a.m)||a.m<1)throw new PowerLabError('DOMAIN_ERROR','Cluster size m must be a whole number of at least 1.',{m:a.m});
  if(!Number.isFinite(a.icc)||a.icc<0||a.icc>=1)throw new PowerLabError('DOMAIN_ERROR','ICC must be in [0, 1).',{icc:a.icc});
+ if(methodId==='PL-TT-PAIRED-01'&&(a.m>1||a.icc>0))throw new PowerLabError('UNSUPPORTED_DESIGN','Cluster inflation is disabled for paired t-tests because the current adjustment treats n as individual analysis units, whereas this method counts complete pairs. A clustered-pair design needs a separate specification.',{methodId,m:a.m,icc:a.icc});
  const cluster=(a.m>1||a.icc>0)?{clusterSize:a.m,icc:a.icc,recruitCompleteClusters:true}:null;
  const r=applyAdjustments({n0Analyzable:n0,cluster,attritionRate:a.r});
  return {...r,deff:r.step2Deff,nRecruit:r.step4OperationalParticipants,clusters:r.step4Clusters,nOperational:r.step4OperationalParticipants,flags:r.warnings};
@@ -41,7 +42,7 @@ function calculate(){
  $('error-banner').hidden=true;
  try{
   const id=state.methodId,p=state.params[id],ep=id==='PL-TT-PAIRED-01'?{...p,dz:p.d}:p,entry=ENGINE_REGISTRY[id],ss=entry.sampleSize(ep);
-  const n=ss.n1??ss.nPerGroup??ss.n,nTotal=ss.totalAnalyzable,adj=adjusted(nTotal),cp=id==='PL-PROP-2-01'?{...ep,h:ss.h}:ep;
+  const n=ss.n1??ss.nPerGroup??ss.n,nTotal=ss.totalAnalyzable,adj=adjusted(nTotal,id),cp=id==='PL-PROP-2-01'?{...ep,h:ss.h}:ep;
   const curve=buildPowerCurve({methodId:id,params:cp,sampleSizes:grid(n)});
   state.result={id,p,ep,ss,n,nTotal,adj,curve};renderOutputs();
  }catch(e){state.result=null;showError(e);}
