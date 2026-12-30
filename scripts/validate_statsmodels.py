@@ -12,6 +12,27 @@ print("Python:", platform.python_version())
 print("statsmodels:", statsmodels.__version__)
 alpha, target = 0.05, 0.80
 
+import scipy
+from scipy.optimize import brentq
+from scipy.stats import nct, t
+print("SciPy:", scipy.__version__)
+if scipy.__version__ != "1.17.0":
+    raise RuntimeError("Expected SciPy 1.17.0")
+
+def welch_power(n1, n2, mean_diff, sd1, sd2, alpha):
+    v1, v2 = sd1**2 / n1, sd2**2 / n2
+    df = (v1 + v2)**2 / (v1**2 / (n1 - 1) + v2**2 / (n2 - 1))
+    ncp = mean_diff / math.sqrt(v1 + v2)
+    critical = t.ppf(1 - alpha / 2, df)
+    return float(nct.cdf(-critical, df, ncp) + nct.sf(critical, df, ncp))
+
+for mean_diff, sd1, sd2, ratio in [(5, 10, 15, 1), (5, 10, 15, 1.5)]:
+    exact = brentq(lambda n1: welch_power(n1, ratio*n1, mean_diff, sd1, sd2, alpha) - target, 3, 1000)
+    n1 = math.ceil(exact)
+    n2 = math.ceil(ratio*n1)
+    achieved = welch_power(n1, n2, mean_diff, sd1, sd2, alpha)
+    print("WELCH:", {"n1_exact": exact, "n1": n1, "n2": n2, "power": achieved})
+
 one = TTestPower()
 for effect, alternative, label in [(0.5, "two-sided", "TT-ONE-01"), (-0.5, "smaller", "TT-ONE-01-LESS")]:
     exact = one.solve_power(effect_size=effect, nobs=None, alpha=alpha, power=target, alternative=alternative)
