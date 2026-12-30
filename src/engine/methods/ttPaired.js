@@ -5,14 +5,14 @@ export function ttPairedPower({n,dz,alpha=0.05,alternative='two-sided'}) {
   if(!Number.isInteger(n)||n<2) throw new PowerLabError('DOMAIN_ERROR','n must be an integer >= 2.',{n});
   assertFinitePositive(dz,'dz');assertProbabilityOpen01(alpha,'alpha');assertAlternative(alternative);
   const df=n-1,ncp=dz*Math.sqrt(n);
-  if(alternative==='one-sided') return noncentralTCdf(--tQuantile(alpha,df),df,-ncp);
+  if(alternative==='one-sided') return noncentralTCdf(-tQuantile(alpha,df),df,-ncp);
   const critical=-tQuantile(alpha/2,df);
   return noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
 }
 export function ttPairedSampleSize({dz,power,alpha=0.05,alternative='two-sided'}) {
   assertFinitePositive(dz,'dz');assertPowerAboveAlpha(power,alpha);assertAlternative(alternative);
   const continuousPower=(n)=>{
-    const df=n-1,ncp=dz*Math.sqrt(n),critical=tQuantile(alternative==='one-sided'?1-alpha:1-alpha/2,df);
+    const df=n-1,ncp=dz*Math.sqrt(n),critical=-tQuantile(alternative==='one-sided'?alpha:alpha/2,df);
     return alternative==='one-sided'?noncentralTCdf(-critical,df,-ncp):
       noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
   };
