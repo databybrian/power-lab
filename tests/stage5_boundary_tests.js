@@ -4,8 +4,6 @@ import { ttIndSampleSize } from '../src/engine/methods/ttInd.js';
 import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { ttOneSampleSize } from '../src/engine/methods/ttOne.js';
-import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
-import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { prop2SampleSize, prop2UnpooledNormalPower } from '../src/engine/methods/prop2.js';
 import { ttWelchSampleSize } from '../src/engine/methods/ttWelch.js';
 import { applyAdjustments } from '../src/engine/adjustments.js';
