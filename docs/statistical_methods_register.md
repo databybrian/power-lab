@@ -7,14 +7,14 @@
 | Method ID | Design | Current implementation | Main assumptions / limits |
 |---|---|---|---|
 | `PL-TT-ONE-01` | One-sample t-test | Noncentral t | Independent observations; fixed reference value; signed effect direction |
+| `PL-TT-WELCH-01` | Welch independent-samples t-test | Welch-Satterthwaite df with noncentral-t approximation | Independent observations; separate group SDs; two-sided only in initial release |
 | `PL-TT-IND-01` | Independent two-sample t-test | Pooled-variance noncentral t | Independent observations, equal population variances, common SD, specified allocation |
 | `PL-TT-PAIRED-01` | Paired t-test | Noncentral t on within-pair differences | Correct pairing; independent pairs; inference based on distribution of differences |
 | `PL-ANOVA-1W-01` | One-way fixed-effects ANOVA | Noncentral F, balanced groups | Independent observations, common within-group variance, equal group sizes; omnibus test only |
 | `PL-PROP-2-01` | Two independent proportions | Cohen's h arcsine-square-root normal approximation | Independent groups; no continuity correction; approximation, not exact binomial inference |
 
 Planned but not implemented:
-- `PL-TT-ONE-01`: one-sample t-test.
-- `PL-TT-WELCH-01`: Welch independent-samples t-test.
+- `PL-PROP-PAIRED-01`: McNemar paired binary-outcome test.
 - `PL-PROP-PAIRED-01`: McNemar paired binary-outcome test.
 - A separate cluster-randomised-trial method, after its design and inference assumptions are specified.
 
@@ -29,7 +29,15 @@ Planned but not implemented:
 - Sample-size unit: independent observations.
 - Does not handle pairing, repeated measures or clustering.
 
-### 2.2 PL-TT-IND-01 — Independent two-sample t-test
+### 2.2 PL-TT-WELCH-01 — Welch independent-samples t-test
+
+- Test: two-sided Welch t-test for independent group means with unequal variances.
+- Inputs: absolute mean difference, separate group SDs and allocation ratio.
+- Welch-Satterthwaite degrees of freedom and noncentral-t power approximation.
+- The noncentral-t representation is approximate, not an exact distribution for Welch's statistic under unequal variances.
+- Initial release is two-sided only; independent observations; no clustering or covariate adjustment.
+
+### 2.3 PL-TT-IND-01 — Independent two-sample t-test
 
 - Null: equal population means.
 - Alternative: one-sided or two-sided.
@@ -41,7 +49,7 @@ Planned but not implemented:
 - One-sided direction: positive d represents `mean1 > mean2`; this direction must be visible to users.
 - Excludes unequal variances, Welch inference, paired observations and cluster-randomised inference.
 
-### 2.3 PL-TT-PAIRED-01 — Paired t-test
+### 2.4 PL-TT-PAIRED-01 — Paired t-test
 
 - Null: mean within-pair difference equals zero.
 - Test statistic: one-sample t statistic applied to within-pair differences.
@@ -52,7 +60,7 @@ Planned but not implemented:
 - One-sided direction: positive dz means the declared subtraction order yields a positive mean difference. The subtraction order must be stated.
 - Cluster inflation is currently disabled for this method; clustered pairs require a separate specification.
 
-### 2.4 PL-ANOVA-1W-01 — One-way fixed-effects omnibus ANOVA
+### 2.5 PL-ANOVA-1W-01 — One-way fixed-effects omnibus ANOVA
 
 - Null: all group means are equal.
 - Alternative: at least one group mean differs.
@@ -64,7 +72,7 @@ Planned but not implemented:
 - Balanced group sizes only.
 - Omnibus power does not establish power for pairwise contrasts or multiplicity-adjusted comparisons.
 
-### 2.5 PL-PROP-2-01 — Two independent proportions
+### 2.6 PL-PROP-2-01 — Two independent proportions
 
 - Primary method: normal approximation after arcsine-square-root transformation, parameterised by Cohen's h.
 - Effect size: `h = 2 asin(sqrt(p1)) - 2 asin(sqrt(p2))`.
