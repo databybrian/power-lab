@@ -54,6 +54,9 @@ export function prop2SampleSize({
   assertAlternative(alternative);
 
   const h = cohensH(p1, p2, alternative);
+  if (h === 0) {
+    throw new PowerLabError('DOMAIN_ERROR', 'p1 and p2 must differ; Cohen\'s h is zero.', { p1, p2, h });
+  }
   if (alternative === 'one-sided' && h <= 0) {
     throw new PowerLabError(
       'DOMAIN_ERROR',
