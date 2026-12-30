@@ -20,6 +20,7 @@ export function erf(x) {
 }
 
 function erfcApprox(x) {
+  if (x === 0) return 1;
   const ax = Math.abs(x);
   const t = 1 / (1 + 0.5 * ax);
   const tail = t * Math.exp(
