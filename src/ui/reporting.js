@@ -10,7 +10,7 @@
  */
 
 export const STATUS_BADGE = 'Implemented — Cross-checked (selected matrix)';
-const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
+const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
