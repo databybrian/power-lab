@@ -30,10 +30,10 @@ export function prop2ArcsinePower({ n1, n2, h, alpha = 0.05, alternative = 'two-
 
   const nEff = (2 * n1 * n2) / (n1 + n2);
   if (alternative === 'one-sided') {
-    const zAlpha = normalQuantile(1 - alpha);
+    const zAlpha = -normalQuantile(alpha);
     return normalCdf(h * Math.sqrt(nEff / 2) - zAlpha);
   }
-  const zAlpha2 = normalQuantile(1 - alpha / 2);
+  const zAlpha2 = -normalQuantile(alpha / 2);
   const hAbs = Math.abs(h);
   return (
     normalSurvival(zAlpha2 - hAbs * Math.sqrt(nEff / 2)) +
@@ -66,7 +66,7 @@ export function prop2SampleSize({
   }
 
   const hAbs = Math.abs(h);
-  const zAlpha = alternative === 'one-sided' ? normalQuantile(1 - alpha) : normalQuantile(1 - alpha / 2);
+  const zAlpha = alternative === 'one-sided' ? -normalQuantile(alpha) : -normalQuantile(alpha / 2);
   const zBeta = normalQuantile(power);
   const n1Exact = ((1 + 1 / k) * (zAlpha + zBeta) ** 2) / (hAbs * hAbs);
 
@@ -113,9 +113,9 @@ export function prop2UnpooledNormalPower({ n1, n2, p1, p2, alpha = 0.05, alterna
   }
   const signedDelta = (p1 - p2) / se;
   if (alternative === 'one-sided') {
-    return normalCdf(signedDelta - normalQuantile(1 - alpha));
+    return normalCdf(signedDelta - -normalQuantile(alpha));
   }
   const delta = Math.abs(signedDelta);
-  const z = normalQuantile(1 - alpha / 2);
+  const z = -normalQuantile(alpha / 2);
   return normalSurvival(z - delta) + normalCdf(-delta - z);
 }
