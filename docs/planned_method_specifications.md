@@ -1,8 +1,8 @@
 # Power Lab — Planned Method Specifications (Stage 6)
 
-**Status:** PL-TT-ONE-01 is implemented with validation pending. PL-TT-WELCH-01 and PL-PROP-PAIRED-01 remain specifications proposed for review; neither is implemented or approved for release. The method IDs are reserved pending final acceptance of the specification and reference strategy.
+**Status:** PL-TT-ONE-01 is implemented and selected pinned checks have passed; broader review remains pending. PL-TT-WELCH-01 and PL-PROP-PAIRED-01 remain specifications proposed for review; neither is implemented or approved for release. The method IDs are reserved pending final acceptance of the specification and reference strategy.
 
-## 1. PL-TT-ONE-01 — One-sample t-test (implemented; validation pending)
+## 1. PL-TT-ONE-01 — One-sample t-test (implemented; selected checks passed)
 
 ### Intended use
 Plan a one-sample t-test comparing a population mean with a fixed reference value, such as a baseline target or established benchmark.
