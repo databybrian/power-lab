@@ -1,6 +1,6 @@
 # Power Lab — Planned Method Specifications (Stage 6)
 
-**Status:** PL-TT-ONE-01 is implemented and selected pinned checks have passed; broader review remains pending. PL-TT-WELCH-01 is implemented with validation pending. PL-PROP-PAIRED-01 remains a specification proposed for review and is not implemented or approved for release. The method IDs are reserved pending final acceptance of the specification and reference strategy.
+**Status:** PL-TT-ONE-01 is implemented and selected pinned checks have passed; broader review remains pending. PL-TT-WELCH-01 is implemented with validation pending. PL-PROP-PAIRED-01 is implemented with validation pending; it uses the conditional exact McNemar method from Exact 3.3. The method IDs are reserved pending final acceptance of the specification and reference strategy.
 
 ## 1. PL-TT-ONE-01 — One-sample t-test (implemented; selected checks passed)
 
@@ -62,7 +62,7 @@ The Welch t statistic does not have an exact noncentral-t distribution under une
 - Compare across equal and unequal SDs, balanced and unbalanced allocation, small and large effects, and small/large sample sizes.
 - Statsmodels `TTestIndPower` is not an appropriate direct reference because it implements the pooled-variance independent t-test, not Welch.
 
-## 3. PL-PROP-PAIRED-01 — McNemar test for paired binary outcomes
+## 3. PL-PROP-PAIRED-01 — McNemar test for paired binary outcomes (implemented; validation pending)
 
 ### Intended use
 Plan a paired binary comparison, such as a before/after binary outcome on the same participants or matched pairs.
@@ -96,7 +96,7 @@ The asymptotic McNemar test (with and without continuity correction) may be offe
 - Does not handle clustered pairs, multiple matched controls, incomplete pairs, non-inferiority or equivalence without a separate specification.
 
 ### Reference strategy
-- R: `Exact::power.paired.test(..., method="CM")`, pinned to Exact 3.3, for fixed-n conditional exact power; investigate `MESS::power_mcnemar_test(method="cond.exact")` pinned to MESS 0.6.0 for sample-size cross-check.
+- R: `Exact::power.paired.test(..., method="CM", tsmethod="square")`, pinned to Exact 3.3, for fixed-n conditional exact power and integer sample-size search.
 - Independent implementation: Python enumeration of the trinomial / conditional-binomial distribution, with explicit reproduction of the selected rejection-region convention.
 - Cross-check fixed-n power at multiple discordance rates and n values before trusting any integer sample-size search.
 - Review Berger & Sidik (2003), and the exact McNemar documentation by Fay, before finalising the method.
