@@ -195,6 +195,7 @@ export function buildReportText({
     ``,
     `## Sample Size Summary (Whole Units)`,
     `- Base analyzable sample (n0, total): ${nTotalBase} (${allocation})`,
+    `- Achieved power at rounded base sample: ${(ss.achievedPower * 100).toFixed(4)}% (target ${(params.power * 100).toFixed(2)}%)`,
     `- Adjustments: m=${adjustments.m}, ICC=${adjustments.icc}, r=${adjustments.r}, DEFF=${adj.deff ? adj.deff.toFixed(3) : '1.000'}`,
     `- Recruitment target (total): ${nRecruit}`,
     `- Operational cluster rounding (C × m): ${operational}`,
@@ -243,7 +244,7 @@ export function buildReferenceCode({ methodId, params, ss, adjustments = { m: 1,
     if (Math.abs(k - 1) < 1e-12) {
       rBody = `fit <- pwr::pwr.t.test(d=${d}, sig.level=${alpha}, power=${powerTarget}, type="two.sample", alternative="${rAlt}")
 n1 <- ceiling(fit$n); n2 <- n1
-rounded_power <- pwr::pwr.t.test(n=n1, d=${d}, sig.level=${alpha}, type="two.sample", alternative="${rAlt})$power`;
+rounded_power <- pwr::pwr.t.test(n=n1, d=${d}, sig.level=${alpha}, type="two.sample", alternative="${rAlt}")$power`;
     } else {
       rBody = `n1 <- 2L
 repeat {
@@ -259,17 +260,17 @@ model = TTestIndPower()
 n1_exact = model.solve_power(effect_size=${d}, nobs1=None, alpha=${alpha}, power=${powerTarget}, ratio=${k}, alternative="${pyAlt}")
 n1 = int(__import__("math").ceil(n1_exact))
 n2 = int(__import__("math").ceil(${k} * n1))
-rounded_power = model.power(effect_size=${d}, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt})`;
+rounded_power = model.power(effect_size=${d}, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt}")`;
   } else if (methodId === 'PL-TT-PAIRED-01') {
     const dz = Number(params.d), alpha = Number(params.alpha);
     rBody = `fit <- pwr::pwr.t.test(d=${dz}, sig.level=${alpha}, power=${powerTarget}, type="paired", alternative="${rAlt}")
 n <- ceiling(fit$n)
-rounded_power <- pwr::pwr.t.test(n=n, d=${dz}, sig.level=${alpha}, type="paired", alternative="${rAlt})$power`;
+rounded_power <- pwr::pwr.t.test(n=n, d=${dz}, sig.level=${alpha}, type="paired", alternative="${rAlt}")$power`;
     pyBody = `from statsmodels.stats.power import TTestPower
 model = TTestPower()
 n_exact = model.solve_power(effect_size=${dz}, nobs=None, alpha=${alpha}, power=${powerTarget}, alternative="${pyAlt}")
 n = int(__import__("math").ceil(n_exact))
-rounded_power = model.power(effect_size=${dz}, nobs=n, alpha=${alpha}, alternative="${pyAlt})`;
+rounded_power = model.power(effect_size=${dz}, nobs=n, alpha=${alpha}, alternative="${pyAlt}")`;
   } else if (methodId === 'PL-ANOVA-1W-01') {
     const f = Number(params.f), groups = Number(params.groups), alpha = Number(params.alpha);
     rBody = `fit <- pwr::pwr.anova.test(k=${groups}, f=${f}, sig.level=${alpha}, power=${powerTarget})
@@ -300,7 +301,7 @@ h = float(proportion_effectsize(${p1}, ${p2}))
 n1_exact = model.solve_power(effect_size=h, nobs1=None, alpha=${alpha}, power=${powerTarget}, ratio=${k}, alternative="${pyAlt}")
 n1 = int(__import__("math").ceil(n1_exact))
 n2 = int(__import__("math").ceil(${k} * n1))
-rounded_power = model.power(effect_size=h, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt})`;
+rounded_power = model.power(effect_size=h, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt}")`;
   } else {
     return 'No executable reference template is available for this method.';
   }
