@@ -15,3 +15,5 @@
 | 2026-12-30 | Remove generic DEFF adjustment from the four active calculators | Pooled-total inflation and cluster rounding do not preserve group-specific allocation and cannot solve few-cluster inference; the simple multiplier could be misread as a cluster-trial calculation | Implemented; browser verification pending |
 
 | 2026-12-30 | Implement `PL-TT-ONE-01` one-sample t-test | Uses signed standardised difference and explicit greater/less/two-sided alternatives; validated against the same noncentral-t framework as one-sample t power references | Implemented; selected pinned R/Python, browser and generated-code CI checks passed; broader review remains open |
+
+| 2026-12-30 | Implement `PL-TT-WELCH-01` as a two-sided Welch-Satterthwaite/noncentral-t approximation | Inputs are mean difference and separate group SDs; use powerSurvEpi and SciPy references; explicitly label the noncentral-t distribution as an approximation | Implemented; pinned reference and code-generation checks pending |
