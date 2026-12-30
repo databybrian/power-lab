@@ -10,8 +10,8 @@ export function applyAdjustments({
   cluster = null, // { clusterSize: m, icc: number, recruitCompleteClusters?: boolean }
   attritionRate = 0, // r in [0, 1)
 }) {
-  if (typeof n0Analyzable !== 'number' || !Number.isFinite(n0Analyzable) || n0Analyzable <= 0) {
-    throw new PowerLabError('DOMAIN_ERROR', 'n0Analyzable must be positive.', { n0Analyzable });
+  if (!Number.isInteger(n0Analyzable) || n0Analyzable <= 0) {
+    throw new PowerLabError('DOMAIN_ERROR', 'n0Analyzable must be a positive whole number of analysis units.', { n0Analyzable });
   }
   if (typeof attritionRate !== 'number' || !Number.isFinite(attritionRate) || attritionRate < 0 || attritionRate >= 1) {
     throw new PowerLabError('DOMAIN_ERROR', 'attritionRate must be in [0, 1).', { attritionRate });
@@ -27,7 +27,10 @@ export function applyAdjustments({
   if (cluster !== null) {
     clusterSize = cluster.clusterSize;
     icc = cluster.icc;
-    recruitCompleteClusters = Boolean(cluster.recruitCompleteClusters);
+    recruitCompleteClusters = cluster.recruitCompleteClusters ?? false;
+    if (typeof recruitCompleteClusters !== 'boolean') {
+      throw new PowerLabError('DOMAIN_ERROR', 'recruitCompleteClusters must be a Boolean.', { recruitCompleteClusters });
+    }
 
     if (!Number.isInteger(clusterSize) || clusterSize < 1) {
       throw new PowerLabError('DOMAIN_ERROR', 'clusterSize (m) must be an integer >= 1.', { clusterSize });
