@@ -258,7 +258,7 @@ rounded_power <- pwr::pwr.t.test(n=n, d=${d}, sig.level=${alpha}, type="one.samp
 model = TTestPower()
 n_exact = model.solve_power(effect_size=${d}, nobs=None, alpha=${alpha}, power=${powerTarget}, alternative="${pyDirection}")
 n = int(__import__("math").ceil(n_exact))
-rounded_power = model.power(effect_size=${d}, nobs=n, alpha=${alpha}, alternative="${pyDirection"})`;
+rounded_power = model.power(effect_size=${d}, nobs=n, alpha=${alpha}, alternative="${pyDirection}")`;
   } else if (methodId === 'PL-TT-IND-01') {
     const d = Number(params.d), alpha = Number(params.alpha), k = Number(params.k ?? 1);
     if (Math.abs(k - 1) < 1e-12) {
