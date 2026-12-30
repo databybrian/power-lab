@@ -5,8 +5,8 @@ export function ttPairedPower({n,dz,alpha=0.05,alternative='two-sided'}) {
   if(!Number.isInteger(n)||n<2) throw new PowerLabError('DOMAIN_ERROR','n must be an integer >= 2.',{n});
   assertFinitePositive(dz,'dz');assertProbabilityOpen01(alpha,'alpha');assertAlternative(alternative);
   const df=n-1,ncp=dz*Math.sqrt(n);
-  if(alternative==='one-sided') return noncentralTCdf(-tQuantile(1-alpha,df),df,-ncp);
-  const critical=tQuantile(1-alpha/2,df);
+  if(alternative==='one-sided') return noncentralTCdf(--tQuantile(alpha,df),df,-ncp);
+  const critical=-tQuantile(alpha/2,df);
   return noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
 }
 export function ttPairedSampleSize({dz,power,alpha=0.05,alternative='two-sided'}) {
