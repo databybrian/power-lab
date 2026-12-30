@@ -4,6 +4,7 @@ import { ttIndSampleSize } from '../src/engine/methods/ttInd.js';
 import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { prop2SampleSize, prop2UnpooledNormalPower } from '../src/engine/methods/prop2.js';
+import { ttWelchSampleSize } from '../src/engine/methods/ttWelch.js';
 import { applyAdjustments } from '../src/engine/adjustments.js';
 import { PowerLabError } from '../src/engine/errors.js';
 
@@ -46,5 +47,21 @@ assert.ok(prop2UnpooledNormalPower({ n1: 100, n2: 100, p1: 0.3, p2: 0.5, alpha: 
 // Adjustment inputs must preserve integer analysis units and strict Boolean flags.
 domainError(() => applyAdjustments({ n0Analyzable: 10.5 }), 'fractional analysis units');
 domainError(() => applyAdjustments({ n0Analyzable: 100, cluster: { clusterSize: 10, icc: 0.05, recruitCompleteClusters: 'yes' } }), 'non-Boolean cluster-rounding flag');
+
+// Very large effects should return the minimum admissible allocation rather than fail root bracketing.
+const minIndependent = ttIndSampleSize({ d: 10, alpha: 0.05, power: 0.8, k: 0.1 });
+assert.equal(minIndependent.n1, 20);
+assert.equal(minIndependent.n2, 2);
+assert.equal(minIndependent.minimumAtBoundary, true);
+
+const minWelch = ttWelchSampleSize({ meanDiff: 10000, sd1: 1, sd2: 1, alpha: 0.05, power: 0.8, k: 0.1 });
+assert.equal(minWelch.n1, 30);
+assert.equal(minWelch.n2, 3);
+assert.equal(minWelch.minimumAtBoundary, true);
+
+const minProp = prop2SampleSize({ p1: 0.001, p2: 0.999, alpha: 0.05, power: 0.8, k: 0.1 });
+assert.equal(minProp.n1, 20);
+assert.equal(minProp.n2, 2);
+assert.equal(minProp.minimumAtBoundary, true);
 
 console.log('Power Lab Stage 5 boundary checks passed.');
