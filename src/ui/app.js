@@ -1,364 +1,70 @@
-import {
-  STATUS_BADGE,
-  buildInterpretationHtml,
-  buildReferenceCode,
-  buildReportText,
-  evaluateWarnings,
-} from './reporting.js';
-
-import {
-  applyAdjustments,
-  buildPowerCurve,
-  cohensH,
-  ENGINE_REGISTRY,
-  PowerLabError,
-  prop2UnpooledNormalPower,
-} from '../engine/index.js';
-
-const STATUS_BADGE = 'Implemented — Unvalidated (Stage 3 pending)';
-
-const METHOD_META = {
-  'PL-TT-IND-01': {
-    label: 'Independent two-sample t-test',
-    defaults: { d: 0.5, alpha: 0.05, power: 0.8, k: 1, alternative: 'two-sided' },
-    fields: [
-      { key: 'd', label: "Cohen's d", type: 'number', step: '0.05', min: '0.01' },
-      { key: 'alpha', label: 'Alpha (α)', type: 'number', step: '0.01', min: '0.001', max: '0.99' },
-      { key: 'power', label: 'Target power (1 − β)', type: 'number', step: '0.01', min: '0.05', max: '0.999' },
-      { key: 'k', label: 'Allocation ratio k = n2 / n1', type: 'number', step: '0.1', min: '0.1' },
-      { key: 'alternative', label: 'Alternative', type: 'select', options: ['two-sided', 'one-sided'] },
-    ],
-  },
-  'PL-TT-PAIRED-01': {
-    label: 'Paired t-test',
-    defaults: { d: 0.5, alpha: 0.05, power: 0.8, alternative: 'two-sided' },
-    fields: [
-      { key: 'd', label: "Cohen's d (paired differences)", type: 'number', step: '0.05', min: '0.01' },
-      { key: 'alpha', label: 'Alpha (α)', type: 'number', step: '0.01', min: '0.001', max: '0.99' },
-      { key: 'power', label: 'Target power (1 − β)', type: 'number', step: '0.01', min: '0.05', max: '0.999' },
-      { key: 'alternative', label: 'Alternative', type: 'select', options: ['two-sided', 'one-sided'] },
-    ],
-  },
-  'PL-ANOVA-1W-01': {
-    label: 'One-way ANOVA F-test',
-    defaults: { f: 0.25, groups: 3, alpha: 0.05, power: 0.8 },
-    fields: [
-      { key: 'f', label: "Cohen's f", type: 'number', step: '0.05', min: '0.01' },
-      { key: 'groups', label: 'Number of groups (k)', type: 'number', step: '1', min: '2' },
-      { key: 'alpha', label: 'Alpha (α)', type: 'number', step: '0.01', min: '0.001', max: '0.99' },
-      { key: 'power', label: 'Target power (1 − β)', type: 'number', step: '0.01', min: '0.05', max: '0.999' },
-    ],
-  },
-  'PL-PROP-2-01': {
-    label: 'Two independent proportions (Cohen’s h primary)',
-    defaults: { p1: 0.3, p2: 0.45, alpha: 0.05, power: 0.8, k: 1, alternative: 'two-sided' },
-    fields: [
-      { key: 'p1', label: 'Proportion p1', type: 'number', step: '0.01', min: '0.001', max: '0.999' },
-      { key: 'p2', label: 'Proportion p2', type: 'number', step: '0.01', min: '0.001', max: '0.999' },
-      { key: 'alpha', label: 'Alpha (α)', type: 'number', step: '0.01', min: '0.001', max: '0.99' },
-      { key: 'power', label: 'Target power (1 − β)', type: 'number', step: '0.01', min: '0.05', max: '0.999' },
-      { key: 'k', label: 'Allocation ratio k = n2 / n1', type: 'number', step: '0.1', min: '0.1' },
-      { key: 'alternative', label: 'Alternative', type: 'select', options: ['two-sided', 'one-sided'] },
-    ],
-  },
+import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings } from './reporting.js';
+import { applyAdjustments, buildPowerCurve, ENGINE_REGISTRY, PowerLabError, prop2UnpooledNormalPower } from '../engine/index.js';
+const STATUS_BADGE='Implemented — Unvalidated (Stage 3 pending)';
+const META={
+'PL-TT-IND-01':{label:'Independent two-sample t-test (equal variances)',defaults:{d:.5,alpha:.05,power:.8,k:1,alternative:'two-sided'},fields:[['d',"Cohen's d"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1'],['alternative','Alternative']]},
+'PL-TT-PAIRED-01':{label:'Paired t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},fields:[['d',"Cohen's dz (standardised paired difference)"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
+'PL-ANOVA-1W-01':{label:'One-way ANOVA omnibus F-test',defaults:{f:.25,groups:3,alpha:.05,power:.8},fields:[['f',"Cohen's f"],['groups','Number of groups (k)'],['alpha','Alpha (α)'],['power','Target power (1 − β)']]},
+'PL-PROP-2-01':{label:'Two independent proportions (Cohen’s h)',defaults:{p1:.3,p2:.5,alpha:.05,power:.8,k:1.5,alternative:'two-sided'},fields:[['p1','Proportion p1'],['p2','Proportion p2'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1'],['alternative','Alternative']]}
 };
-
-const state = {
-  methodId: 'PL-TT-IND-01',
-  paramsByMethod: Object.fromEntries(
-    Object.entries(METHOD_META).map(([id, m]) => [id, { ...m.defaults }])
-  ),
-  adjustments: { m: 1, icc: 0, r: 0 },
-  lastResult: null,
-};
-
-const $ = (id) => document.getElementById(id);
-
-function showError(err) {
-  const banner = $('error-banner');
-  banner.hidden = false;
-  if (err instanceof PowerLabError) {
-    $('error-code').textContent = `PowerLabError · ${err.code}`;
-    $('error-message').textContent = err.message;
-    $('error-details').textContent = JSON.stringify(err.details, null, 2);
-  } else {
-    $('error-code').textContent = 'UNEXPECTED_ERROR';
-    $('error-message').textContent = String(err?.message ?? err);
-    $('error-details').textContent = '';
-  }
+const state={methodId:'PL-TT-IND-01',params:Object.fromEntries(Object.entries(META).map(([id,m])=>[id,{...m.defaults}])),adjustments:{m:1,icc:0,r:0},result:null};
+const $=id=>document.getElementById(id);
+function showError(e){$('error-banner').hidden=false;$('error-code').textContent=e instanceof PowerLabError?'PowerLabError · '+e.code:'UNEXPECTED_ERROR';$('error-message').textContent=e.message||String(e);$('error-details').textContent=e.details?JSON.stringify(e.details,null,2):'';}
+function renderInputs(){
+ const host=$('dynamic-inputs');host.replaceChildren();
+ META[state.methodId].fields.forEach(([key,label])=>{
+  const wrap=document.createElement('label');wrap.className='field';const caption=document.createElement('span');caption.textContent=label;wrap.appendChild(caption);
+  let input;
+  if(key==='alternative'){input=document.createElement('select');['two-sided','one-sided'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;input.appendChild(o);});}
+  else{input=document.createElement('input');input.type='number';input.step=key==='groups'?'1':key==='k'?'0.1':'0.01';input.min=key==='groups'?'2':key==='p1'||key==='p2'?'0':key==='alpha'?'0.001':key==='power'?'0.05':'0.001';if(key==='p1'||key==='p2')input.max='1';if(key==='alpha')input.max='.99';if(key==='power')input.max='.999';}
+  input.value=state.params[state.methodId][key];input.addEventListener('change',()=>{state.params[state.methodId][key]=key==='alternative'?input.value:(input.value===''?NaN:Number(input.value));calculate();});
+  wrap.appendChild(input);host.appendChild(wrap);
+ });
 }
-
-function clearError() {
-  $('error-banner').hidden = true;
+function adjusted(n0){
+ const a=state.adjustments,cluster=(a.m>1||a.icc>0)?{clusterSize:a.m,icc:a.icc,recruitCompleteClusters:true}:null;
+ const r=applyAdjustments({n0Analyzable:n0,cluster,attritionRate:a.r});
+ return {...r,deff:r.step2Deff,nRecruit:r.step4OperationalParticipants,clusters:r.step4Clusters,nOperational:r.step4OperationalParticipants,flags:r.warnings};
 }
-
-function renderDynamicInputs() {
-  const meta = METHOD_META[state.methodId];
-  const params = state.paramsByMethod[state.methodId];
-  const host = $('dynamic-inputs');
-  host.innerHTML = '';
-
-  meta.fields.forEach((f) => {
-    const label = document.createElement('label');
-    label.className = 'field';
-    const span = document.createElement('span');
-    span.textContent = f.label;
-    label.appendChild(span);
-
-    let control;
-    if (f.type === 'select') {
-      control = document.createElement('select');
-      f.options.forEach((opt) => {
-        const o = document.createElement('option');
-        o.value = opt;
-        o.textContent = opt;
-        control.appendChild(o);
-      });
-      control.value = params[f.key];
-      control.addEventListener('change', (e) => {
-        state.paramsByMethod[state.methodId][f.key] = e.target.value;
-        runCalculation();
-      });
-    } else {
-      control = document.createElement('input');
-      control.type = 'number';
-      if (f.step) control.step = f.step;
-      if (f.min) control.min = f.min;
-      if (f.max) control.max = f.max;
-      control.value = params[f.key];
-      control.addEventListener('input', (e) => {
-        const num = e.target.value === '' ? NaN : Number(e.target.value);
-        state.paramsByMethod[state.methodId][f.key] = num;
-      });
-    }
-    label.appendChild(control);
-    host.appendChild(label);
-  });
+function grid(n){const lo=Math.max(2,Math.floor(n*.4)),hi=Math.max(lo+12,Math.ceil(n*1.6)),step=Math.max(1,Math.ceil((hi-lo)/24)),s=new Set();for(let x=lo;x<=hi;x+=step)s.add(x);s.add(n);return [...s].sort((a,b)=>a-b);}
+function draw(points,target,n){
+ const w=640,h=260,p={top:20,right:24,bottom:38,left:48},lo=points[0].n,hi=points[points.length-1].n;
+ const X=x=>p.left+(x-lo)/Math.max(1,hi-lo)*(w-p.left-p.right),Y=y=>p.top+(1-y)*(h-p.top-p.bottom);
+ const path=points.map((v,i)=>(i?'L ':'M ')+X(v.n).toFixed(2)+' '+Y(v.power).toFixed(2)).join(' '),chosen=points.find(v=>v.n===n)||points[points.length-1];
+ $('curve-container').innerHTML='<svg viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Sample size versus power"><line x1="'+p.left+'" y1="'+p.top+'" x2="'+p.left+'" y2="'+(h-p.bottom)+'" stroke="#1e2d33"/><line x1="'+p.left+'" y1="'+(h-p.bottom)+'" x2="'+(w-p.right)+'" y2="'+(h-p.bottom)+'" stroke="#1e2d33"/><line x1="'+p.left+'" y1="'+Y(target)+'" x2="'+(w-p.right)+'" y2="'+Y(target)+'" stroke="#f59e0b" stroke-dasharray="4 4"/><path d="'+path+'" fill="none" stroke="#0d9488" stroke-width="2.5"/><circle cx="'+X(chosen.n)+'" cy="'+Y(chosen.power)+'" r="5" fill="#0d9488"/><text x="'+(p.left+6)+'" y="'+(Y(target)-6)+'" fill="#f59e0b">Target '+(target*100).toFixed(0)+'%</text></svg>';
+ $('curve-table').querySelector('tbody').innerHTML=points.map(v=>'<tr><td>'+v.n+'</td><td>'+(v.power*100).toFixed(2)+'%</td></tr>').join('');
 }
-
-function buildCurveGrid(nBase) {
-  const minN = Math.max(4, Math.floor(nBase * 0.4));
-  const maxN = Math.max(minN + 12, Math.ceil(nBase * 1.6));
-  const step = Math.max(1, Math.ceil((maxN - minN) / 24));
-  const grid = new Set();
-  for (let n = minN; n <= maxN; n += step) grid.add(n);
-  grid.add(nBase);
-  return [...grid].sort((a, b) => a - b);
+function calculate(){
+ $('error-banner').hidden=true;
+ try{
+  const id=state.methodId,p=state.params[id],ep=id==='PL-TT-PAIRED-01'?{...p,dz:p.d}:p,entry=ENGINE_REGISTRY[id],ss=entry.sampleSize(ep);
+  const n=ss.n1??ss.nPerGroup??ss.n,nTotal=ss.totalAnalyzable,adj=adjusted(nTotal),cp=id==='PL-PROP-2-01'?{...ep,h:ss.h}:ep;
+  const curve=buildPowerCurve({methodId:id,params:cp,sampleSizes:grid(n)});
+  state.result={id,p,ep,ss,n,nTotal,adj,curve};renderOutputs();
+ }catch(e){state.result=null;showError(e);}
 }
-
-function renderPowerCurve(points, targetPower, selectedN) {
-  const width = 640;
-  const height = 260;
-  const pad = { top: 20, right: 24, bottom: 38, left: 48 };
-  const innerW = width - pad.left - pad.right;
-  const innerH = height - pad.top - pad.bottom;
-
-  const xs = points.map((p) => p.n);
-  const xMin = Math.min(...xs);
-  const xMax = Math.max(...xs);
-  const xScale = (n) => pad.left + ((n - xMin) / Math.max(1, xMax - xMin)) * innerW;
-  const yScale = (p) => pad.top + (1 - p) * innerH;
-
-  const pathD = points
-    .map((pt, i) => `${i === 0 ? 'M' : 'L'} ${xScale(pt.n).toFixed(2)} ${yScale(pt.power).toFixed(2)}`)
-    .join(' ');
-  const targetPt = points.find((pt) => pt.n === selectedN) ?? points[points.length - 1];
-
-  $('curve-container').innerHTML = `
-    <svg viewBox="0 0 ${width} ${height}" xmlns="http://www.w3.org/2000/svg">
-      <line x1="${pad.left}" y1="${pad.top}" x2="${pad.left}" y2="${height - pad.bottom}" stroke="#1e2d33" />
-      <line x1="${pad.left}" y1="${height - pad.bottom}" x2="${width - pad.right}" y2="${height - pad.bottom}" stroke="#1e2d33" />
-      <line x1="${pad.left}" y1="${yScale(targetPower).toFixed(2)}" x2="${width - pad.right}" y2="${yScale(targetPower).toFixed(2)}" stroke="#f59e0b" stroke-dasharray="4 4" />
-      <path d="${pathD}" fill="none" stroke="#0d9488" stroke-width="2.5" />
-      <circle cx="${xScale(targetPt.n).toFixed(2)}" cy="${yScale(targetPt.power).toFixed(2)}" r="5" fill="#0d9488" stroke="#f1f5f9" stroke-width="1.5" />
-      <text x="${pad.left + 6}" y="${yScale(targetPower) - 6}" fill="#f59e0b" font-size="11">Target ${(targetPower * 100).toFixed(0)}%</text>
-      <text x="${width / 2}" y="${height - 8}" fill="#94a3b8" font-size="11" text-anchor="middle">Sample size (n per group / units)</text>
-      <text x="14" y="${height / 2}" fill="#94a3b8" font-size="11" text-anchor="middle" transform="rotate(-90 14 ${height / 2})">Power</text>
-    </svg>
-  `;
-
-  const tbody = $('curve-table').querySelector('tbody');
-  tbody.innerHTML = points
-    .map((pt) => `<tr><td>${pt.n}</td><td>${(pt.power * 100).toFixed(2)}%</td></tr>`)
-    .join('');
+function renderOutputs(){
+ const {id,p,ep,ss,n,nTotal,adj,curve}=state.result;
+ const prop=id==='PL-PROP-2-01'?{hVal:ss.h,primaryPow:ENGINE_REGISTRY[id].power({...ep,h:ss.h,n1:ss.n1,n2:ss.n2}),unpooledPow:prop2UnpooledNormalPower({...ep,n1:ss.n1,n2:ss.n2})}:null;
+ const warnings=evaluateWarnings({methodId:id,params:p,adjustments:state.adjustments,adj});
+ $('caveat-flags').innerHTML=warnings.map(v=>'<div class="caveat"><strong>'+v.code+' · '+v.label+'</strong> — '+v.message+'</div>').join('');
+ $('interpretation-content').innerHTML=buildInterpretationHtml({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,prop2Details:prop});
+ $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
+ $('code-preview').textContent=buildReferenceCode({methodId:id,params:p});$('active-method-id').textContent=id;
+ const allocation=id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
+ const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Design effect (DEFF)',adj.deff.toFixed(3)],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
+ $('kpi-grid').innerHTML=cards.map(v=>'<div class="kpi"><div class="kpi-label">'+v[0]+'</div><div class="kpi-value">'+v[1]+'</div></div>').join('');
+ $('prop2-comparison').hidden=id!=='PL-PROP-2-01';
+ if(prop){$('prop2-primary-val').textContent='h = '+ss.h.toFixed(4)+' · power = '+(prop.primaryPow*100).toFixed(2)+'%';$('prop2-unpooled-val').textContent='power (z) = '+(prop.unpooledPow*100).toFixed(2)+'%';}
+ draw(curve,p.power,n);
 }
-
-function runCalculation() {
-  clearError();
-  const methodId = state.methodId;
-  const params = state.paramsByMethod[methodId];
-  const entry = ENGINE_REGISTRY[methodId];
-
-  try {
-    const ss = entry.sampleSize(params);
-    const nBase = ss.n1 ?? ss.nPerGroup ?? ss.n;
-    const nTotalBase = ss.nTotal ?? (ss.n1 && ss.n2 ? ss.n1 + ss.n2 : nBase * (params.groups ?? 1));
-
-    const adj = applyAdjustments({
-      n0: nTotalBase,
-      m: state.adjustments.m,
-      icc: state.adjustments.icc,
-      r: state.adjustments.r,
-    });
-
-    const curve = buildPowerCurve({
-      methodId,
-      params,
-      sampleSizes: buildCurveGrid(nBase),
-    });
-
-    state.lastResult = { methodId, params, ss, nBase, nTotalBase, adj, curve };
-    renderOutputs();
-  } catch (err) {
-    state.lastResult = null;
-    showError(err);
-  }
-}
-
-function renderOutputs() {
-  const prop2Details =
-  methodId === 'PL-PROP-2-01'
-    ? {
-        hVal: cohensH(params.p1, params.p2),
-        primaryPow: ENGINE_REGISTRY['PL-PROP-2-01'].power({ ...params, n1: ss.n1, n2: ss.n2 }),
-        unpooledPow: prop2UnpooledNormalPower({ ...params, n1: ss.n1, n2: ss.n2 }),
-      }
-    : null;
-
-const warnings = evaluateWarnings({ methodId, params, adjustments: state.adjustments, adj });
-$('caveat-flags').innerHTML = warnings
-  .map(
-    (w) =>
-      `<div class="caveat caveat--${w.severity}"><strong>${w.code} · ${w.label}</strong> — ${w.message}</div>`
-  )
-  .join('');
-
-$('interpretation-content').innerHTML = buildInterpretationHtml({
-  methodId,
-  methodLabel: METHOD_META[methodId].label,
-  params,
-  ss,
-  nTotalBase,
-  adj,
-  adjustments: state.adjustments,
-  prop2Details,
-});
-
-const reportText = buildReportText({
-  methodId,
-  methodLabel: METHOD_META[methodId].label,
-  params,
-  ss,
-  nTotalBase,
-  adj,
-  adjustments: state.adjustments,
-  curve,
-  warnings,
-  prop2Details,
-});
-$('report-preview').textContent = reportText;
-$('code-preview').textContent = buildReferenceCode({ methodId, params });
-  const { methodId, params, ss, nBase, nTotalBase, adj, curve } = state.lastResult;
-  $('active-method-id').textContent = methodId;
-
-  const kpis = [
-    { label: 'Analyzable n (base)', value: String(nTotalBase) },
-    { label: 'DEFF (Step 2)', value: adj.deff ? adj.deff.toFixed(3) : '1.000' },
-    { label: 'Recruitment target (Step 3)', value: String(adj.nRecruit ?? adj.n_r ?? nTotalBase) },
-    { label: 'Operational C × m (Step 4)', value: adj.clusters ? `${adj.clusters} × ${state.adjustments.m} = ${adj.nOperational}` : '—' },
-  ];
-  $('kpi-grid').innerHTML = kpis
-    .map((k) => `<div class="kpi"><div class="kpi-label">${k.label}</div><div class="kpi-value">${k.value}</div></div>`)
-    .join('');
-
-  // PL-PROP-2-01 distinct display
-  const propBox = $('prop2-comparison');
-  if (methodId === 'PL-PROP-2-01') {
-    propBox.hidden = false;
-    const hVal = cohensH(params.p1, params.p2);
-    const primaryPow = ENGINE_REGISTRY['PL-PROP-2-01'].power({ ...params, n1: ss.n1, n2: ss.n2 });
-    const unpooledPow = prop2UnpooledNormalPower({ ...params, n1: ss.n1, n2: ss.n2 });
-    $('prop2-primary-val').textContent = `h = ${hVal.toFixed(4)} · power = ${(primaryPow * 100).toFixed(2)}%`;
-    $('prop2-unpooled-val').textContent = `power (z) = ${(unpooledPow * 100).toFixed(2)}%`;
-  } else {
-    propBox.hidden = true;
-  }
-
-  // Caveat flags (W-CLUSTER-01 / W-ATTRIT-01)
-  const flags = adj.flags ?? adj.warnings ?? [];
-  const caveatHost = $('caveat-flags');
-  caveatHost.innerHTML = flags.length
-    ? flags.map((f) => `<div class="caveat"><strong>${f.code ?? f}</strong>${f.message ? ` — ${f.message}` : ''}</div>`).join('')
-    : '<div class="muted-sm">No active W-CLUSTER-01 or W-ATTRIT-01 caveats for current adjustment inputs.</div>';
-
-  renderPowerCurve(curve, params.power, nBase);
-  renderInterpretation();
-  renderReportAndCode();
-}
-
-function renderInterpretation() {
-  const { methodId, params, nTotalBase, adj } = state.lastResult;
-  $('interpretation-content').innerHTML = `
-    <p><strong>Quick interpretation (${METHOD_META[methodId].label}):</strong> To detect the specified effect at <code>α = ${params.alpha}</code> with <code>${(params.power * 100).toFixed(0)}%</code> target power, the base analyzable sample size is <strong>${nTotalBase}</strong>. After applying the locked Step 1–4 adjustments (DEFF → attrition rounding → cluster rounding), the recruitment target is <strong>${adj.nRecruit ?? adj.n_r ?? nTotalBase}</strong>.</p>
-    <p><strong>Status:</strong> ${STATUS_BADGE}. External validation runs against pinned R <code>pwr</code> and Python <code>statsmodels</code> versions are pending GitHub execution.</p>
-  `;
-}
-
-function buildReportText() {
-  const { methodId, params, nTotalBase, adj } = state.lastResult;
-  return [
-    `# Power Lab — Methods Report`,
-    `Method: ${methodId} (${METHOD_META[methodId].label})`,
-    `Validation Status: ${STATUS_BADGE}`,
-    `Inputs: ${JSON.stringify(params)}`,
-    `Base analyzable sample (n0): ${nTotalBase}`,
-    `Adjustments: m=${state.adjustments.m}, ICC=${state.adjustments.icc}, r=${state.adjustments.r}`,
-    `Recruitment target: ${adj.nRecruit ?? adj.n_r ?? nTotalBase}`,
-    `Active caveats: ${(adj.flags ?? adj.warnings ?? []).map((f) => f.code ?? f).join(', ') || 'None'}`,
-  ].join('\n');
-}
-
-function renderReportAndCode() {
-  $('report-preview').textContent = buildReportText();
-  $('code-preview').textContent = `# Stage 3 Pending — run locally after GitHub push\n# Method: ${state.methodId}\n# R: pwr package | Python: statsmodels.stats.power`;
-}
-
-// Tab switching (preserves state)
-document.querySelectorAll('.tab-btn').forEach((btn) => {
-  btn.addEventListener('click', () => {
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      b.classList.toggle('active', b === btn);
-      b.setAttribute('aria-selected', String(b === btn));
-    });
-    document.querySelectorAll('.tab-panel').forEach((panel) => {
-      panel.hidden = panel.id !== `panel-${btn.dataset.tab}`;
-    });
-  });
-});
-
-$('method-select').addEventListener('change', (e) => {
-  state.methodId = e.target.value;
-  renderDynamicInputs();
-  runCalculation();
-});
-['adj-m', 'adj-icc', 'adj-r'].forEach((id) => {
-  $(id).addEventListener('input', () => {
-    state.adjustments = {
-      m: Number($('adj-m').value),
-      icc: Number($('adj-icc').value),
-      r: Number($('adj-r').value),
-    };
-  });
-});
-$('btn-calculate').addEventListener('click', runCalculation);
-$('btn-copy-report').addEventListener('click', () => navigator.clipboard?.writeText(buildReportText()));
-$('btn-download-md').addEventListener('click', () => {
-  const blob = new Blob([buildReportText()], { type: 'text/markdown' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `power-lab-${state.methodId}.md`;
-  a.click();
-});
-
-renderDynamicInputs();
-runCalculation();
+document.querySelectorAll('.tab-btn').forEach(button=>button.addEventListener('click',()=>{
+ document.querySelectorAll('.tab-btn').forEach(b=>{const on=b===button;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
+ document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!=='panel-'+button.dataset.tab;});
+}));
+$('method-select').addEventListener('change',e=>{state.methodId=e.target.value;renderInputs();calculate();});
+['adj-m','adj-icc','adj-r'].forEach(id=>$(id).addEventListener('change',()=>{state.adjustments={m:Number($('adj-m').value),icc:Number($('adj-icc').value),r:Number($('adj-r').value)};calculate();}));
+$('btn-calculate').addEventListener('click',calculate);
+$('btn-copy-report').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report-preview').textContent);$('btn-copy-report').textContent='Copied';}catch{$('btn-copy-report').textContent='Copy unavailable';}});
+$('btn-download-md').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('report-preview').textContent],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='power-lab-'+state.methodId+'.md';a.click();URL.revokeObjectURL(url);});
+$('global-status-badge').textContent=STATUS_BADGE;$('method-status-badge').textContent=STATUS_BADGE;renderInputs();calculate();
