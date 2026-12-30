@@ -3,6 +3,9 @@ import { normalCdf, normalSurvival, normalQuantile, noncentralTCdf, noncentralFS
 import { ttIndSampleSize } from '../src/engine/methods/ttInd.js';
 import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
+import { ttOneSampleSize } from '../src/engine/methods/ttOne.js';
+import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
+import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { prop2SampleSize, prop2UnpooledNormalPower } from '../src/engine/methods/prop2.js';
 import { ttWelchSampleSize } from '../src/engine/methods/ttWelch.js';
 import { applyAdjustments } from '../src/engine/adjustments.js';
@@ -49,6 +52,18 @@ domainError(() => applyAdjustments({ n0Analyzable: 10.5 }), 'fractional analysis
 domainError(() => applyAdjustments({ n0Analyzable: 100, cluster: { clusterSize: 10, icc: 0.05, recruitCompleteClusters: 'yes' } }), 'non-Boolean cluster-rounding flag');
 
 // Very large effects should return the minimum admissible allocation rather than fail root bracketing.
+const minOne = ttOneSampleSize({ d: 10, alpha: 0.05, power: 0.8 });
+assert.equal(minOne.n, 2);
+assert.equal(minOne.minimumAtBoundary, true);
+
+const minPaired = ttPairedSampleSize({ dz: 10, alpha: 0.05, power: 0.8 });
+assert.equal(minPaired.n, 2);
+assert.equal(minPaired.minimumAtBoundary, true);
+
+const minAnova = anova1wSampleSize({ groups: 3, f: 10, alpha: 0.05, power: 0.8 });
+assert.equal(minAnova.nPerGroup, 2);
+assert.equal(minAnova.minimumAtBoundary, true);
+
 const minIndependent = ttIndSampleSize({ d: 10, alpha: 0.05, power: 0.8, k: 0.1 });
 assert.equal(minIndependent.n1, 20);
 assert.equal(minIndependent.n2, 2);
