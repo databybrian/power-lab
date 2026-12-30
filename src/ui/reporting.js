@@ -266,14 +266,16 @@ n = int(__import__("math").ceil(n_exact))
 rounded_power = model.power(effect_size=${d}, nobs=n, alpha=${alpha}, alternative="${pyDirection}")`;
   } else if (methodId === 'PL-TT-WELCH-01') {
     const meanDiff = Number(params.meanDiff), sd1 = Number(params.sd1), sd2 = Number(params.sd2), alpha = Number(params.alpha), k = Number(params.k ?? 1);
-    rBody = `n1 <- 3L
+    rBody = `stopifnot(as.character(packageVersion("powerSurvEpi")) == "0.1.5")
+n1 <- 3L
 repeat {
   n2 <- ceiling(${k} * n1)
   rounded_power <- powerSurvEpi::powerWelchT(n1=n1, n2=n2, meanDiff=${meanDiff}, sd1=${sd1}, sd2=${sd2}, alpha=${alpha})
   if (rounded_power >= ${powerTarget}) break
   n1 <- n1 + 1L
 }`;
-    pyBody = `import math
+    pyBody = `import math, scipy
+assert scipy.__version__ == "1.17.0"
 from scipy.stats import nct, t
 
 def welch_power(n1, n2):
