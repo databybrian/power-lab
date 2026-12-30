@@ -233,8 +233,8 @@ export function buildReferenceCode({ methodId, params, ss, adjustments = { m: 1,
   const icc = Number(adjustments.icc ?? 0);
   const r = Number(adjustments.r ?? 0);
   const clustered = m > 1 || icc > 0;
-  if (methodId === 'PL-TT-PAIRED-01' && clustered) {
-    return 'Cluster inflation is not generated for paired t-tests: the current adjustment counts individual analysis units, while this method counts complete pairs. Specify a separate clustered-pair design before applying cluster adjustments.';
+  if (clustered) {
+    return 'Clustered-design reference code is not generated for the current methods. A method-specific cluster design must define group allocation, cluster-size assumptions and small-cluster inference before code can be produced.';
   }
   const baseN = ss?.totalAnalyzable ?? (ss?.n1 != null && ss?.n2 != null ? ss.n1 + ss.n2 : ss?.nPerGroup != null ? ss.nPerGroup * params.groups : ss?.n);
   const powerTarget = Number(params.power);
