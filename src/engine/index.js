@@ -4,9 +4,11 @@ import { anova1wPower, anova1wSampleSize } from './methods/anova1w.js';
 import { cohensH, prop2ArcsinePower, prop2SampleSize, prop2UnpooledNormalPower } from './methods/prop2.js';
 import { ttIndPower, ttIndSampleSize } from './methods/ttInd.js';
 import { ttOnePower, ttOneSampleSize } from './methods/ttOne.js';
+import { ttWelchPower, ttWelchSampleSize } from './methods/ttWelch.js';
 import { ttPairedPower, ttPairedSampleSize } from './methods/ttPaired.js';
 export const ENGINE_REGISTRY=Object.freeze({
 'PL-TT-ONE-01':{power:ttOnePower,sampleSize:ttOneSampleSize},
+'PL-TT-WELCH-01':{power:ttWelchPower,sampleSize:ttWelchSampleSize},
 'PL-TT-IND-01':{power:ttIndPower,sampleSize:ttIndSampleSize},
 'PL-TT-PAIRED-01':{power:ttPairedPower,sampleSize:ttPairedSampleSize},
 'PL-ANOVA-1W-01':{power:anova1wPower,sampleSize:anova1wSampleSize},
@@ -19,6 +21,7 @@ export function buildPowerCurve({methodId,params,sampleSizes}){
  return sampleSizes.map(n=>{
   let p;
   if(methodId==='PL-TT-ONE-01')p={...params,n};
+  else if(methodId==='PL-TT-WELCH-01')p={...params,n1:n,n2:Math.ceil(params.k*n)};
   else if(methodId==='PL-TT-IND-01')p={...params,n1:n,n2:Math.max(2,Math.ceil((params.k??1)*n))};
   else if(methodId==='PL-PROP-2-01')p={...params,h:params.h??cohensH(params.p1,params.p2,params.alternative),n1:n,n2:Math.max(1,Math.ceil((params.k??1)*n))};
   else if(methodId==='PL-ANOVA-1W-01')p={...params,nPerGroup:n};
