@@ -1,1 +1,9 @@
-{"name":"power-lab","version":"0.1.0","private":true,"type":"module","scripts":{"test:engine":"node --check src/ui/app.js && node tests/stage3_engine_checks.js && node tests/stage4_validation_matrix.js"}}
+{
+  "name": "power-lab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:engine": "node --check src/ui/app.js && node tests/stage3_engine_checks.js && node tests/stage5_boundary_tests.js"
+  }
+}
