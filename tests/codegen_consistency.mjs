@@ -80,7 +80,7 @@ try {
     const expectedN2 = ss.n2 ?? 0;
     const expectedN = ss.n ?? ss.nPairs ?? 0;
     const expectedPerGroup = ss.nPerGroup ?? 0;
-    const expected = [ss.totalAnalyzable, ss.achievedPower, adj.step4OperationalParticipants, expectedN1, expectedN2, expectedN, expectedPerGroup];
+    const expected = [ss.totalAnalyzable, ss.achievedPower, adj.nRecruit, expectedN1, expectedN2, expectedN, expectedPerGroup, adj.recruitmentAllocation.n1Recruit ?? 0, adj.recruitmentAllocation.n2Recruit ?? 0, adj.recruitmentAllocation.nPairsRecruit ?? 0, adj.recruitmentAllocation.nPerGroupRecruit ?? 0];
     for (const [label, output] of [['R', rRun.stdout], ['Python', pyRun.stdout]]) {
       const actual = parseResult(output, label + ' ' + id);
       assert.equal(actual[0], expected[0], label + ' base sample mismatch for ' + id);
