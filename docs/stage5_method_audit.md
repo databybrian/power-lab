@@ -1,7 +1,7 @@
 # Power Lab — Stage 5 Method and Assumption Audit
 
 **Audit date:** 30 December 2026  
-**Scope:** Six currently implemented methods, shared numerical routines, adjustment logic, generated reference code and reporting.  
+**Scope:** Seven currently implemented methods, shared numerical routines, adjustment logic, generated reference code and reporting.  
 **Status:** Initial technical audit; remediation and independent statistical review remain open.  
 **Release decision:** Do not describe the methods as fully validated or use this audit as independent statistical sign-off.
 
@@ -107,7 +107,7 @@ For every method and every supported alternative:
 1. Resolve AUD-01 to AUD-05 and AUD-07 in the existing engine.
 2. Add deterministic boundary and property-based numerical tests.
 3. Restrict and relabel the cluster adjustment according to the agreed unit and design boundary.
-4. Complete method-specific validation matrices for the six existing methods.
+4. Complete method-specific validation matrices for the seven existing methods.
 5. Specify and implement one-sample t, Welch t and McNemar as separate method IDs.
 6. Specify cluster-randomised-trial planning separately; do not extend the generic DEFF switch into a false CRT method.
 7. Commission independent statistical review and record the reviewer's findings.
