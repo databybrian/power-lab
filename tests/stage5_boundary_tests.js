@@ -1,0 +1,50 @@
+import assert from 'node:assert/strict';
+import { normalCdf, normalSurvival, normalQuantile, noncentralTCdf, noncentralFSurvival } from '../src/math/special.js';
+import { ttIndSampleSize } from '../src/engine/methods/ttInd.js';
+import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
+import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
+import { prop2SampleSize, prop2UnpooledNormalPower } from '../src/engine/methods/prop2.js';
+import { applyAdjustments } from '../src/engine/adjustments.js';
+import { PowerLabError } from '../src/engine/errors.js';
+
+function near(actual, expected, tolerance, label) {
+  assert.ok(Math.abs(actual - expected) <= tolerance, label + ': expected ' + expected + ', got ' + actual);
+}
+function domainError(fn, label) {
+  assert.throws(fn, (error) => error instanceof PowerLabError && error.code === 'DOMAIN_ERROR', label);
+}
+
+// Standard-normal central and tail checks against SciPy 1.17.0 reference values.
+near(normalCdf(0), 0.5, 1e-15, 'normal CDF at zero');
+near(normalCdf(-3.090232306167813), 0.001, 2e-10, 'normal lower tail');
+near(normalSurvival(6.361340902404056), 1e-10, 2e-17, 'normal upper tail');
+near(normalCdf(-8), 6.22096057427174e-16, 2e-22, 'normal extreme lower tail');
+near(normalQuantile(0.975), 1.959963984540054, 2e-8, 'normal quantile .975');
+near(normalQuantile(1 - 1e-10), 6.36134088969742, 2e-7, 'normal quantile upper tail');
+
+// Noncentral-t checks include df=1, where the previous +/-12 SD integration
+// interval omitted about 1.65e-4 probability from the lower chi-square tail.
+near(noncentralTCdf(0, 1, 1.5), 0.06680720126885809, 3e-6, 'noncentral t df=1 centre');
+near(noncentralTCdf(1.5, 1, 1.5), 0.3906404113684942, 3e-6, 'noncentral t df=1 upper point');
+near(noncentralTCdf(2, 2, 2), 0.4204754808637186, 3e-6, 'noncentral t df=2');
+near(noncentralTCdf(1.5, 1, -1.5), 0.985259854909552, 3e-6, 'negative noncentrality direct integration');
+
+// Noncentral-F survival checks use independently evaluated upper-tail values.
+near(noncentralFSurvival(5, 1, 2, 3), 0.4494335088312933, 2e-8, 'noncentral F upper tail small df');
+near(noncentralFSurvival(4, 2, 10, 20), 0.940327191812749, 2e-8, 'noncentral F upper tail moderate ncp');
+near(noncentralFSurvival(3, 5, 100, 50), 0.9997172763548045, 2e-8, 'noncentral F upper tail large ncp');
+
+// A target at or below alpha is rejected consistently by all sample-size solvers.
+domainError(() => ttIndSampleSize({ d: 0.5, power: 0.05, alpha: 0.05 }), 'independent t power equals alpha');
+domainError(() => ttPairedSampleSize({ dz: 0.5, power: 0.04, alpha: 0.05 }), 'paired t power below alpha');
+domainError(() => anova1wSampleSize({ groups: 3, f: 0.25, power: 0.05, alpha: 0.05 }), 'ANOVA power equals alpha');
+domainError(() => prop2SampleSize({ p1: 0.3, p2: 0.5, power: 0.04, alpha: 0.05 }), 'proportion power below alpha');
+
+// One-sided unpooled proportion power preserves the declared p1 > p2 direction.
+assert.ok(prop2UnpooledNormalPower({ n1: 100, n2: 100, p1: 0.3, p2: 0.5, alpha: 0.05, alternative: 'one-sided' }) < 0.05);
+
+// Adjustment inputs must preserve integer analysis units and strict Boolean flags.
+domainError(() => applyAdjustments({ n0Analyzable: 10.5 }), 'fractional analysis units');
+domainError(() => applyAdjustments({ n0Analyzable: 100, cluster: { clusterSize: 10, icc: 0.05, recruitCompleteClusters: 'yes' } }), 'non-Boolean cluster-rounding flag');
+
+console.log('Power Lab Stage 5 boundary checks passed.');
