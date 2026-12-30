@@ -11,3 +11,5 @@
 | 2026-12-30 | Widen noncentral-t integration interval and increase Simpson resolution; add stable normal and noncentral-F upper-tail calculations | Improve tail behaviour, especially at df = 1, and avoid subtracting a near-one CDF for power | Implemented; independent tail regression checks pending |
 | 2026-12-30 | Restrict cluster inflation on paired t-test | Paired method counts complete pairs; generic adjustment is currently specified in individual analysis units | Implemented in UI and code-generation guard; browser verification pending |
 | 2026-12-30 | Validate adjustment base units as positive integers and cluster-rounding flag as Boolean | Prevent ambiguous analysis units and implicit truthy coercion | Implemented; CI boundary checks pending |
+
+| 2026-12-30 | Remove generic DEFF adjustment from the four active calculators | Pooled-total inflation and cluster rounding do not preserve group-specific allocation and cannot solve few-cluster inference; the simple multiplier could be misread as a cluster-trial calculation | Implemented; browser verification pending |
