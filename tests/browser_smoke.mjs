@@ -92,7 +92,13 @@ try {
     document: document.documentElement.scrollWidth,
     calculatorVisible: !document.querySelector('#panel-calculator').hidden,
   }));
-  if (!layout.calculatorVisible || layout.document > layout.viewport + 1) throw new Error('Mobile layout overflows horizontally: ' + JSON.stringify(layout));
+  if (!layout.calculatorVisible || layout.document > layout.viewport + 1) {
+    const offenders = await page.evaluate(() => [...document.querySelectorAll('body *')]
+      .map((el) => ({ tag: el.tagName, id: el.id, className: String(el.className || ''), left: Math.round(el.getBoundingClientRect().left), right: Math.round(el.getBoundingClientRect().right), width: Math.round(el.getBoundingClientRect().width), scrollWidth: el.scrollWidth, clientWidth: el.clientWidth }))
+      .filter((x) => x.width > 0 && x.right > window.innerWidth + 1)
+      .slice(0, 20));
+    throw new Error('Mobile layout overflows horizontally: ' + JSON.stringify({ layout, offenders }));
+  }
 
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({
