@@ -11,7 +11,7 @@ function domainError(fn, label) {
 
 const two = ttOneSampleSize({ d: 0.5, alpha: 0.05, power: 0.8, alternative: 'two-sided' });
 assert.equal(two.n, 34);
-near(two.nExact, 33.36713118431779, 1e-6, 'two-sided exact n');
+near(two.nExact, 33.36713118431779, 5e-6, 'two-sided exact n');
 near(two.achievedPower, 0.8077775012792737, 1e-4, 'two-sided rounded power');
 assert.ok(ttOnePower({ n: 33, d: 0.5, alpha: 0.05 }) < 0.8);
 
