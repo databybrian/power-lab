@@ -5,12 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Power Lab — Statistical Power &amp; Sample Size | AXORIENT</title>
   <link rel="stylesheet" href="./src/ui/styles.css" />
+  <link rel="stylesheet" href="./src/ui/font-faces.css" />
 </head>
 <body>
   <header class="ax-header">
     <div class="ax-brand">
       <!-- Replace placeholder span with supplied AXORIENT logo SVG asset -->
-      <span class="ax-logo-slot" aria-hidden="true">AX</span>
+      <img class="ax-logo" src="./assets/axorient/axorient-lockup-1-capitals-light.svg" alt="AXORIENT" />
       <div>
         <h1 class="ax-title">Power Lab</h1>
         <p class="ax-subtitle">Statistical Power &amp; Sample Size · An AXORIENT product</p>
@@ -73,7 +74,7 @@
             </label>
             <label class="field">
               <span>Intraclass correlation (ICC)</span>
-              <input type="number" id="adj-icc" min="0" max="1" step="0.01" value="0" />
+              <input type="number" id="adj-icc" min="0" max="0.99" step="0.01" value="0" />
             </label>
             <label class="field">
               <span>Expected attrition rate <em>r</em> (0 to &lt;1)</span>
@@ -158,7 +159,7 @@
           </div>
         </div>
         <p class="muted-sm">
-          Status notice: All four methods are <strong>Implemented — Unvalidated (Stage 3 pending)</strong>. Do not cite as externally validated until GitHub CI runs with pinned R <code>pwr</code> and Python <code>statsmodels</code> versions are recorded.
+          Status notice: The four methods currently exposed are implemented but remain unvalidated. Do not use their results for study decisions until independent validation is complete.
         </p>
         <pre id="report-preview" class="code-block"></pre>
         <h3>Reference R / Python Verification Snippets (Stage 3 Pending)</h3>
