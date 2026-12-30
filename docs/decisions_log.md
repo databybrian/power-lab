@@ -17,3 +17,5 @@
 | 2026-12-30 | Implement `PL-TT-ONE-01` one-sample t-test | Uses signed standardised difference and explicit greater/less/two-sided alternatives; validated against the same noncentral-t framework as one-sample t power references | Implemented; selected pinned R/Python, browser and generated-code CI checks passed; broader review remains open |
 
 | 2026-12-30 | Implement `PL-TT-WELCH-01` as a two-sided Welch-Satterthwaite/noncentral-t approximation | Inputs are mean difference and separate group SDs; use powerSurvEpi and SciPy references; explicitly label the noncentral-t distribution as an approximation | Implemented; pinned reference and code-generation checks pending |
+
+| 2026-12-30 | Implement `PL-PROP-PAIRED-01` using conditional exact McNemar inference | Inputs are joint discordance probabilities p12/p21; use Exact 3.3 CM with square two-sided convention and an independent SciPy conditional-binomial enumeration | Implemented; pinned reference and generated-code checks pending |
