@@ -434,18 +434,7 @@ rounded_power = model.power(effect_size=h, nobs1=n1, alpha=${alpha}, ratio=n2/n1
     return 'No executable reference template is available for this method.';
   }
 
-  const rAdjust = `# Attrition-only recruitment adjustment; clustered designs are not supported
-baseN <- ${baseN}
-attrition <- ${r}
-n_after_attrition <- ceiling(baseN / (1 - attrition))
-n_recruit <- n_after_attrition
-`;
-  const pyAdjust = `# Attrition-only recruitment adjustment; clustered designs are not supported
-baseN = ${baseN}
-attrition = ${r}
-n_after_attrition = int(math.ceil(baseN / (1 - attrition)))
-n_recruit = n_after_attrition
-`;
+  const { r: rAdjust, py: pyAdjust } = attritionReferenceCode(methodId, params, r);
   let rHeader = '## R (pwr 1.3-0)';
   let rCheck = 'if (!requireNamespace("pwr", quietly=TRUE) || unname(packageDescription("pwr", fields="Version")) != "1.3-0") stop("Install pwr 1.3-0")';
   let pyHeader = '## Python (statsmodels 0.14.6)';
