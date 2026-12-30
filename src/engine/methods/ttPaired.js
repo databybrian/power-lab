@@ -29,5 +29,5 @@ export function ttPairedSampleSize({dz,power,alpha=0.05,alternative='two-sided'}
     n+=1;
     if(n>1e8) throw new PowerLabError('NON_CONVERGENCE','PL-TT-PAIRED-01 integer verification exceeded limit.',{n});
   }
-  return {methodId:'PL-TT-PAIRED-01',nExact,n,totalAnalyzable:n,achievedPower:ttPairedPower({n,dz,alpha,alternative})};
+  return {methodId:'PL-TT-PAIRED-01',nExact,n,totalAnalyzable:n,achievedPower:ttPairedPower({n,dz,alpha,alternative}),minimumAtBoundary:false};
 }

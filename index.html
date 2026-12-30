@@ -18,7 +18,7 @@
       </div>
     </div>
     <span class="status-badge status-pending" id="global-status-badge">
-      Implemented — Cross-checked (selected matrix)
+      In development — validation ongoing
     </span>
   </header>
 
@@ -49,7 +49,7 @@
           <div class="card-header">
             <h2>Design &amp; Assumptions</h2>
             <span class="status-badge status-pending" id="method-status-badge">
-              Implemented — Cross-checked (selected matrix)
+              In development — validation ongoing
             </span>
           </div>
 
@@ -57,12 +57,12 @@
             <span>Statistical method</span>
             <select id="method-select">
               <option value="PL-TT-ONE-01">PL-TT-ONE-01 — One-sample t-test</option>
-              <option value="PL-TT-ONE-01">PL-TT-ONE-01 — One-sample t-test</option>
               <option value="PL-TT-WELCH-01">PL-TT-WELCH-01 — Welch independent-samples t-test (unequal variances)</option>
               <option value="PL-TT-IND-01">PL-TT-IND-01 — Independent two-sample t-test</option>
               <option value="PL-TT-PAIRED-01">PL-TT-PAIRED-01 — Paired t-test</option>
               <option value="PL-ANOVA-1W-01">PL-ANOVA-1W-01 — One-way ANOVA F-test</option>
               <option value="PL-PROP-2-01">PL-PROP-2-01 — Two independent proportions (Cohen's h)</option>
+              <option value="PL-PROP-PAIRED-01">PL-PROP-PAIRED-01 — McNemar paired binary outcomes (exact)</option>
             </select>
           </label>
 
@@ -138,7 +138,7 @@
       <div class="card">
         <div class="card-header">
           <h2>Plain-Language Interpretation</h2>
-          <span class="status-badge status-pending">Implemented — Cross-checked (selected matrix)</span>
+          <span class="status-badge status-pending">In development — validation ongoing</span>
         </div>
         <div id="interpretation-content" class="prose-block"></div>
       </div>
@@ -155,7 +155,7 @@
           </div>
         </div>
         <p class="muted-sm">
-          Status notice: The four methods have passed selected independent reference checks and browser smoke tests. This is not exhaustive validation; review assumptions and limitations before using results in a study.
+          Status notice: Some methods have passed selected independent reference checks; the Welch and McNemar checks are still pending. This is not exhaustive validation; review assumptions and limitations before using results in a study.
         </p>
         <pre id="report-preview" class="code-block"></pre>
         <h3>Executable R / Python Reference Code</h3>

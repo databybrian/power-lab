@@ -58,3 +58,4 @@
   border-color: #c94a5a;
   color: #f7d6da;
 }
+.btn-secondary:disabled { opacity: .45; cursor: not-allowed; }

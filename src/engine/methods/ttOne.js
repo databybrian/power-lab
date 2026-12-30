@@ -46,7 +46,7 @@ export function ttOneSampleSize({ d, power, alpha = 0.05, alternative = 'two-sid
     const df = n - 1;
     const ncp = d * Math.sqrt(n);
     if (alternative === 'greater') {
-      return noncentralTCdf(-tQuantile(alpha, df), df, -ncp);
+      return noncentralTCdf(tQuantile(alpha, df), df, -ncp);
     }
     if (alternative === 'less') {
       return noncentralTCdf(tQuantile(alpha, df), df, ncp);
@@ -77,5 +77,6 @@ export function ttOneSampleSize({ d, power, alpha = 0.05, alternative = 'two-sid
     n,
     totalAnalyzable: n,
     achievedPower: ttOnePower({ n, d, alpha, alternative }),
+    minimumAtBoundary: false,
   };
 }

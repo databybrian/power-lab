@@ -216,7 +216,7 @@ export function tQuantile(p, df) {
     hi *= 2;
     if (hi > 1e12) throw new PowerLabError('NON_CONVERGENCE', 'tQuantile upper bracket search failed.', { p, df, hi });
   }
-  return solveMonotoneRoot((t) => tCdf(t, df) - p, lo, hi, { label: 'tQuantile', fTol: 1e-14, xTol: 1e-10 });
+  return solveMonotoneRoot((t) => tCdf(t, df) - p, lo, hi, { label: 'tQuantile', fTol: 0, xTol: 1e-10 });
 }
 
 // Non-central t CDF via Poisson-weighted beta mixture (with explicit non-convergence guard).
@@ -310,7 +310,7 @@ export function fQuantileUpperTail(alpha, df1, df2) {
       throw new PowerLabError('NON_CONVERGENCE', 'fQuantileUpperTail upper bracket search failed.', { alpha, df1, df2 });
     }
   }
-  return solveMonotoneRoot((f) => noncentralFSurvival(f, df1, df2, 0) - alpha, 0, hi, { label: 'fQuantileUpperTail', fTol: 1e-14, xTol: 1e-9 });
+  return solveMonotoneRoot((f) => noncentralFSurvival(f, df1, df2, 0) - alpha, 0, hi, { label: 'fQuantileUpperTail', fTol: 0, xTol: 1e-9 });
 }
 
 export function fQuantile(p, df1, df2) {

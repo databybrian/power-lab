@@ -9,7 +9,7 @@
  * - Does not alter locked Stage 2 engine math in `src/engine/`.
  */
 
-export const STATUS_BADGE = 'Implemented — Cross-checked (selected matrix)';
+export const STATUS_BADGE = 'Implemented — Selected checks passed';
 const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented — Validation pending' : methodId === 'PL-PROP-PAIRED-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
@@ -46,7 +46,7 @@ export const WARNING_CATALOG = Object.freeze({
     label: 'Advisory · Exact McNemar test',
     evaluate: ({ methodId }) => methodId === 'PL-PROP-PAIRED-01',
     message:
-      'The conditional exact McNemar test uses only discordant pairs. Its power is discrete and the exact test may be conservative. The joint discordance probabilities p12 and p21 must be justified; marginal pre/post proportions alone are insufficient.',
+      'The conditional exact McNemar test uses only discordant pairs. Its power is discrete and the exact test may be conservative. The discordance structure (joint probabilities p12 and p21) must be justified; marginal pre/post proportions alone are insufficient.',
   },
   'W-WELCH-01': {
     code: 'W-WELCH-01',
@@ -219,7 +219,7 @@ while True:
 
   return `
     <p><strong>Quick interpretation (${methodLabel}):</strong> ${body}</p>
-    <p><strong>Status:</strong> ${methodStatus(methodId)}. Pinned R and Python reference checks, selected wider numerical cases, generated-code checks and Chromium smoke tests have passed. Broader boundary and assumption review remains outstanding.</p>
+    <p><strong>Status:</strong> ${methodStatus(methodId)}. ${['PL-TT-WELCH-01','PL-PROP-PAIRED-01'].includes(methodId) ? 'Independent reference checks for this method are not complete.' : 'Selected reference checks have passed; broader boundary and assumption review remains outstanding.'}</p>
     <p><strong>Clustered designs:</strong> Not supported by the current method implementations. Do not use a generic design-effect multiplier as a substitute for method-specific cluster allocation, small-cluster inference or complex sampling design.</p>
   `;
 }

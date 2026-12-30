@@ -25,9 +25,10 @@ near(normalQuantile(0.975), 1.959963984540054, 5e-8, 'normal quantile .975');
 near(normalQuantile(1 - 1e-10), 6.36134088969742, 2e-7, 'normal quantile upper tail');
 
 // Extreme lower-tail quantiles avoid 1 - alpha cancellation.
+// F reference is the closed form for df1=2: ((df2/alpha^(2/df2)) - df2) / 2.
 near(normalQuantile(1e-12), -7.034483825301131, 2e-7, 'normal extreme lower quantile');
 near(tQuantile(1e-12, 10), -40.5320961786626, 2e-5, 't extreme lower quantile');
-near(fQuantileUpperTail(1e-12, 2, 10), 1250.9487725534077, 2e-4, 'F extreme upper-tail quantile');
+near(fQuantileUpperTail(1e-12, 2, 10), 1250.9432157547897, 2e-4, 'F extreme upper-tail quantile');
 
 // Noncentral-t checks include df=1, where the previous +/-12 SD integration
 // interval omitted about 1.65e-4 probability from the lower chi-square tail.

@@ -1,6 +1,8 @@
 import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings } from './reporting.js';
-import { applyAdjustments, buildPowerCurve, ENGINE_REGISTRY, PowerLabError, prop2UnpooledNormalPower } from '../engine/index.js';
-const STATUS_BADGE='Implemented — Cross-checked (selected matrix)';
+import { applyAttritionToAllocation } from '../engine/adjustments.js';
+import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError, prop2UnpooledNormalPower } from '../engine/index.js';
+const STATUS_BADGE='In development — validation ongoing';
+const methodBadge=id=>['PL-TT-WELCH-01','PL-PROP-PAIRED-01'].includes(id)?'Implemented — Validation pending':'Implemented — Selected checks passed';
 const META={
 'PL-TT-ONE-01':{label:'One-sample t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},alternatives:['two-sided','greater','less'],fields:[['d','Signed standardised difference d = (mean − reference) / SD'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
 'PL-TT-WELCH-01':{label:'Welch independent-samples t-test',defaults:{meanDiff:5,sd1:10,sd2:15,alpha:.05,power:.8,k:1,alternative:'two-sided'},fields:[['meanDiff','Absolute mean difference (Δ)'],['sd1','Group 1 standard deviation'],['sd2','Group 2 standard deviation'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1']]},
@@ -13,6 +15,14 @@ const META={
 const state={methodId:'PL-TT-IND-01',params:Object.fromEntries(Object.entries(META).map(([id,m])=>[id,{...m.defaults}])),adjustments:{r:0},result:null};
 const $=id=>document.getElementById(id);
 function showError(e){$('error-banner').hidden=false;$('error-code').textContent=e instanceof PowerLabError?'PowerLabError · '+e.code:'UNEXPECTED_ERROR';$('error-message').textContent=e.message||String(e);$('error-details').textContent=e.details?JSON.stringify(e.details,null,2):'';}
+function clearResults(){
+ ['kpi-grid','caveat-flags','curve-container','interpretation-content','report-preview','code-preview'].forEach(id=>$(id).replaceChildren());
+ $('curve-table').querySelector('tbody').replaceChildren();$('prop2-comparison').hidden=true;
+ $('active-method-id').textContent=state.methodId;$('method-status-badge').textContent=methodBadge(state.methodId);
+ $('interpretation-content').textContent='No result. Correct the inputs on the Calculator tab.';$('report-preview').textContent='No result. Correct the inputs on the Calculator tab.';
+ setExport(false);
+}
+function setExport(on){$('btn-copy-report').disabled=!on;$('btn-download-md').disabled=!on;$('btn-copy-report').textContent='Copy report';}
 function renderInputs(){
  const host=$('dynamic-inputs');host.replaceChildren();
  META[state.methodId].fields.forEach(([key,label])=>{
@@ -42,16 +52,17 @@ function calculate(){
  $('error-banner').hidden=true;
  try{
   const id=state.methodId,p=state.params[id],ep=id==='PL-TT-PAIRED-01'?{...p,dz:p.d}:p,entry=ENGINE_REGISTRY[id],ss=entry.sampleSize(ep);
-  const n=ss.n1??ss.nPerGroup??ss.n??ss.nPairs,nTotal=ss.totalAnalyzable,adj=adjusted(nTotal,id),cp=id==='PL-PROP-2-01'?{...ep,h:ss.h}:ep;
+  const n=ss.n1??ss.nPerGroup??ss.n??ss.nPairs,nTotal=ss.totalAnalyzable,adj=adjusted(ss,id),cp=id==='PL-PROP-2-01'?{...ep,h:ss.h}:ep;
   const curve=buildPowerCurve({methodId:id,params:cp,sampleSizes:grid(n)});
   state.result={id,p,ep,ss,n,nTotal,adj,curve};renderOutputs();
- }catch(e){state.result=null;showError(e);}
+ }catch(e){state.result=null;clearResults();showError(e);}
 }
 function renderOutputs(){
+ setExport(true);
  const {id,p,ep,ss,n,nTotal,adj,curve}=state.result;
  const prop=id==='PL-PROP-2-01'?{hVal:ss.h,primaryPow:ENGINE_REGISTRY[id].power({...ep,h:ss.h,n1:ss.n1,n2:ss.n2}),unpooledPow:prop2UnpooledNormalPower({...ep,n1:ss.n1,n2:ss.n2})}:null;
  const warnings=evaluateWarnings({methodId:id,params:p,adjustments:state.adjustments,adj});
- $('method-status-badge').textContent=id==='PL-TT-ONE-01'?'Implemented — Selected checks passed':id==='PL-TT-WELCH-01'?'Implemented — Validation pending':id==='PL-PROP-PAIRED-01'?'Implemented — Validation pending':STATUS_BADGE;
+ $('method-status-badge').textContent=methodBadge(id);
  $('caveat-flags').innerHTML=warnings.map(v=>'<div class="caveat"><strong>'+v.code+' · '+v.label+'</strong> — '+v.message+'</div>').join('');
  $('interpretation-content').innerHTML=buildInterpretationHtml({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,prop2Details:prop});
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
@@ -72,4 +83,4 @@ $('adj-r').addEventListener('change',()=>{state.adjustments={...state.adjustment
 $('btn-calculate').addEventListener('click',calculate);
 $('btn-copy-report').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report-preview').textContent);$('btn-copy-report').textContent='Copied';}catch{$('btn-copy-report').textContent='Copy unavailable';}});
 $('btn-download-md').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('report-preview').textContent],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='power-lab-'+state.methodId+'.md';a.click();URL.revokeObjectURL(url);});
-$('global-status-badge').textContent=STATUS_BADGE;$('method-status-badge').textContent=STATUS_BADGE;renderInputs();calculate();
+$('global-status-badge').textContent=STATUS_BADGE;$('method-select').value=state.methodId;renderInputs();calculate();
