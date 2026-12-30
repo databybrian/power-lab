@@ -1,6 +1,6 @@
 # Power Lab — Statistical Methods Register
 
-**Current status:** Five methods implemented; the one-sample t-test is newly implemented and its validation is pending. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
+**Current status:** Five methods implemented; the one-sample t-test has passed selected pinned checks; broader review is ongoing. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
 
 ## 1. Current method inventory
 
