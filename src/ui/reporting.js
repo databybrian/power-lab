@@ -344,7 +344,7 @@ ${clustered ? 'n_clusters = int(__import__("math").ceil(n_after_attrition / m))\
   const output = `# Power Lab reference code — ${methodId}
 # Method outputs are reproduced independently; clustering/attrition use the documented simple design-effect approximation.
 # Power Lab displayed base analyzable N: ${baseN}; displayed achieved power: ${ss?.achievedPower}
-# Allocation ratio is n2/n1 where applicable. One-sided code uses the positive/larger direction.
+# Allocation ratio is n2/n1 where applicable. One-sample t code preserves signed d and explicit greater/less direction; legacy one-sided methods use their documented positive-effect direction.
 
 ## R (pwr 1.3-0)
 if (!requireNamespace("pwr", quietly=TRUE) || unname(packageDescription("pwr", fields="Version")) != "1.3-0") stop("Install pwr 1.3-0")
