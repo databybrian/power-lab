@@ -15,6 +15,9 @@ Do not claim full validation or independent statistical sign-off. Reports and ex
 
 ## Warnings
 
+### W-WELCH-01 — Welch power approximation
+Welch power uses a noncentral-t approximation with Welch-Satterthwaite degrees of freedom. The Welch statistic does not have an exact noncentral-t distribution under unequal variances. Review approximation behaviour for small samples and strongly unequal variances; the initial implementation is two-sided only.
+
 ### W-CLUSTER-01 — Simplified cluster recruitment inflation
 Use only as approximate recruitment inflation under equal cluster sizes and a stated ICC. It does not adjust the base test's degrees of freedom, model few clusters, account for unequal cluster sizes, preserve arm-specific cluster allocation or constitute a cluster-randomised-trial power calculation. Paired designs are excluded until the analysis unit is specified.
 
