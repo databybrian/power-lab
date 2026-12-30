@@ -19,7 +19,7 @@ export const WARNING_CATALOG = Object.freeze({
     evaluate: ({ adjustments }) =>
       adjustments.icc > 0 || adjustments.m > 1,
     message:
-      'Cluster adjustment uses a simplified equal-cluster design effect (DEFF = 1 + (m - 1) × ICC). Use only as approximate recruitment inflation for equal-sized clusters with the stated ICC. It does not change the base test's degrees of freedom or calculate power for a cluster-randomised trial; few clusters, unequal sizes, arm-specific cluster allocation and complex hierarchies need a separate method.',
+      'Cluster adjustment uses a simplified equal-cluster design effect (DEFF = 1 + (m - 1) × ICC). Clustered designs are outside the supported scope of the current methods. Do not apply a generic DEFF multiplier as a substitute for method-specific cluster allocation and small-cluster inference.',
   },
   'W-ATTRIT-01': {
     code: 'W-ATTRIT-01',
@@ -141,11 +141,11 @@ export function buildInterpretationHtml({
 
   let body = '';
   if (methodId === 'PL-TT-IND-01') {
-    body = `This plan is for an <strong>independent two-sample t-test</strong> (allocation ratio <code>k = ${params.k}</code>, ${params.alternative}) sized to detect Cohen's <code>d = ${params.d}</code> at significance level <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2, assuming independent observations and equal variance). After applying the simplified equal-cluster recruitment inflation (not a cluster-randomised-trial power calculation) and attrition rounding, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}.`;
+    body = `This plan is for an <strong>independent two-sample t-test</strong> (allocation ratio <code>k = ${params.k}</code>, ${params.alternative}) sized to detect Cohen's <code>d = ${params.d}</code> at significance level <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2, assuming independent observations and equal variance). After attrition adjustment, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}.`;
   } else if (methodId === 'PL-TT-PAIRED-01') {
     body = `This plan is for a <strong>paired t-test</strong> (${params.alternative}) sized to detect Cohen's <code>d = ${params.d}</code> on within-pair differences at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total pairs</strong>. Cluster inflation is unavailable for this method because the current adjustment is defined for individual analysis units, whereas this method counts complete pairs. After attrition adjustment, the <strong>recruitment target is ${nRecruit} pairs</strong>.`;
   } else if (methodId === 'PL-ANOVA-1W-01') {
-    body = `This plan is for a <strong>one-way analysis of variance (ANOVA) omnibus F-test</strong> across <strong>${params.groups} independent groups</strong> sized to detect Cohen's <code>f = ${params.f}</code> at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.nPerGroup} per group under a common within-group variance model). After any explicitly selected simple recruitment inflation and attrition adjustment, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}. This is not a cluster-randomised-trial power calculation. Omnibus power does not automatically power pairwise post-hoc comparisons.`;
+    body = `This plan is for a <strong>one-way analysis of variance (ANOVA) omnibus F-test</strong> across <strong>${params.groups} independent groups</strong> sized to detect Cohen's <code>f = ${params.f}</code> at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.nPerGroup} per group under a common within-group variance model). After attrition adjustment, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}. This is not a cluster-randomised-trial power calculation. Omnibus power does not automatically power pairwise post-hoc comparisons.`;
   } else if (methodId === 'PL-PROP-2-01') {
     const p2Text = prop2Details
       ? ` The primary effect size is <strong>Cohen's h = ${prop2Details.hVal.toFixed(4)}</strong> (primary power <strong>${(prop2Details.primaryPow * 100).toFixed(2)}%</strong>), while the separate <strong>unpooled normal approximation (z)</strong> yields <strong>${(prop2Details.unpooledPow * 100).toFixed(2)}%</strong> power at the same sample sizes.`
@@ -182,9 +182,7 @@ export function buildReportText({
       ? `${nTotalBase} pairs total`
       : `${ss.n1} (Group 1) + ${ss.n2} (Group 2)`;
 
-  const operational = adj.clusters
-    ? `${adj.clusters} clusters × ${adjustments.m} = ${adj.nOperational}`
-    : 'Not clustered (m = 1, ICC = 0)';
+  const operational = 'Not calculated; clustered designs are outside the current supported methods.';
 
   const lines = [
     `# Power Lab — Methods Report (Draft)`,
@@ -196,9 +194,10 @@ export function buildReportText({
     `## Sample Size Summary (Whole Units)`,
     `- Base analyzable sample (n0, total): ${nTotalBase} (${allocation})`,
     `- Achieved power at rounded base sample: ${(ss.achievedPower * 100).toFixed(4)}% (target ${(params.power * 100).toFixed(2)}%)`,
-    `- Adjustments: m=${adjustments.m}, ICC=${adjustments.icc}, r=${adjustments.r}, DEFF=${adj.deff ? adj.deff.toFixed(3) : '1.000'}`,
+    `- Attrition rate: r=${adjustments.r}`,
+    `- Cluster adjustment: not applied; clustered designs require a separate method-specific design.`,
     `- Recruitment target (total): ${nRecruit}`,
-    `- Operational cluster rounding (C × m): ${operational}`,
+    `- Cluster recruitment / allocation: ${operational}`,
     ``,
     `## Power Curve Summary (Non-Chart Text)`,
     `- ${summarizePowerCurve(curve, params.power)}`,
