@@ -58,10 +58,13 @@ try {
       attritionRate: caseAdjustment.r,
     });
     const generated = buildReferenceCode({ methodId: id, params, ss, adjustments: caseAdjustment });
-    const rMarker = '## R (pwr 1.3-0)\n';
-    const pyMarker = '\n## Python (statsmodels 0.14.6)\n';
-    assert.ok(generated.includes(rMarker) && generated.includes(pyMarker), id + ': code sections missing');
-    const [rPart, pyPart] = generated.split(rMarker)[1].split(pyMarker);
+    const rHeader = generated.indexOf('## R (');
+    const pyHeader = generated.indexOf('\\n## Python (');
+    assert.ok(rHeader >= 0 && pyHeader > rHeader, id + ': code sections missing');
+    const rStart = generated.indexOf('\\n', rHeader) + 1;
+    const pyStart = generated.indexOf('\\n', pyHeader + 1) + 1;
+    const rPart = generated.slice(rStart, pyHeader);
+    const pyPart = generated.slice(pyStart);
     const rPath = resolve(dir, 'case-' + i + '.R');
     const pyPath = resolve(dir, 'case-' + i + '.py');
     await writeFile(rPath, rPart, 'utf8');
