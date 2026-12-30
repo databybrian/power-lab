@@ -113,7 +113,7 @@ export function prop2UnpooledNormalPower({ n1, n2, p1, p2, alpha = 0.05, alterna
   }
   const signedDelta = (p1 - p2) / se;
   if (alternative === 'one-sided') {
-    return normalCdf(signedDelta - -normalQuantile(alpha));
+    return normalCdf(signedDelta + normalQuantile(alpha));
   }
   const delta = Math.abs(signedDelta);
   const z = -normalQuantile(alpha / 2);
