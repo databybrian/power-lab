@@ -15,7 +15,7 @@ Power Lab is a browser-based planning tool in development for researchers, monit
 - `PL-ANOVA-1W-01`: one-way fixed-effects omnibus ANOVA F-test.
 - `PL-PROP-2-01`: two independent proportions using the Cohen's h arcsine-square-root approximation as the primary formulation.
 
-The separate unpooled normal approximation for two proportions is not interchangeable with the Cohen's h method. Welch's t-test, one-sample t-test, McNemar's test and other planned methods are not currently exposed in the application.
+The separate unpooled normal approximation for two proportions is not interchangeable with the Cohen's h method. The one-sample t-test has passed selected initial checks. Welch's t-test is implemented but awaiting its pinned reference and generated-code checks. McNemar's test remains planned and is not yet exposed.
 
 ## Product principles
 
@@ -29,7 +29,7 @@ The separate unpooled normal approximation for two proportions is not interchang
 
 Attrition inflation is available as a separate recruitment adjustment: `ceil(n / (1 - attrition))`.
 
-**Clustered designs are not currently supported by the current active power methods.** The generic design-effect multiplier has been removed from the calculator because it does not preserve method-specific group allocation or solve few-cluster inference, unequal cluster sizes or complex sampling. A dedicated cluster-design method requires its own statistical specification and validation.
+**Clustered designs are not currently supported by the active power methods.** The generic design-effect multiplier has been removed from the calculator because it does not preserve method-specific group allocation or solve few-cluster inference, unequal cluster sizes or complex sampling. A dedicated cluster-design method requires its own statistical specification and validation.
 
 ## Application
 
@@ -47,7 +47,7 @@ For a browser preview, serve the repository root with a static HTTP server and o
 
 ## Validation status
 
-Selected cross-checks passed on 30 December 2026. The R benchmark script ran with R 4.4.2 and `pwr 1.3-0`; the Python benchmark script ran with Python 3.12.16 and `statsmodels 0.14.6`. Eight additional numerical cases passed against the pinned Python reference with exact rounded sample-size agreement and power tolerance 1e-4. Seven generated R/Python cases executed and matched engine sample size, achieved power and recruitment targets. Browser smoke tests passed in Chromium at desktop and 390px mobile widths. See [the Stage 4 verification report](docs/stage4_verification_report.md) and [the successful GitHub Actions run](https://github.com/databybrian/power-lab/actions/runs/52736720034).
+Selected cross-checks passed on 30 December 2026. The R benchmark script ran with R 4.4.2 and `pwr 1.3-0`; the Python benchmark script ran with Python 3.12.16 and `statsmodels 0.14.6`. Eight additional numerical cases passed against the pinned Python reference with exact rounded sample-size agreement and power tolerance 1e-4. Seven generated R/Python cases executed and matched engine sample size, achieved power and recruitment targets. Browser smoke tests passed in Chromium at desktop and 390px mobile widths. See the [Stage 4 verification report](docs/stage4_verification_report.md), [one-sample t-test verification](docs/stage6_one_sample_validation.md), and [GitHub Actions verification run](https://github.com/databybrian/power-lab/actions/runs/52741082876). Welch-specific checks are being added separately.
 
 These results establish agreement for the documented test cases, not every possible parameter combination or design. Do not mark the methods fully validated until broader boundary and assumption review and an independent statistical review are complete.
 
