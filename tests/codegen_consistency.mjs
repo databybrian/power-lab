@@ -8,6 +8,8 @@ import { buildReferenceCode } from '../src/ui/reporting.js';
 
 const adjustment = { m: 20, icc: 0.05, r: 0.15 };
 const cases = [
+  { id: 'PL-TT-ONE-01', params: { d: 0.5, alpha: 0.05, power: 0.8, alternative: 'two-sided' } },
+  { id: 'PL-TT-ONE-01', params: { d: -0.5, alpha: 0.05, power: 0.8, alternative: 'less' } },
   { id: 'PL-TT-IND-01', params: { d: 0.5, alpha: 0.05, power: 0.8, k: 1, alternative: 'two-sided' } },
   { id: 'PL-TT-IND-01', params: { d: 0.5, alpha: 0.05, power: 0.8, k: 1.5, alternative: 'one-sided' } },
   { id: 'PL-TT-PAIRED-01', params: { d: 0.5, alpha: 0.05, power: 0.8, alternative: 'two-sided' } },
