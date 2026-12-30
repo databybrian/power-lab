@@ -40,6 +40,14 @@ export const WARNING_CATALOG = Object.freeze({
     message:
       'Low event rates or extreme anticipated proportions can affect approximation accuracy. Inspect expected cell counts before finalizing the sample size.',
   },
+  'W-WELCH-01': {
+    code: 'W-WELCH-01',
+    severity: 'advisory',
+    label: 'Advisory · Welch power approximation',
+    evaluate: ({ methodId }) => methodId === 'PL-TT-WELCH-01',
+    message:
+      'Welch power is approximated with a noncentral-t distribution using Welch-Satterthwaite degrees of freedom. The Welch statistic does not have an exact noncentral-t distribution under unequal variances; approximation accuracy should be reviewed for small samples and strongly unequal variances.',
+  },
   'W-ANOVA-01': {
     code: 'W-ANOVA-01',
     severity: 'advisory',
