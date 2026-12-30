@@ -20,19 +20,14 @@ The separate unpooled normal approximation for two proportions is not interchang
 - **Statistical correctness:** state the method and its assumptions; make sidedness, degrees of freedom, allocation and rounding explicit.
 - **Transparent assumptions:** show effect size, alpha, target power, allocation and design characteristics.
 - **Responsible interpretation:** power is conditional on the assumed effect and model. It is not the probability that a study conclusion is correct.
-- **Separate analysis and recruitment targets:** show analyzable sample separately from attrition and clustering adjustments.
+- **Separate analysis and recruitment targets:** show analyzable sample separately from attrition inflation. Clustered designs remain outside the supported scope.
 - **Reproducibility:** reports should identify method, assumptions, adjustments, rounding, sources and engine version. Reference code must not be described as validated before independent checks pass.
 
 ## Adjustments
 
-The adjustment engine applies the agreed sequence:
+Attrition inflation is available as a separate recruitment adjustment: `ceil(n / (1 - attrition))`.
 
-1. Start with the base analyzable sample.
-2. Apply the equal-cluster design effect approximation, DEFF = 1 + (m − 1) × ICC.
-3. Inflate for attrition: ceil(cluster-adjusted n / (1 − attrition)).
-4. Where complete clusters are required, round up to a whole number of clusters.
-
-A design-effect adjustment alone does not handle small-cluster degrees-of-freedom issues, unequal cluster sizes or complex cluster designs. Those limitations must be considered before using the approximation.
+**Clustered designs are not currently supported by the four active power methods.** The generic design-effect multiplier has been removed from the calculator because it does not preserve method-specific group allocation or solve few-cluster inference, unequal cluster sizes or complex sampling. A dedicated cluster-design method requires its own statistical specification and validation.
 
 ## Application
 
