@@ -10,7 +10,7 @@
  */
 
 export const STATUS_BADGE = 'Implemented — Cross-checked (selected matrix)';
-const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : STATUS_BADGE;
+const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
@@ -144,6 +144,8 @@ export function buildInterpretationHtml({
   if (methodId === 'PL-TT-ONE-01') {
     const direction = params.alternative === 'greater' ? 'above the reference value' : params.alternative === 'less' ? 'below the reference value' : 'different from the reference value';
     body = `This plan is for a <strong>one-sample t-test</strong> comparing a population mean with a fixed reference value. It is sized to detect a signed standardised difference <code>d = ${params.d}</code> (${direction}) at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The analyzable sample is <strong>${nTotalBase} independent observations</strong>. After attrition adjustment, the recruitment target is <strong>${nRecruit}</strong>.`;
+  } else if (methodId === 'PL-TT-WELCH-01') {
+    body = `This plan uses a <strong>Welch independent-samples t-test</strong> with separate group standard deviations (Group 1 SD = ${params.sd1}; Group 2 SD = ${params.sd2}) and an absolute mean difference of ${params.meanDiff}. The test does not assume equal population variances. Power uses the Welch-Satterthwaite degrees of freedom with a noncentral-t approximation; this is an approximation, not an exact distribution. The initial implementation is two-sided only, with allocation ratio <code>k = ${params.k}</code>, alpha <code>${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2). After attrition adjustment, the recruitment target is <strong>${nRecruit}</strong>.`;
   } else if (methodId === 'PL-TT-IND-01') {
     body = `This plan is for an <strong>independent two-sample t-test</strong> (allocation ratio <code>k = ${params.k}</code>, ${params.alternative}) sized to detect Cohen's <code>d = ${params.d}</code> at significance level <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2, assuming independent observations and equal variance). After attrition adjustment, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}.`;
   } else if (methodId === 'PL-TT-PAIRED-01') {
@@ -183,7 +185,9 @@ export function buildReportText({
   const allocation =
     methodId === 'PL-TT-ONE-01'
       ? `${ss.n} observations`
-      : methodId === 'PL-ANOVA-1W-01'
+      : methodId === 'PL-TT-WELCH-01'
+        ? `${ss.n1} + ${ss.n2} (Groups 1 + 2)`
+        : methodId === 'PL-ANOVA-1W-01'
       ? `${ss.nPerGroup} per group × ${params.groups} groups`
       : methodId === 'PL-TT-PAIRED-01'
       ? `${nTotalBase} pairs total`
@@ -260,6 +264,33 @@ model = TTestPower()
 n_exact = model.solve_power(effect_size=${d}, nobs=None, alpha=${alpha}, power=${powerTarget}, alternative="${pyDirection}")
 n = int(__import__("math").ceil(n_exact))
 rounded_power = model.power(effect_size=${d}, nobs=n, alpha=${alpha}, alternative="${pyDirection}")`;
+  } else if (methodId === 'PL-TT-WELCH-01') {
+    const meanDiff = Number(params.meanDiff), sd1 = Number(params.sd1), sd2 = Number(params.sd2), alpha = Number(params.alpha), k = Number(params.k ?? 1);
+    rBody = `n1 <- 3L
+repeat {
+  n2 <- ceiling(${k} * n1)
+  rounded_power <- powerSurvEpi::powerWelchT(n1=n1, n2=n2, meanDiff=${meanDiff}, sd1=${sd1}, sd2=${sd2}, alpha=${alpha})
+  if (rounded_power >= ${powerTarget}) break
+  n1 <- n1 + 1L
+}`;
+    pyBody = `import math
+from scipy.stats import nct, t
+
+def welch_power(n1, n2):
+    v1 = ${sd1}**2 / n1
+    v2 = ${sd2}**2 / n2
+    df = (v1 + v2)**2 / (v1**2 / (n1 - 1) + v2**2 / (n2 - 1))
+    ncp = ${meanDiff} / math.sqrt(v1 + v2)
+    critical = t.ppf(1 - ${alpha} / 2, df)
+    return nct.cdf(-critical, df, ncp) + nct.sf(critical, df, ncp)
+
+n1 = 3
+while True:
+    n2 = math.ceil(${k} * n1)
+    rounded_power = welch_power(n1, n2)
+    if rounded_power >= ${powerTarget}:
+        break
+    n1 += 1`;
   } else if (methodId === 'PL-TT-IND-01') {
     const d = Number(params.d), alpha = Number(params.alpha), k = Number(params.k ?? 1);
     if (Math.abs(k - 1) < 1e-12) {
