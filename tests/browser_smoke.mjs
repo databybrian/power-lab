@@ -142,7 +142,7 @@ try {
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',
-    checks: ['initial calculation', 'four method switches', 'invalid equal-proportion input', 'combined cluster and attrition adjustments', 'invalid cluster-size input', 'report content', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
+    checks: ['initial calculation', 'four method switches', 'invalid alpha', 'invalid equal-proportion input and recovery', 'cluster-only adjustment', 'attrition-only adjustment', 'combined cluster and attrition adjustments', 'invalid cluster size', 'invalid ICC', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
     mobile: layout,
   }, null, 2));
 } finally {
