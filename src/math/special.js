@@ -301,6 +301,18 @@ export function noncentralFSurvival(f, df1, df2, ncp) {
   return noncentralFProbability(f, df1, df2, ncp, true);
 }
 
+export function fQuantileUpperTail(alpha, df1, df2) {
+  assertProbabilityOpen01(alpha, 'alpha');
+  let hi = 4;
+  while (noncentralFSurvival(hi, df1, df2, 0) > alpha) {
+    hi *= 2;
+    if (hi > 1e12) {
+      throw new PowerLabError('NON_CONVERGENCE', 'fQuantileUpperTail upper bracket search failed.', { alpha, df1, df2 });
+    }
+  }
+  return solveMonotoneRoot((f) => noncentralFSurvival(f, df1, df2, 0) - alpha, 0, hi, { label: 'fQuantileUpperTail' });
+}
+
 export function fQuantile(p, df1, df2) {
   assertProbabilityOpen01(p, 'p');
   let hi = 4;
