@@ -10,6 +10,7 @@ const adjustment = { m: 20, icc: 0.05, r: 0.15 };
 const cases = [
   { id: 'PL-TT-ONE-01', params: { d: 0.5, alpha: 0.05, power: 0.8, alternative: 'two-sided' } },
   { id: 'PL-TT-WELCH-01', params: { meanDiff: 5, sd1: 10, sd2: 15, alpha: 0.05, power: 0.8, k: 1 } },
+  { id: 'PL-PROP-PAIRED-01', params: { p12: 0.15, p21: 0.45, alpha: 0.05, power: 0.8, alternative: 'two-sided' } },
   { id: 'PL-TT-WELCH-01', params: { meanDiff: 5, sd1: 10, sd2: 15, alpha: 0.05, power: 0.8, k: 1.5 } },
   { id: 'PL-TT-ONE-01', params: { d: -0.5, alpha: 0.05, power: 0.8, alternative: 'less' } },
   { id: 'PL-TT-IND-01', params: { d: 0.5, alpha: 0.05, power: 0.8, k: 1, alternative: 'two-sided' } },
@@ -73,7 +74,7 @@ try {
 
     const expectedN1 = ss.n1 ?? 0;
     const expectedN2 = ss.n2 ?? 0;
-    const expectedN = ss.n ?? 0;
+    const expectedN = ss.n ?? ss.nPairs ?? 0;
     const expectedPerGroup = ss.nPerGroup ?? 0;
     const expected = [ss.totalAnalyzable, ss.achievedPower, adj.step4OperationalParticipants, expectedN1, expectedN2, expectedN, expectedPerGroup];
     for (const [label, output] of [['R', rRun.stdout], ['Python', pyRun.stdout]]) {
