@@ -461,14 +461,14 @@ ${rBody}
 ${rAdjust}
 cat("POWERLAB_RESULT|", ${baseN}, "|", rounded_power, "|", n_recruit, "|",
     if (exists("n1")) n1 else 0, "|", if (exists("n2")) n2 else 0, "|",
-    if (exists("n")) n else if (exists("nPairs")) nPairs else 0, "|", if (exists("n_per_group")) n_per_group else 0, "\\n")
+    if (exists("n")) n else if (exists("nPairs")) nPairs else 0, "|", if (exists("n_per_group")) n_per_group else 0, "|", if (exists("n1_recruit")) n1_recruit else 0, "|", if (exists("n2_recruit")) n2_recruit else 0, "|", if (exists("n_pairs_recruit")) n_pairs_recruit else 0, "|", if (exists("n_per_group_recruit")) n_per_group_recruit else 0, "\\n")
 
 ${pyHeader}
 import math
 ${pyCheck}
 ${pyBody}
 ${pyAdjust}
-print("POWERLAB_RESULT|" + "|".join(map(str, [${baseN}, rounded_power, n_recruit, globals().get("n1", 0), globals().get("n2", 0), globals().get("n", globals().get("nPairs", 0)), globals().get("n_per_group", 0)])))
+print("POWERLAB_RESULT|" + "|".join(map(str, [${baseN}, rounded_power, n_recruit, globals().get("n1", 0), globals().get("n2", 0), globals().get("n", globals().get("nPairs", 0)), globals().get("n_per_group", 0), globals().get("n1_recruit", 0), globals().get("n2_recruit", 0), globals().get("n_pairs_recruit", 0), globals().get("n_per_group_recruit", 0)])))
 `;
   return output;
 }
