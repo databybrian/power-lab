@@ -12,6 +12,12 @@ print("Python:", platform.python_version())
 print("statsmodels:", statsmodels.__version__)
 alpha, target = 0.05, 0.80
 
+one = TTestPower()
+for effect, alternative, label in [(0.5, "two-sided", "TT-ONE-01"), (-0.5, "smaller", "TT-ONE-01-LESS")]:
+    exact = one.solve_power(effect_size=effect, nobs=None, alpha=alpha, power=target, alternative=alternative)
+    n = math.ceil(float(exact))
+    print(label + ":", {"n_exact": float(exact), "n": n, "rounded_power": one.power(effect, n, alpha, alternative=alternative)})
+
 ind = TTestIndPower()
 x = ind.solve_power(effect_size=0.5, nobs1=None, alpha=alpha, power=target, ratio=1.0, alternative="two-sided")
 n = math.ceil(x)
