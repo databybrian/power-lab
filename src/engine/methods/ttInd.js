@@ -5,7 +5,7 @@ export function ttIndPower({n1,n2,d,alpha=0.05,alternative='two-sided'}) {
   if(!Number.isInteger(n1)||n1<2||!Number.isInteger(n2)||n2<2) throw new PowerLabError('DOMAIN_ERROR','n1 and n2 must be integers >= 2.',{n1,n2});
   assertFinitePositive(d,'d'); assertProbabilityOpen01(alpha,'alpha'); assertAlternative(alternative);
   const df=n1+n2-2,ncp=d*Math.sqrt((n1*n2)/(n1+n2));
-  if(alternative==='one-sided') return noncentralTCdf(--tQuantile(alpha,df),df,-ncp);
+  if(alternative==='one-sided') return noncentralTCdf(-tQuantile(alpha,df),df,-ncp);
   const critical=-tQuantile(alpha/2,df);
   return noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
 }
@@ -14,7 +14,7 @@ export function ttIndSampleSize({d,power,alpha=0.05,k=1,alternative='two-sided'}
   assertFinitePositive(k,'k'); assertAlternative(alternative);
   const continuousPower=(n1)=>{
     const n2=k*n1,df=n1+n2-2,ncp=d*Math.sqrt((n1*n2)/(n1+n2));
-    const critical=tQuantile(alternative==='one-sided'?1-alpha:1-alpha/2,df);
+    const critical=-tQuantile(alternative==='one-sided'?alpha:alpha/2,df);
     return alternative==='one-sided'?noncentralTCdf(-critical,df,-ncp):
       noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
   };
