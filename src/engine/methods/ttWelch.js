@@ -44,7 +44,7 @@ export function ttWelchSampleSize({ meanDiff, sd1, sd2, power, alpha = 0.05, k =
     return noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
   };
 
-  const minN1 = 3, minN2 = Math.ceil(k * minN1);
+  const minN1 = Math.max(3, Math.ceil(3 / k)), minN2 = Math.ceil(k * minN1);
   const minPower = ttWelchPower({ n1: minN1, n2: minN2, meanDiff, sd1, sd2, alpha });
   if (minPower >= power) return { methodId: 'PL-TT-WELCH-01', n1Exact: minN1, n2Exact: k * minN1, n1: minN1, n2: minN2, totalAnalyzable: minN1 + minN2, achievedPower: minPower, minimumAtBoundary: true, approximation: 'Welch-Satterthwaite degrees of freedom with noncentral-t approximation' };
   let hi = 6;
@@ -54,7 +54,7 @@ export function ttWelchSampleSize({ meanDiff, sd1, sd2, power, alpha = 0.05, k =
       throw new PowerLabError('NON_CONVERGENCE', 'PL-TT-WELCH-01 could not bracket the requested power.', { hi, power, meanDiff, sd1, sd2, k });
     }
   }
-  const n1Exact = solveMonotoneRoot((n1) => continuousPower(n1) - power, 3, hi, { label: 'PL-TT-WELCH-01' });
+  const n1Exact = solveMonotoneRoot((n1) => continuousPower(n1) - power, minN1, hi, { label: 'PL-TT-WELCH-01' });
   let n1 = Math.ceil(n1Exact);
   let n2 = Math.ceil(k * n1);
   while (ttWelchPower({ n1, n2, meanDiff, sd1, sd2, alpha }) < power) {
