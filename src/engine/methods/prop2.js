@@ -3,6 +3,7 @@ import {
   assertFinitePositive,
   assertProbabilityClosed01,
   assertProbabilityOpen01,
+  assertPowerAboveAlpha,
   PowerLabError,
 } from '../errors.js';
 import { normalCdf, normalSurvival, normalQuantile } from '../math/special.js';
