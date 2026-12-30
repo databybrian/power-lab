@@ -183,56 +183,43 @@ export function tQuantile(p, df) {
 }
 
 // Non-central t CDF via Poisson-weighted beta mixture (with explicit non-convergence guard).
+// Non-central t CDF by integrating the conditional normal distribution over chi-square(df).
+// The log-chi-square transform keeps the integrand stable near zero and for large df.
 export function noncentralTCdf(t, df, ncp) {
-  if (df <= 0 || !Number.isFinite(df)) {
-    throw new PowerLabError('DOMAIN_ERROR', 'noncentralTCdf requires df > 0.', { df });
-  }
-  if (!Number.isFinite(t) || !Number.isFinite(ncp)) {
-    throw new PowerLabError('DOMAIN_ERROR', 'noncentralTCdf requires finite t and ncp.', { t, ncp });
+  if (df <= 0 || !Number.isFinite(df) || !Number.isFinite(t) || !Number.isFinite(ncp)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'Invalid noncentral t arguments.', { t, df, ncp });
   }
   if (ncp === 0) return tCdf(t, df);
+  if (ncp < 0) return 1 - noncentralTCdf(-t, df, -ncp);
 
-  // Reflect negative ncp using symmetry: P(T_{df, -delta} <= t) = 1 - P(T_{df, delta} < -t)
-  if (ncp < 0) {
-    return 1 - noncentralTCdf(-t, df, -ncp);
+  const shape = df / 2;
+  const logConstant = -shape * Math.log(2) - logGamma(shape);
+  const center = Math.log(df);
+  const halfWidth = 12 * Math.sqrt(2 / df);
+  const lower = center - halfWidth;
+  const upper = center + halfWidth;
+  const intervals = 8192;
+  const step = (upper - lower) / intervals;
+
+  const integrand = (logV) => {
+    const v = Math.exp(logV);
+    const logDensityTimesJacobian = shape * logV - v / 2 + logConstant;
+    if (logDensityTimesJacobian < -745) return 0;
+    const conditional = normalCdf(t * Math.sqrt(v / df) - ncp);
+    return conditional * Math.exp(logDensityTimesJacobian);
+  };
+
+  let sum = integrand(lower) + integrand(upper);
+  for (let i = 1; i < intervals; i += 1) {
+    sum += (i % 2 === 0 ? 2 : 4) * integrand(lower + i * step);
   }
-
-  const lambda = 0.5 * ncp * ncp;
-  const x = (t * t) / (df + t * t);
-  const pZero = Math.exp(-lambda);
-  if (pZero === 0 && lambda > 700) {
-    throw new PowerLabError(
-      'NON_CONVERGENCE',
-      'Non-central t NCP exceeds stable Poisson-mixture range in this engine.',
-      { t, df, ncp }
-    );
+  const result = (sum * step) / 3;
+  if (!Number.isFinite(result) || result < -1e-10 || result > 1 + 1e-10) {
+    throw new PowerLabError('NON_CONVERGENCE', 'Non-central t integration returned an invalid probability.', { t, df, ncp, result });
   }
-
-  const baseProb = t >= 0 ? 1 : 0;
-  const sign = t >= 0 ? -1 : 1;
-  const halfDf = 0.5 * df;
-
-  let weight = pZero;
-  let sum = weight * regularizedIncompleteBeta(x, 0.5, halfDf);
-  let totalWeight = weight;
-  const maxTerms = 2000;
-
-  for (let j = 1; j <= maxTerms; j += 1) {
-    weight *= lambda / j;
-    totalWeight += weight;
-    const term = weight * regularizedIncompleteBeta(x, j + 0.5, halfDf);
-    sum += term;
-    if (weight < 1e-13 * Math.max(1, totalWeight) && 1 - totalWeight < 1e-12) {
-      return Math.min(1, Math.max(0, baseProb + 0.5 * sign * sum));
-    }
-  }
-
-  throw new PowerLabError('NON_CONVERGENCE', 'noncentralTCdf mixture did not converge.', {
-    t, df, ncp, maxTerms,
-  });
+  return Math.min(1, Math.max(0, result));
 }
 
-// Non-central F CDF via Poisson-weighted regularized incomplete beta.
 export function noncentralFCdf(f, df1, df2, ncp) {
   if (df1 <= 0 || df2 <= 0 || !Number.isFinite(df1) || !Number.isFinite(df2)) {
     throw new PowerLabError('DOMAIN_ERROR', 'noncentralFCdf requires positive df1 and df2.', { df1, df2 });
