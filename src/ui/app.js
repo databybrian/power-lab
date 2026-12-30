@@ -53,7 +53,7 @@ function renderOutputs(){
  $('caveat-flags').innerHTML=warnings.map(v=>'<div class="caveat"><strong>'+v.code+' · '+v.label+'</strong> — '+v.message+'</div>').join('');
  $('interpretation-content').innerHTML=buildInterpretationHtml({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,prop2Details:prop});
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
- $('code-preview').textContent=buildReferenceCode({methodId:id,params:p});$('active-method-id').textContent=id;
+ $('code-preview').textContent=buildReferenceCode({methodId:id,params:p,ss,adjustments:state.adjustments});$('active-method-id').textContent=id;
  const allocation=id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
  const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Design effect (DEFF)',adj.deff.toFixed(3)],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
  $('kpi-grid').innerHTML=cards.map(v=>'<div class="kpi"><div class="kpi-label">'+v[0]+'</div><div class="kpi-value">'+v[1]+'</div></div>').join('');
