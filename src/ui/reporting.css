@@ -1,0 +1,60 @@
+/* Stage 5 — Caveats & Validation Status (Draft / Gated by Stage 3) */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  border: 1px solid #5c5332;
+  background: #241f12;
+  color: #e6cf8a;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.caveat-list {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.caveat {
+  padding: 0.7rem 0.85rem;
+  border-radius: 6px;
+  border-left: 4px solid transparent;
+  line-height: 1.45;
+  font-size: 0.92rem;
+}
+
+/* Methodological / assumption advisories (e.g., W-CLUSTER-01, W-ATTRIT-01, W-ANOVA-01) */
+.caveat--advisory {
+  background: #221c10;
+  border-color: #c99a2e;
+  color: #f3e5c0;
+}
+
+.caveat--advisory::before {
+  content: "Advisory: ";
+  font-weight: 700;
+  color: #e5b84b;
+}
+
+/* User design choices (e.g., W-ALPHA-01, W-POWER-01, W-EFFECT-01) — never red failure */
+.caveat--choice {
+  background: #141b24;
+  border-color: #4f7cac;
+  color: #d6e4f2;
+}
+
+.caveat--choice::before {
+  content: "Choice note: ";
+  font-weight: 700;
+  color: #8cb6e3;
+}
+
+/* Engine / domain errors surfaced from PowerLabError (#error-banner) */
+.caveat--error,
+#error-banner {
+  background: #281316;
+  border-color: #c94a5a;
+  color: #f7d6da;
+}

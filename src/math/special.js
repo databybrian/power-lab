@@ -1,0 +1,322 @@
+import { PowerLabError } from '../errors.js';
+
+const SQRT2 = Math.SQRT2;
+const SQRT2PI = Math.sqrt(2 * Math.PI);
+
+export function erf(x) {
+  if (typeof x !== 'number' || !Number.isFinite(x)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'erf requires a finite number.', { x });
+  }
+  const sign = x < 0 ? -1 : 1;
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.3275911 * ax);
+  const y =
+    1 -
+    (((((1.061405429 * t - 1.453152027) * t + 1.421413741) * t - 0.284496736) * t +
+      0.254829592) *
+      t) *
+      Math.exp(-ax * ax);
+  return sign * y;
+}
+
+export function normalCdf(z) {
+  if (typeof z !== 'number' || !Number.isFinite(z)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'normalCdf requires a finite number.', { z });
+  }
+  return 0.5 * (1 + erf(z / SQRT2));
+}
+
+// Acklam's rational approximation with one Halley refinement step.
+export function normalQuantile(p) {
+  if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p >= 1) {
+    throw new PowerLabError('DOMAIN_ERROR', 'normalQuantile requires p in (0, 1).', { p });
+  }
+  const a = [
+    -3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2,
+    1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0,
+  ];
+  const b = [
+    -5.447609879822406e1, 1.615858368580409e2, -1.556989798598866e2,
+    6.680131188771972e1, -1.328068155288572e1,
+  ];
+  const c = [
+    -7.784894002430293e-3, -3.223964580411365e-1, -2.400758277161838e0,
+    -2.549732539343734e0, 4.374664141464968e0, 2.938163982698783e0,
+  ];
+  const d = [7.784695709041462e-3, 3.224671290700398e-1, 2.445134137142996e0, 3.754408661907416e0];
+
+  const plow = 0.02425;
+  const phigh = 1 - plow;
+  let q;
+  let x;
+
+  if (p < plow) {
+    q = Math.sqrt(-2 * Math.log(p));
+    x =
+      (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+      ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1);
+  } else if (p <= phigh) {
+    q = p - 0.5;
+    const r = q * q;
+    x =
+      ((((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q) /
+      (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
+  } else {
+    q = Math.sqrt(-2 * Math.log(1 - p));
+    x = -(
+      (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) /
+      ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1)
+    );
+  }
+
+  // One Halley refinement step for tail precision.
+  const err = normalCdf(x) - p;
+  const pdf = Math.exp(-0.5 * x * x) / SQRT2PI;
+  if (pdf > 0) {
+    x -= err / pdf;
+  }
+  return x;
+}
+
+export function logGamma(z) {
+  if (typeof z !== 'number' || !Number.isFinite(z) || z <= 0) {
+    throw new PowerLabError('DOMAIN_ERROR', 'logGamma requires z > 0.', { z });
+  }
+  const g = 7;
+  const p = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012, 9.9843695780195716e-6,
+    1.5056327351493116e-7,
+  ];
+  if (z < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+  }
+  const zm = z - 1;
+  let x = p[0];
+  for (let i = 1; i < p.length; i += 1) {
+    x += p[i] / (zm + i);
+  }
+  const t = zm + g + 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (zm + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+// Regularized incomplete beta I_x(a, b) via Lentz continued fraction.
+export function regularizedIncompleteBeta(x, a, b) {
+  assertProbabilityClosed01(x, 'x');
+  if (a <= 0 || b <= 0 || !Number.isFinite(a) || !Number.isFinite(b)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'Beta shape parameters must be positive.', { a, b });
+  }
+  if (x === 0) return 0;
+  if (x === 1) return 1;
+
+  const bt = Math.exp(
+    logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x)
+  );
+  if (!Number.isFinite(bt)) {
+    throw new PowerLabError('NON_CONVERGENCE', 'Beta weight overflowed.', { x, a, b });
+  }
+
+  const swap = x > (a + 1) / (a + b + 2);
+  const xx = swap ? 1 - x : x;
+  const aa = swap ? b : a;
+  const bb = swap ? a : b;
+
+  const maxIter = 400;
+  const eps = 1e-13;
+  const tiny = 1e-30;
+  let c = 1;
+  let d = 1 - ((aa + bb) * xx) / (aa + 1);
+  if (Math.abs(d) < tiny) d = tiny;
+  d = 1 / d;
+  let h = d;
+
+  for (let m = 1; m <= maxIter; m += 1) {
+    const m2 = 2 * m;
+    let aaNum = (m * (bb - m) * xx) / ((aa + m2 - 1) * (aa + m2));
+    d = 1 + aaNum * d;
+    if (Math.abs(d) < tiny) d = tiny;
+    c = 1 + aaNum / c;
+    if (Math.abs(c) < tiny) c = tiny;
+    d = 1 / d;
+    h *= d * c;
+
+    aaNum = (-(aa + m) * (aa + bb + m) * xx) / ((aa + m2) * (aa + m2 + 1));
+    d = 1 + aaNum * d;
+    if (Math.abs(d) < tiny) d = tiny;
+    c = 1 + aaNum / c;
+    if (Math.abs(c) < tiny) c = tiny;
+    d = 1 / d;
+    const del = d * c;
+    h *= del;
+
+    if (Math.abs(del - 1) < eps) {
+      const val = swap ? 1 - (bt * h) / aa : (bt * h) / aa;
+      return Math.min(1, Math.max(0, val));
+    }
+  }
+
+  throw new PowerLabError('NON_CONVERGENCE', 'Incomplete beta continued fraction did not converge.', {
+    x, a, b,
+  });
+}
+
+export function tCdf(t, df) {
+  if (df <= 0 || !Number.isFinite(df)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'tCdf requires df > 0.', { df });
+  }
+  if (!Number.isFinite(t)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'tCdf requires finite t.', { t });
+  }
+  const x = df / (df + t * t);
+  const ib = regularizedIncompleteBeta(x, 0.5 * df, 0.5);
+  return t >= 0 ? 1 - 0.5 * ib : 0.5 * ib;
+}
+
+export function tQuantile(p, df) {
+  assertProbabilityOpen01(p, 'p');
+  if (df <= 0 || !Number.isFinite(df)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'tQuantile requires df > 0.', { df });
+  }
+  const lo = normalQuantile(p) * 2 - 20;
+  const hi = normalQuantile(p) * 2 + 20;
+  return solveMonotoneRoot((t) => tCdf(t, df) - p, lo, hi, { label: 'tQuantile' });
+}
+
+// Non-central t CDF via Poisson-weighted beta mixture (with explicit non-convergence guard).
+export function noncentralTCdf(t, df, ncp) {
+  if (df <= 0 || !Number.isFinite(df)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'noncentralTCdf requires df > 0.', { df });
+  }
+  if (!Number.isFinite(t) || !Number.isFinite(ncp)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'noncentralTCdf requires finite t and ncp.', { t, ncp });
+  }
+  if (ncp === 0) return tCdf(t, df);
+
+  // Reflect negative ncp using symmetry: P(T_{df, -delta} <= t) = 1 - P(T_{df, delta} < -t)
+  if (ncp < 0) {
+    return 1 - noncentralTCdf(-t, df, -ncp);
+  }
+
+  const lambda = 0.5 * ncp * ncp;
+  const x = (t * t) / (df + t * t);
+  const pZero = Math.exp(-lambda);
+  if (pZero === 0 && lambda > 700) {
+    throw new PowerLabError(
+      'NON_CONVERGENCE',
+      'Non-central t NCP exceeds stable Poisson-mixture range in this engine.',
+      { t, df, ncp }
+    );
+  }
+
+  const baseProb = t >= 0 ? 1 : 0;
+  const sign = t >= 0 ? -1 : 1;
+  const halfDf = 0.5 * df;
+
+  let weight = pZero;
+  let sum = weight * regularizedIncompleteBeta(x, 0.5, halfDf);
+  let totalWeight = weight;
+  const maxTerms = 2000;
+
+  for (let j = 1; j <= maxTerms; j += 1) {
+    weight *= lambda / j;
+    totalWeight += weight;
+    const term = weight * regularizedIncompleteBeta(x, j + 0.5, halfDf);
+    sum += term;
+    if (weight < 1e-13 * Math.max(1, totalWeight) && 1 - totalWeight < 1e-12) {
+      return Math.min(1, Math.max(0, baseProb + 0.5 * sign * sum));
+    }
+  }
+
+  throw new PowerLabError('NON_CONVERGENCE', 'noncentralTCdf mixture did not converge.', {
+    t, df, ncp, maxTerms,
+  });
+}
+
+// Non-central F CDF via Poisson-weighted regularized incomplete beta.
+export function noncentralFCdf(f, df1, df2, ncp) {
+  if (df1 <= 0 || df2 <= 0 || !Number.isFinite(df1) || !Number.isFinite(df2)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'noncentralFCdf requires positive df1 and df2.', { df1, df2 });
+  }
+  if (ncp < 0 || !Number.isFinite(ncp) || !Number.isFinite(f)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'noncentralFCdf requires finite f and ncp >= 0.', { f, ncp });
+  }
+  if (f <= 0) return 0;
+
+  const lambda = 0.5 * ncp;
+  const x = (df1 * f) / (df1 * f + df2);
+  let weight = Math.exp(-lambda);
+  if (weight === 0 && lambda > 700) {
+    throw new PowerLabError(
+      'NON_CONVERGENCE',
+      'Non-central F NCP exceeds stable Poisson-mixture range in this engine.',
+      { f, df1, df2, ncp }
+    );
+  }
+
+  let sum = weight * regularizedIncompleteBeta(x, 0.5 * df1, 0.5 * df2);
+  let totalWeight = weight;
+  const maxTerms = 2000;
+
+  for (let j = 1; j <= maxTerms; j += 1) {
+    weight *= lambda / j;
+    totalWeight += weight;
+    sum += weight * regularizedIncompleteBeta(x, 0.5 * df1 + j, 0.5 * df2);
+    if (weight < 1e-13 * Math.max(1, totalWeight) && 1 - totalWeight < 1e-12) {
+      return Math.min(1, Math.max(0, sum));
+    }
+  }
+
+  throw new PowerLabError('NON_CONVERGENCE', 'noncentralFCdf mixture did not converge.', {
+    f, df1, df2, ncp, maxTerms,
+  });
+}
+
+export function fQuantile(p, df1, df2) {
+  assertProbabilityOpen01(p, 'p');
+  let hi = 4;
+  while (noncentralFCdf(hi, df1, df2, 0) < p) {
+    hi *= 2;
+    if (hi > 1e9) {
+      throw new PowerLabError('NON_CONVERGENCE', 'fQuantile upper bracket search failed.', { p, df1, df2 });
+    }
+  }
+  return solveMonotoneRoot((f) => noncentralFCdf(f, df1, df2, 0) - p, 0, hi, { label: 'fQuantile' });
+}
+
+export function solveMonotoneRoot(fn, lo, hi, { tol = 1e-9, maxIter = 120, label = 'root' } = {}) {
+  let a = lo;
+  let b = hi;
+  let fa = fn(a);
+  let fb = fn(b);
+
+  if (!Number.isFinite(fa) || !Number.isFinite(fb)) {
+    throw new PowerLabError('NON_CONVERGENCE', `${label}: non-finite bracket endpoints.`, { a, b, fa, fb });
+  }
+  if (fa === 0) return a;
+  if (fb === 0) return b;
+  if (fa * fb > 0) {
+    throw new PowerLabError('NON_CONVERGENCE', `${label}: root not bracketed.`, { a, b, fa, fb });
+  }
+
+  for (let i = 0; i < maxIter; i += 1) {
+    const mid = 0.5 * (a + b);
+    const fmid = fn(mid);
+    if (!Number.isFinite(fmid)) {
+      throw new PowerLabError('NON_CONVERGENCE', `${label}: non-finite midpoint evaluation.`, { mid, fmid });
+    }
+    if (Math.abs(fmid) < tol || Math.abs(b - a) <= tol * Math.max(1, Math.abs(mid))) {
+      return mid;
+    }
+    if (fa * fmid <= 0) {
+      b = mid;
+      fb = fmid;
+    } else {
+      a = mid;
+      fa = fmid;
+    }
+  }
+
+  throw new PowerLabError('NON_CONVERGENCE', `${label}: solver reached max iterations.`, {
+    a, b, maxIter,
+  });
+}

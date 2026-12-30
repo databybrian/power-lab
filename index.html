@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Power Lab — Statistical Power &amp; Sample Size | AXORIENT</title>
+  <link rel="stylesheet" href="./src/ui/styles.css" />
+</head>
+<body>
+  <header class="ax-header">
+    <div class="ax-brand">
+      <!-- Replace placeholder span with supplied AXORIENT logo SVG asset -->
+      <span class="ax-logo-slot" aria-hidden="true">AX</span>
+      <div>
+        <h1 class="ax-title">Power Lab</h1>
+        <p class="ax-subtitle">Statistical Power &amp; Sample Size · An AXORIENT product</p>
+      </div>
+    </div>
+    <span class="status-badge status-pending" id="global-status-badge">
+      Implemented — Unvalidated (Stage 3 pending)
+    </span>
+  </header>
+
+  <nav class="tab-bar" role="tablist" aria-label="Power Lab sections">
+    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-calculator" id="tab-calculator" data-tab="calculator">
+      1. Calculator
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-interpretation" id="tab-interpretation" data-tab="interpretation">
+      2. Interpretation
+    </button>
+    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-report" id="tab-report" data-tab="report">
+      3. Report &amp; code
+    </button>
+  </nav>
+
+  <main class="app-shell">
+    <!-- Explicit PowerLabError surface (never silent 0/NaN/fallback) -->
+    <div id="error-banner" class="error-banner" role="alert" aria-live="assertive" hidden>
+      <strong id="error-code">DOMAIN_ERROR</strong>
+      <p id="error-message"></p>
+      <pre id="error-details"></pre>
+    </div>
+
+    <!-- TAB 1: CALCULATOR -->
+    <section id="panel-calculator" class="tab-panel active" role="tabpanel" aria-labelledby="tab-calculator">
+      <div class="calc-grid">
+        <aside class="card controls-card">
+          <div class="card-header">
+            <h2>Design &amp; Assumptions</h2>
+            <span class="status-badge status-pending" id="method-status-badge">
+              Implemented — Unvalidated (Stage 3 pending)
+            </span>
+          </div>
+
+          <label class="field">
+            <span>Statistical method</span>
+            <select id="method-select">
+              <option value="PL-TT-IND-01">PL-TT-IND-01 — Independent two-sample t-test</option>
+              <option value="PL-TT-PAIRED-01">PL-TT-PAIRED-01 — Paired t-test</option>
+              <option value="PL-ANOVA-1W-01">PL-ANOVA-1W-01 — One-way ANOVA F-test</option>
+              <option value="PL-PROP-2-01">PL-PROP-2-01 — Two independent proportions (Cohen's h)</option>
+            </select>
+          </label>
+
+          <div id="dynamic-inputs" class="input-stack"></div>
+
+          <hr class="divider" />
+          <h3>Optional Adjustments (Step 1 → 4)</h3>
+          <div class="input-stack">
+            <label class="field">
+              <span>Cluster size <em>m</em> (leave 1 for individual)</span>
+              <input type="number" id="adj-m" min="1" step="1" value="1" />
+            </label>
+            <label class="field">
+              <span>Intraclass correlation (ICC)</span>
+              <input type="number" id="adj-icc" min="0" max="1" step="0.01" value="0" />
+            </label>
+            <label class="field">
+              <span>Expected attrition rate <em>r</em> (0 to &lt;1)</span>
+              <input type="number" id="adj-r" min="0" max="0.99" step="0.01" value="0" />
+            </label>
+          </div>
+
+          <button type="button" id="btn-calculate" class="btn-primary">Recalculate</button>
+        </aside>
+
+        <div class="results-col">
+          <div class="card results-card">
+            <div class="card-header">
+              <h2>Sample Size &amp; Allocation</h2>
+              <span class="badge-mono" id="active-method-id">PL-TT-IND-01</span>
+            </div>
+
+            <div class="kpi-grid" id="kpi-grid"></div>
+
+            <!-- PL-PROP-2-01 distinct comparison block -->
+            <div id="prop2-comparison" class="comparison-box" hidden>
+              <h3>PL-PROP-2-01 Method Distinction</h3>
+              <div class="comparison-grid">
+                <div>
+                  <span class="tag tag-teal">Primary (Arcsine Cohen's h)</span>
+                  <p id="prop2-primary-val" class="mono-lg">—</p>
+                </div>
+                <div>
+                  <span class="tag tag-plum">Separate Unpooled Normal Approx. (z)</span>
+                  <p id="prop2-unpooled-val" class="mono-lg">—</p>
+                  <p class="muted-sm">Never silently substituted for primary Cohen's h.</p>
+                </div>
+              </div>
+            </div>
+
+            <!-- Active caveat flags -->
+            <div id="caveat-flags" class="caveat-stack"></div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header">
+              <h2>Power Curve (from <code>buildPowerCurve</code>)</h2>
+              <span class="muted-sm">Engine-backed · No interpolated/fabricated series</span>
+            </div>
+            <div id="curve-container" class="curve-container" role="img" aria-label="Sample size versus statistical power curve"></div>
+
+            <details class="table-disclosure">
+              <summary>Accessible data table equivalent</summary>
+              <div class="table-wrap">
+                <table id="curve-table">
+                  <thead>
+                    <tr><th>Sample size (<em>n</em>)</th><th>Achieved power</th></tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </details>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: INTERPRETATION -->
+    <section id="panel-interpretation" class="tab-panel" role="tabpanel" aria-labelledby="tab-interpretation" hidden>
+      <div class="card">
+        <div class="card-header">
+          <h2>Plain-Language Interpretation</h2>
+          <span class="status-badge status-pending">Implemented — Unvalidated (Stage 3 pending)</span>
+        </div>
+        <div id="interpretation-content" class="prose-block"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: REPORT & CODE -->
+    <section id="panel-report" class="tab-panel" role="tabpanel" aria-labelledby="tab-report" hidden>
+      <div class="card">
+        <div class="card-header">
+          <h2>Methods Report &amp; Reproducible Code</h2>
+          <div class="btn-row">
+            <button type="button" id="btn-copy-report" class="btn-secondary">Copy report</button>
+            <button type="button" id="btn-download-md" class="btn-secondary">Export .md</button>
+          </div>
+        </div>
+        <p class="muted-sm">
+          Status notice: All four methods are <strong>Implemented — Unvalidated (Stage 3 pending)</strong>. Do not cite as externally validated until GitHub CI runs with pinned R <code>pwr</code> and Python <code>statsmodels</code> versions are recorded.
+        </p>
+        <pre id="report-preview" class="code-block"></pre>
+        <h3>Reference R / Python Verification Snippets (Stage 3 Pending)</h3>
+        <pre id="code-preview" class="code-block"></pre>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./src/ui/app.js"></script>
+</body>
+</html>
