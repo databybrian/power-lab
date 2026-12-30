@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { normalCdf, normalSurvival, normalQuantile, noncentralTCdf, noncentralFSurvival } from '../src/math/special.js';
+import { normalCdf, normalSurvival, normalQuantile, tQuantile, fQuantileUpperTail, noncentralTCdf, noncentralFSurvival } from '../src/math/special.js';
 import { ttIndSampleSize } from '../src/engine/methods/ttInd.js';
 import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
@@ -23,6 +23,11 @@ near(normalSurvival(6.361340902404056), 1e-10, 2e-17, 'normal upper tail');
 near(normalCdf(-8), 6.22096057427174e-16, 2e-22, 'normal extreme lower tail');
 near(normalQuantile(0.975), 1.959963984540054, 5e-8, 'normal quantile .975');
 near(normalQuantile(1 - 1e-10), 6.36134088969742, 2e-7, 'normal quantile upper tail');
+
+// Extreme lower-tail quantiles avoid 1 - alpha cancellation.
+near(normalQuantile(1e-12), -7.034483825301131, 2e-7, 'normal extreme lower quantile');
+near(tQuantile(1e-12, 10), -40.5320961786626, 2e-5, 't extreme lower quantile');
+near(fQuantileUpperTail(1e-12, 2, 10), 1250.9487725534077, 2e-4, 'F extreme upper-tail quantile');
 
 // Noncentral-t checks include df=1, where the previous +/-12 SD integration
 // interval omitted about 1.65e-4 probability from the lower chi-square tail.
