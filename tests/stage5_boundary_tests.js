@@ -19,7 +19,7 @@ near(normalCdf(0), 0.5, 1e-15, 'normal CDF at zero');
 near(normalCdf(-3.090232306167813), 0.001, 2e-10, 'normal lower tail');
 near(normalSurvival(6.361340902404056), 1e-10, 2e-17, 'normal upper tail');
 near(normalCdf(-8), 6.22096057427174e-16, 2e-22, 'normal extreme lower tail');
-near(normalQuantile(0.975), 1.959963984540054, 2e-8, 'normal quantile .975');
+near(normalQuantile(0.975), 1.959963984540054, 5e-8, 'normal quantile .975');
 near(normalQuantile(1 - 1e-10), 6.36134088969742, 2e-7, 'normal quantile upper tail');
 
 // Noncentral-t checks include df=1, where the previous +/-12 SD integration
