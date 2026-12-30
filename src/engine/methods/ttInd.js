@@ -18,6 +18,9 @@ export function ttIndSampleSize({d,power,alpha=0.05,k=1,alternative='two-sided'}
     return alternative==='one-sided'?noncentralTCdf(-critical,df,-ncp):
       noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
   };
+  const minN1=2,minN2=Math.ceil(k*minN1);
+  const minPower=ttIndPower({n1:minN1,n2:minN2,d,alpha,alternative});
+  if(minPower>=power)return {methodId:'PL-TT-IND-01',n1Exact:minN1,n1:minN1,n2:minN2,totalAnalyzable:minN1+minN2,achievedPower:minPower,minimumAtBoundary:true};
   let hi=4;
   while(continuousPower(hi)<power){
     hi*=2;
