@@ -30,7 +30,7 @@ for mean_diff, sd1, sd2, ratio, expected_n1, expected_n2, expected_power in [
     (5, 10, 15, 1, 104, 104, 0.803253201842842),
     (5, 10, 15, 1.5, 80, 120, 0.8036474882007625),
 ]:
-    exact = brentq(lambda n1: welch_power(n1, ratio*n1, mean_diff, sd1, sd2, alpha) - target, 3, 1000)
+    exact = brentq(lambda n1: welch_power(n1, ratio*n1, mean_diff, sd1, sd2, alpha) - target, 3, 300)
     n1 = math.ceil(exact)
     n2 = math.ceil(ratio*n1)
     achieved = welch_power(n1, n2, mean_diff, sd1, sd2, alpha)
