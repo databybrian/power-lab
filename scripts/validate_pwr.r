@@ -6,6 +6,14 @@ cat("OS:", Sys.info()[["sysname"]], Sys.info()[["release"]], "\nR:", R.version.s
 alpha <- 0.05
 target <- 0.80
 
+x <- pwr::pwr.t.test(d=.5,sig.level=alpha,power=target,type="one.sample",alternative="two.sided")$n
+n <- ceiling(x)
+cat("TT-ONE-01:", "n_exact =",x,"n =",n,"rounded_power =",pwr::pwr.t.test(n=n,d=.5,sig.level=alpha,type="one.sample",alternative="two.sided")$power,"\\n")
+
+x <- pwr::pwr.t.test(d=-.5,sig.level=alpha,power=target,type="one.sample",alternative="less")$n
+n <- ceiling(x)
+cat("TT-ONE-01-LESS:", "n_exact =",x,"n =",n,"rounded_power =",pwr::pwr.t.test(n=n,d=-.5,sig.level=alpha,type="one.sample",alternative="less")$power,"\\n")
+
 x <- pwr::pwr.t.test(d=0.5,sig.level=alpha,power=target,type="two.sample",alternative="two.sided")$n
 n <- ceiling(x)
 cat("TT-IND-01:", "n_exact =",x,"n_per_group =",n,"rounded_power =",pwr::pwr.t.test(n=n,d=.5,sig.level=alpha,type="two.sample",alternative="two.sided")$power,"\n")
