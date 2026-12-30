@@ -10,12 +10,13 @@ Power Lab is a browser-based planning tool in development for researchers, monit
 
 - `PL-TT-ONE-01`: one-sample t-test (initial pinned checks passed; broader review ongoing).
 - `PL-TT-WELCH-01`: Welch independent-samples t-test using the Welch-Satterthwaite / noncentral-t approximation (validation pending).
+- `PL-PROP-PAIRED-01`: conditional exact McNemar test for paired binary outcomes (validation pending).
 - `PL-TT-IND-01`: independent two-sample t-test assuming equal variances.
 - `PL-TT-PAIRED-01`: paired t-test.
 - `PL-ANOVA-1W-01`: one-way fixed-effects omnibus ANOVA F-test.
 - `PL-PROP-2-01`: two independent proportions using the Cohen's h arcsine-square-root approximation as the primary formulation.
 
-The separate unpooled normal approximation for two proportions is not interchangeable with the Cohen's h method. The one-sample t-test has passed selected initial checks. Welch's t-test is implemented but awaiting its pinned reference and generated-code checks. McNemar's test remains planned and is not yet exposed.
+The separate unpooled normal approximation for two proportions is not interchangeable with the Cohen's h method. The one-sample t-test has passed selected initial checks. Welch's t-test is implemented but awaiting its pinned reference and generated-code checks. McNemar's test is newly implemented with conditional exact inference; its independent reference checks are pending.
 
 ## Product principles
 
