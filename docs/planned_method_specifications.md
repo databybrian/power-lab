@@ -1,6 +1,6 @@
 # Power Lab — Planned Method Specifications (Stage 6)
 
-**Status:** PL-TT-ONE-01 is implemented and selected pinned checks have passed; broader review remains pending. PL-TT-WELCH-01 and PL-PROP-PAIRED-01 remain specifications proposed for review; neither is implemented or approved for release. The method IDs are reserved pending final acceptance of the specification and reference strategy.
+**Status:** PL-TT-ONE-01 is implemented and selected pinned checks have passed; broader review remains pending. PL-TT-WELCH-01 is implemented with validation pending. PL-PROP-PAIRED-01 remains a specification proposed for review and is not implemented or approved for release. The method IDs are reserved pending final acceptance of the specification and reference strategy.
 
 ## 1. PL-TT-ONE-01 — One-sample t-test (implemented; selected checks passed)
 
@@ -30,7 +30,7 @@ Plan a one-sample t-test comparing a population mean with a fixed reference valu
 - Python: `statsmodels.stats.power.TTestPower`, pinned to statsmodels 0.14.6.
 - Cross-check sample size, rounded achieved power, one-sided direction and minimality. The one-sample and paired t methods share a distribution family but retain separate method IDs and interpretation.
 
-## 2. PL-TT-WELCH-01 — Welch independent-samples t-test
+## 2. PL-TT-WELCH-01 — Welch independent-samples t-test (implemented; validation pending)
 
 ### Intended use
 Plan a two-independent-group comparison of means when equal population variances should not be assumed.
