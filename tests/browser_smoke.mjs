@@ -113,7 +113,7 @@ try {
   const report = await page.locator('#report-preview').innerText();
   if (!report.includes('Base analyzable sample') || !report.includes('Recruitment target') || !report.includes('Achieved power at rounded base sample')) throw new Error('Report is missing sample-size, power or recruitment information.');
   const generatedCode = await page.locator('#code-preview').innerText();
-  if (!generatedCode.includes('pwr::pwr.t.test') || !generatedCode.includes('TTestIndPower') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
+  if (!generatedCode.includes('pwr::pwr.2p2n.test') || !generatedCode.includes('NormalIndPower') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#btn-download-md').click(),
