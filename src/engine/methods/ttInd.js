@@ -1,4 +1,4 @@
-import { assertAlternative, assertFinitePositive, assertProbabilityOpen01, PowerLabError } from '../errors.js';
+import { assertAlternative, assertFinitePositive, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
 import { noncentralTCdf, solveMonotoneRoot, tQuantile } from '../math/special.js';
 
 export function ttIndPower({n1,n2,d,alpha=0.05,alternative='two-sided'}) {
@@ -10,7 +10,7 @@ export function ttIndPower({n1,n2,d,alpha=0.05,alternative='two-sided'}) {
   return noncentralTCdf(-critical,df,ncp)+(1-noncentralTCdf(critical,df,ncp));
 }
 export function ttIndSampleSize({d,power,alpha=0.05,k=1,alternative='two-sided'}) {
-  assertFinitePositive(d,'d'); assertProbabilityOpen01(power,'power'); assertProbabilityOpen01(alpha,'alpha');
+  assertFinitePositive(d,'d'); assertPowerAboveAlpha(power,alpha);
   assertFinitePositive(k,'k'); assertAlternative(alternative);
   const continuousPower=(n1)=>{
     const n2=k*n1,df=n1+n2-2,ncp=d*Math.sqrt((n1*n2)/(n1+n2));
