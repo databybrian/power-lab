@@ -1,52 +1,107 @@
-/* Local fonts only (SIL Open Font License — bundled in lib/fonts/) */
+/* Local fonts only. SIL Open Font License notices are in ../../lib/fonts/. */
 @font-face {
   font-family: "Archivo";
-  src: url("../lib/fonts/Archivo-Variable.woff2") format("woff2");
-  font-weight: 600 800;
+  src: url("../../lib/fonts/archivo-latin-600-normal.woff2") format("woff2");
   font-style: normal;
+  font-weight: 600;
   font-display: swap;
 }
-
+@font-face {
+  font-family: "Archivo";
+  src: url("../../lib/fonts/archivo-latin-700-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Archivo";
+  src: url("../../lib/fonts/archivo-latin-800-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+}
 @font-face {
   font-family: "Figtree";
-  src: url("../lib/fonts/Figtree-Variable.woff2") format("woff2");
-  font-weight: 400 600;
+  src: url("../../lib/fonts/figtree-latin-400-normal.woff2") format("woff2");
   font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("../../lib/fonts/figtree-latin-500-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("../../lib/fonts/figtree-latin-600-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("../../lib/fonts/figtree-latin-700-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Figtree";
+  src: url("../../lib/fonts/figtree-latin-800-normal.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 800;
   font-display: swap;
 }
 
 :root {
-  /* Core surfaces & parent palette */
+  color-scheme: dark;
+
   --bg-page: #000000;
   --bg-surface: #0b1113;
-  --shell-purple-start: #2b1b4d;
-  --shell-purple-end: #140d26;
+  --bg-elevated: #11191c;
+  --border-subtle: #263238;
   --border-plum: #3b2f5e;
-  --label-lilac: #c9bdf0;
 
-  /* Accents (meaningful, non-decorative) */
   --accent-teal: #0d9488;
   --accent-blue: #4c879e;
   --accent-plum: #7c5cbf;
   --accent-amber: #f59e0b;
 
-  /* Text */
   --text-primary: #f1f5f9;
   --text-muted: #94a3b8;
 
-  /* Typography */
   --font-heading: "Archivo", system-ui, sans-serif;
   --font-body: "Figtree", system-ui, sans-serif;
 }
 
+html {
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+body {
+  margin: 0;
+  background: var(--bg-page);
+  color: var(--text-primary);
+  font-family: var(--font-body);
+}
+
+h1, h2, h3, h4, button, input, select, textarea {
+  font-family: var(--font-heading);
+}
+
 .pl-shell-bar {
-  background: linear-gradient(180deg, var(--shell-purple-start), var(--shell-purple-end));
+  background: linear-gradient(180deg, #2b1b4d, #140d26);
   border-color: var(--border-plum);
   color: var(--text-primary);
 }
 
 .pl-shell-label {
-  color: var(--label-lilac);
+  color: #c9bdf0;
   font-family: var(--font-body);
   font-weight: 500;
 }
@@ -61,7 +116,7 @@
   color: var(--text-primary);
 }
 
-/* Methodological advisories vs. neutral design choices */
+/* Methodological advisories and neutral design choices are distinct. */
 .pl-advisory--method {
   border-left: 3px solid var(--accent-amber);
   background: var(--bg-surface);
