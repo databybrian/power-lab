@@ -15,6 +15,9 @@ Do not claim full validation or independent statistical sign-off. Reports and ex
 
 ## Warnings
 
+### W-MCNEMAR-01 — Exact McNemar test
+The conditional exact McNemar test uses only discordant pairs. Its power is discrete and may be conservative. The joint discordance probabilities p12 and p21 must be justified; marginal pre/post proportions alone are insufficient.
+
 ### W-WELCH-01 — Welch power approximation
 Welch power uses a noncentral-t approximation with Welch-Satterthwaite degrees of freedom. The Welch statistic does not have an exact noncentral-t distribution under unequal variances. Review approximation behaviour for small samples and strongly unequal variances; the initial implementation is two-sided only.
 
