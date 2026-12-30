@@ -3,7 +3,8 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { ENGINE_REGISTRY, applyAdjustments, cohensH } from '../src/engine/index.js';
+import { ENGINE_REGISTRY, cohensH } from '../src/engine/index.js';
+import { applyAttritionToAllocation } from '../src/engine/adjustments.js';
 import { buildReferenceCode } from '../src/ui/reporting.js';
 
 const adjustment = { m: 20, icc: 0.05, r: 0.15 };
