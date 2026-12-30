@@ -51,7 +51,7 @@ try {
   await p2.fill('0.3');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
-  if (!(await page.locator('#error-message').innerText()).includes('non-zero')) throw new Error('Equal proportions did not produce the expected validation error.');
+  if (!(await page.locator('#error-message').innerText()).includes('p1 and p2 must differ')) throw new Error('Equal proportions did not produce the expected validation error.');
   await p2.fill('0.5');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
