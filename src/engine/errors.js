@@ -34,3 +34,15 @@ export function assertAlternative(alternative) {
     );
   }
 }
+
+export function assertPowerAboveAlpha(power, alpha) {
+  assertProbabilityOpen01(power, 'power');
+  assertProbabilityOpen01(alpha, 'alpha');
+  if (power <= alpha) {
+    throw new PowerLabError(
+      'DOMAIN_ERROR',
+      'Target power must be greater than alpha; choose a target power above the Type I error rate.',
+      { power, alpha }
+    );
+  }
+}
