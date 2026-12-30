@@ -19,11 +19,36 @@ export function erf(x) {
   return sign * y;
 }
 
+function erfcApprox(x) {
+  const ax = Math.abs(x);
+  const t = 1 / (1 + 0.5 * ax);
+  const tail = t * Math.exp(
+    -ax * ax - 1.26551223 +
+    t * (1.00002368 +
+    t * (0.37409196 +
+    t * (0.09678418 +
+    t * (-0.18628806 +
+    t * (0.27886807 +
+    t * (-1.13520398 +
+    t * (1.48851587 +
+    t * (-0.82215223 +
+    t * 0.17087277))))))))
+  );
+  return x >= 0 ? tail : 2 - tail;
+}
+
 export function normalCdf(z) {
   if (typeof z !== 'number' || !Number.isFinite(z)) {
     throw new PowerLabError('DOMAIN_ERROR', 'normalCdf requires a finite number.', { z });
   }
-  return 0.5 * (1 + erf(z / SQRT2));
+  return z >= 0 ? 1 - 0.5 * erfcApprox(z / SQRT2) : 0.5 * erfcApprox(-z / SQRT2);
+}
+
+export function normalSurvival(z) {
+  if (typeof z !== 'number' || !Number.isFinite(z)) {
+    throw new PowerLabError('DOMAIN_ERROR', 'normalSurvival requires a finite number.', { z });
+  }
+  return z >= 0 ? 0.5 * erfcApprox(z / SQRT2) : 1 - 0.5 * erfcApprox(-z / SQRT2);
 }
 
 // Acklam's rational approximation with one Halley refinement step.
@@ -31,6 +56,8 @@ export function normalQuantile(p) {
   if (typeof p !== 'number' || !Number.isFinite(p) || p <= 0 || p >= 1) {
     throw new PowerLabError('DOMAIN_ERROR', 'normalQuantile requires p in (0, 1).', { p });
   }
+  if (p > 0.5) return -normalQuantile(1 - p);
+
   const a = [
     -3.969683028665376e1, 2.209460984245205e2, -2.759285104469687e2,
     1.383577518672690e2, -3.066479806614716e1, 2.506628277459239e0,
@@ -204,10 +231,10 @@ export function noncentralTCdf(t, df, ncp) {
   const shape = df / 2;
   const logConstant = -shape * Math.log(2) - logGamma(shape);
   const center = Math.log(df);
-  const halfWidth = 12 * Math.sqrt(2 / df);
+  const halfWidth = 24 * Math.sqrt(2 / df);
   const lower = center - halfWidth;
   const upper = center + halfWidth;
-  const intervals = 8192;
+  const intervals = 32768;
   const step = (upper - lower) / intervals;
 
   const integrand = (logV) => {
