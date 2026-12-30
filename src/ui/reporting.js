@@ -287,7 +287,7 @@ rounded_power = model.power(effect_size=${f}, nobs=n_total, alpha=${alpha}, k_gr
     const p1 = Number(params.p1), p2 = Number(params.p2), alpha = Number(params.alpha), k = Number(params.k ?? 1);
     rBody = `h <- pwr::ES.h(${p1}, ${p2})
 ${params.alternative === 'two-sided' ? 'h <- abs(h)' : ''}
-n1 <- 1L
+n1 <- 2L
 repeat {
   n2 <- ceiling(${k} * n1)
   rounded_power <- pwr::pwr.2p2n.test(h=h, n1=n1, n2=n2, sig.level=${alpha}, alternative="${rAlt}")$power
