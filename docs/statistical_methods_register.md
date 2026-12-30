@@ -8,13 +8,13 @@
 |---|---|---|---|
 | `PL-TT-ONE-01` | One-sample t-test | Noncentral t | Independent observations; fixed reference value; signed effect direction |
 | `PL-TT-WELCH-01` | Welch independent-samples t-test | Welch-Satterthwaite df with noncentral-t approximation | Independent observations; separate group SDs; two-sided only in initial release |
+| `PL-PROP-PAIRED-01` | Paired binary outcomes | Conditional exact McNemar test | Independent pairs; requires joint discordance probabilities p12 and p21 |
 | `PL-TT-IND-01` | Independent two-sample t-test | Pooled-variance noncentral t | Independent observations, equal population variances, common SD, specified allocation |
 | `PL-TT-PAIRED-01` | Paired t-test | Noncentral t on within-pair differences | Correct pairing; independent pairs; inference based on distribution of differences |
 | `PL-ANOVA-1W-01` | One-way fixed-effects ANOVA | Noncentral F, balanced groups | Independent observations, common within-group variance, equal group sizes; omnibus test only |
 | `PL-PROP-2-01` | Two independent proportions | Cohen's h arcsine-square-root normal approximation | Independent groups; no continuity correction; approximation, not exact binomial inference |
 
-Planned but not implemented:
-- `PL-PROP-PAIRED-01`: McNemar paired binary-outcome test.
+Planned but not implemented: none of the three currently prioritised additions remains unimplemented; the methods still require their own validation and independent review.
 - `PL-PROP-PAIRED-01`: McNemar paired binary-outcome test.
 - A separate cluster-randomised-trial method, after its design and inference assumptions are specified.
 
@@ -72,7 +72,16 @@ Planned but not implemented:
 - Balanced group sizes only.
 - Omnibus power does not establish power for pairwise contrasts or multiplicity-adjusted comparisons.
 
-### 2.6 PL-PROP-2-01 — Two independent proportions
+### 2.6 PL-PROP-PAIRED-01 — Conditional exact McNemar test
+
+- Test: conditional exact McNemar test for paired binary outcomes.
+- Inputs: discordant joint probabilities p12 and p21, with p12 + p21 <= 1.
+- Conditions on the number of discordant pairs; the conditional success probability under the alternative is p12 / (p12 + p21).
+- Two-sided p-value uses the square / two-tail convention; one-sided alternatives greater and less are supported with direction checks.
+- Sample-size unit: complete pairs. Power is discrete and the exact test may be conservative.
+- Marginal pre/post proportions alone are insufficient; the discordance structure is required.
+
+### 2.7 PL-PROP-2-01 — Two independent proportions
 
 - Primary method: normal approximation after arcsine-square-root transformation, parameterised by Cohen's h.
 - Effect size: `h = 2 asin(sqrt(p1)) - 2 asin(sqrt(p2))`.
