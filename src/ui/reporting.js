@@ -28,7 +28,7 @@ export const WARNING_CATALOG = Object.freeze({
     label: 'Advisory · Attrition inflation',
     evaluate: ({ adjustments }) => adjustments.r > 0,
     message:
-      'Inflating the sample size for expected attrition (r) increases recruitment targets but does not remove attrition bias, informative missingness, or differential loss between arms.',
+      'Attrition is inflated separately for each group or analysis unit using one common expected rate. Differential attrition between groups, informative missingness and attrition bias are not modelled.',
   },
   'W-PROP-01': {
     code: 'W-PROP-01',
