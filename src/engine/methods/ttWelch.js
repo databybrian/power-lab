@@ -25,7 +25,7 @@ export function ttWelchPower({ n1, n2, meanDiff, sd1, sd2, alpha = 0.05 }) {
   positive(sd2, 'sd2');
   assertProbabilityOpen01(alpha, 'alpha');
   const { df, ncp } = welchTerms({ n1, n2, meanDiff, sd1, sd2 });
-  const critical = tQuantile(1 - alpha / 2, df);
+  const critical = -tQuantile(alpha / 2, df);
   const power = noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
   return Math.min(1, Math.max(0, power));
 }
@@ -40,7 +40,7 @@ export function ttWelchSampleSize({ meanDiff, sd1, sd2, power, alpha = 0.05, k =
   const continuousPower = (n1) => {
     const n2 = k * n1;
     const { df, ncp } = welchTerms({ n1, n2, meanDiff, sd1, sd2 });
-    const critical = tQuantile(1 - alpha / 2, df);
+    const critical = -tQuantile(alpha / 2, df);
     return noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
   };
 
