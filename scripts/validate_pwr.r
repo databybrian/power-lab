@@ -6,6 +6,20 @@ cat("OS:", Sys.info()[["sysname"]], Sys.info()[["release"]], "\nR:", R.version.s
 alpha <- 0.05
 target <- 0.80
 
+if (!requireNamespace("powerSurvEpi", quietly=TRUE)) stop("Install powerSurvEpi before Welch validation.")
+welch_version <- as.character(packageVersion("powerSurvEpi"))
+if (welch_version != "0.1.5") stop(sprintf("Expected powerSurvEpi 0.1.5; found %s.", welch_version))
+cat("powerSurvEpi:", welch_version, "\\n")
+
+for (case in list(
+  list(n1=104L,n2=104L,k=1,meanDiff=5,sd1=10,sd2=15),
+  list(n1=80L,n2=120L,k=1.5,meanDiff=5,sd1=10,sd2=15)
+)) {
+  p <- powerSurvEpi::powerWelchT(n1=case$n1,n2=case$n2,meanDiff=case$meanDiff,sd1=case$sd1,sd2=case$sd2,alpha=alpha)
+  fit <- powerSurvEpi::ssizeWelchT(ratioN2toN1=case$k,meanDiff=case$meanDiff,sd1=case$sd1,sd2=case$sd2,power=target,alpha=alpha,minN1=3)
+  cat("WELCH:", "n1 =",case$n1,"n2 =",case$n2,"power =",p,"ssize_n1 =",fit$n1,"ssize_n2 =",fit$n2,"\\n")
+}
+
 x <- pwr::pwr.t.test(d=.5,sig.level=alpha,power=target,type="one.sample",alternative="two.sided")$n
 n <- ceiling(x)
 cat("TT-ONE-01:", "n_exact =",x,"n =",n,"rounded_power =",pwr::pwr.t.test(n=n,d=.5,sig.level=alpha,type="one.sample",alternative="two.sided")$power,"\\n")
