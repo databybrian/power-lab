@@ -48,8 +48,7 @@ export function prop2SampleSize({
   k = 1,
   alternative = 'two-sided',
 }) {
-  assertProbabilityOpen01(power, 'power');
-  assertProbabilityOpen01(alpha, 'alpha');
+  assertPowerAboveAlpha(power, alpha);
   assertFinitePositive(k, 'k');
   assertAlternative(alternative);
 
