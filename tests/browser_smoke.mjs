@@ -74,55 +74,18 @@ try {
   await targetPower.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
 
-  await page.locator('#adj-m').fill('20');
-  await page.locator('#adj-icc').fill('0.05');
-  await page.locator('#adj-r').fill('0');
-  await page.locator('#adj-r').dispatchEvent('change');
-  if (await page.locator('#error-banner').isVisible()) throw new Error('Cluster-only adjustment failed.');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-CLUSTER-01')) throw new Error('Cluster caveat missing.');
-
-  await page.locator('#adj-m').fill('1');
-  await page.locator('#adj-icc').fill('0');
+  if (await page.locator('#adj-m').count() || await page.locator('#adj-icc').count()) throw new Error('Generic cluster adjustment controls must not be exposed in the current methods.');
+  if (!(await page.locator('.adjustment-note').innerText()).includes('Clustered designs are not supported')) throw new Error('Cluster design limitation is not visible.');
   await page.locator('#adj-r').fill('0.15');
   await page.locator('#adj-r').dispatchEvent('change');
-  if (await page.locator('#error-banner').isVisible()) throw new Error('Attrition-only adjustment failed.');
+  if (await page.locator('#error-banner').isVisible()) throw new Error('Attrition adjustment failed.');
   if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Attrition caveat missing.');
 
-  await page.locator('#adj-m').fill('20');
-  await page.locator('#adj-icc').fill('0.05');
-  await page.locator('#adj-r').fill('0.15');
-  await page.locator('#adj-r').dispatchEvent('change');
-  if (await page.locator('#error-banner').isVisible()) throw new Error('Combined cluster and attrition adjustment failed.');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-CLUSTER-01')) throw new Error('Combined cluster caveat missing.');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Combined attrition caveat missing.');
-
-  await page.locator('#method-select').selectOption('PL-TT-PAIRED-01');
-  await page.locator('#error-banner').waitFor({ state: 'visible' });
-  if (!(await page.locator('#error-message').innerText()).includes('Cluster inflation is disabled for paired t-tests')) throw new Error('Unsupported clustered-pair adjustment was not blocked.');
-  await page.locator('#adj-m').fill('1');
-  await page.locator('#adj-icc').fill('0');
-  await page.locator('#adj-r').fill('0.15');
-  await page.locator('#adj-r').dispatchEvent('change');
-  await page.locator('#error-banner').waitFor({ state: 'hidden' });
-  await page.locator('#method-select').selectOption('PL-PROP-2-01');
-
-  await page.locator('#adj-icc').fill('1');
-  await page.locator('#adj-icc').dispatchEvent('change');
-  await page.locator('#error-banner').waitFor({ state: 'visible' });
-  if (!(await page.locator('#error-message').innerText()).includes('ICC')) throw new Error('Invalid ICC was not rejected.');
-
-  await page.locator('#adj-icc').fill('0.05');
   await page.locator('#adj-r').fill('1');
   await page.locator('#adj-r').dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
   if (!(await page.locator('#error-message').innerText()).includes('attritionRate')) throw new Error('Invalid attrition was not rejected.');
 
-  await page.locator('#adj-r').fill('0.15');
-  await page.locator('#adj-m').fill('1.5');
-  await page.locator('#adj-m').dispatchEvent('change');
-  await page.locator('#error-banner').waitFor({ state: 'visible' });
-  await page.locator('#adj-m').fill('1');
-  await page.locator('#adj-icc').fill('0');
   await page.locator('#adj-r').fill('0');
   await page.locator('#adj-r').dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
@@ -160,7 +123,7 @@ try {
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',
-    checks: ['initial calculation', 'four method switches', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster-only adjustment', 'attrition-only adjustment', 'combined cluster and attrition adjustments', 'invalid cluster size', 'invalid ICC', 'invalid attrition', 'unsupported clustered-pair adjustment blocked', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
+    checks: ['initial calculation', 'four method switches', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
     mobile: layout,
   }, null, 2));
 } finally {
