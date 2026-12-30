@@ -8,7 +8,7 @@ Power Lab is a browser-based planning tool in development for researchers, monit
 
 ## Current implemented method IDs
 
-- `PL-TT-ONE-01`: one-sample t-test (newly implemented; validation pending).
+- `PL-TT-ONE-01`: one-sample t-test (initial pinned checks passed; broader review ongoing).
 - `PL-TT-IND-01`: independent two-sample t-test assuming equal variances.
 - `PL-TT-PAIRED-01`: paired t-test.
 - `PL-ANOVA-1W-01`: one-way fixed-effects omnibus ANOVA F-test.
