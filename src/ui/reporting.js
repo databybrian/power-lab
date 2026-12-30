@@ -247,12 +247,24 @@ export function buildReportText({
         ? `${ss.n1} + ${ss.n2} (Groups 1 + 2)`
         : methodId === 'PL-PROP-PAIRED-01'
           ? `${ss.nPairs} complete pairs`
+          : methodId === 'PL-PROP-2-01'
+            ? `${ss.n1} + ${ss.n2} (Groups 1 + 2)`
           : methodId === 'PL-ANOVA-1W-01'
       ? `${ss.nPerGroup} per group × ${params.groups} groups`
       : methodId === 'PL-TT-PAIRED-01'
       ? `${nTotalBase} pairs total`
       : `${ss.n1} (Group 1) + ${ss.n2} (Group 2)`;
 
+  const recruitmentAllocation = adj.recruitmentAllocation ?? {};
+  const recruitmentAllocationText = recruitmentAllocation.n1Recruit !== undefined
+    ? `Group 1: ${recruitmentAllocation.n1Recruit}; Group 2: ${recruitmentAllocation.n2Recruit}`
+    : recruitmentAllocation.nPerGroupRecruit !== undefined
+      ? `${recruitmentAllocation.nPerGroupRecruit} per group × ${recruitmentAllocation.groups} groups`
+      : recruitmentAllocation.nPairsRecruit !== undefined
+        ? `${recruitmentAllocation.nPairsRecruit} complete pairs`
+        : recruitmentAllocation.nRecruit !== undefined
+          ? `${recruitmentAllocation.nRecruit} observations`
+          : 'Not available';
   const operational = 'Not calculated; clustered designs are outside the current supported methods.';
 
   const lines = [
@@ -268,6 +280,7 @@ export function buildReportText({
     `- Attrition rate: r=${adjustments.r}`,
     `- Cluster adjustment: not applied; clustered designs require a separate method-specific design.`,
     `- Recruitment target (total): ${nRecruit}`,
+    `- Recruitment allocation: ${recruitmentAllocationText}`,
     `- Cluster recruitment / allocation: ${operational}`,
     ``,
     `## Power Curve Summary (Non-Chart Text)`,
