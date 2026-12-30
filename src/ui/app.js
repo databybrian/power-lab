@@ -24,10 +24,9 @@ function renderInputs(){
   wrap.appendChild(input);host.appendChild(wrap);
  });
 }
-function adjusted(n0,methodId){
+function adjusted(sampleSize,methodId){
  const a=state.adjustments;
- const r=applyAdjustments({n0Analyzable:n0,attritionRate:a.r});
- return {...r,deff:1,nRecruit:r.step4OperationalParticipants,clusters:null,nOperational:r.step4OperationalParticipants,flags:r.warnings};
+ return applyAttritionToAllocation({methodId,sampleSize,attritionRate:a.r,groups:state.params.groups});
 }
 function grid(n){const lo=Math.max(2,Math.floor(n*.4)),hi=Math.max(lo+12,Math.ceil(n*1.6)),step=Math.max(1,Math.ceil((hi-lo)/24)),s=new Set();for(let x=lo;x<=hi;x+=step)s.add(x);s.add(n);return [...s].sort((a,b)=>a-b);}
 function draw(points,target,n){
