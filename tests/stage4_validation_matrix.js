@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { ttIndPower, ttIndSampleSize } from '../src/engine/methods/ttInd.js';
+import { ttOnePower, ttOneSampleSize } from '../src/engine/methods/ttOne.js';
 import { ttPairedPower, ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wPower, anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { cohensH, prop2ArcsinePower, prop2SampleSize } from '../src/engine/methods/prop2.js';
@@ -13,6 +14,11 @@ function record(name, actualN, expectedN, actualPower, expectedPower) {
   checks.push({ name, n: actualN, power: actualPower, referencePower: expectedPower });
 }
 
+{
+  const x = ttOneSampleSize({ d: 0.2, power: 0.8, alpha: 0.05, alternative: 'two-sided' });
+  record('TT-ONE small effect', x.n, 199, x.achievedPower, 0.8016910240370655);
+  assert.ok(ttOnePower({ n: 198, d: 0.2, alpha: 0.05 }) < 0.8);
+}
 {
   const x = ttIndSampleSize({ d: 0.2, power: 0.8, alpha: 0.05, k: 1 });
   record('TT-IND small effect', x.n1, 394, x.achievedPower, 0.8005931284024347);
