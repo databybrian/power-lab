@@ -10,7 +10,7 @@
  */
 
 export const STATUS_BADGE = 'Implemented — Cross-checked (selected matrix)';
-const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
+const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented — Validation pending' : methodId === 'PL-PROP-PAIRED-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
@@ -152,6 +152,48 @@ export function buildInterpretationHtml({
   if (methodId === 'PL-TT-ONE-01') {
     const direction = params.alternative === 'greater' ? 'above the reference value' : params.alternative === 'less' ? 'below the reference value' : 'different from the reference value';
     body = `This plan is for a <strong>one-sample t-test</strong> comparing a population mean with a fixed reference value. It is sized to detect a signed standardised difference <code>d = ${params.d}</code> (${direction}) at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The analyzable sample is <strong>${nTotalBase} independent observations</strong>. After attrition adjustment, the recruitment target is <strong>${nRecruit}</strong>.`;
+  } else if (methodId === 'PL-PROP-PAIRED-01') {
+    body = `This plan uses the <strong>conditional exact McNemar test</strong> for paired binary outcomes. It requires discordant-pair probabilities <code>p12 = ${params.p12}</code> (first condition success, second failure) and <code>p21 = ${params.p21}</code> (first condition failure, second success). Marginal pre/post proportions alone are not enough to determine power; the discordance structure is required. The exact test conditions on the number of discordant pairs, so power is discrete and may be conservative. The planned sample is <strong>${ss.nPairs} complete pairs</strong> at alpha <code>${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. After attrition adjustment, the recruitment target is <strong>${nRecruit} pairs</strong>.`;
+  } else if (methodId === 'PL-PROP-PAIRED-01') {
+    const p12 = Number(params.p12), p21 = Number(params.p21), alpha = Number(params.alpha), alternative = params.alternative ?? 'two-sided';
+    rBody = `stopifnot(as.character(packageVersion("Exact")) == "3.3")
+n <- 2L
+repeat {
+  fit <- Exact::power.paired.test(p12=${p12}, p21=${p21}, N=n, alpha=${alpha}, method="CM", alternative="${alternative}", tsmethod="square")
+  rounded_power <- fit$power
+  if (rounded_power >= ${powerTarget}) break
+  n <- n + 1L
+}`;
+    pyBody = `from scipy.stats import binom
+
+def conditional_power(discordant, q):
+    if discordant == 0:
+        return 0.0
+    rejected = []
+    if "${alternative}" == "two-sided":
+        critical = -1
+        for x in range(discordant // 2 + 1):
+            if 2 * binom.cdf(x, discordant, 0.5) <= ${alpha}:
+                critical = x
+            else:
+                break
+        if critical < 0:
+            return 0.0
+        return float(binom.cdf(critical, discordant, q) + binom.sf(discordant - critical - 1, discordant, q))
+    if "${alternative}" == "greater":
+        critical = next((x for x in range(discordant + 1) if binom.sf(x - 1, discordant, 0.5) <= ${alpha}), discordant + 1)
+        return 0.0 if critical > discordant else float(binom.sf(critical - 1, discordant, q))
+    critical = max((x for x in range(discordant + 1) if binom.cdf(x, discordant, 0.5) <= ${alpha}), default=-1)
+    return 0.0 if critical < 0 else float(binom.cdf(critical, discordant, q))
+
+p_disc = ${p12} + ${p21}
+q = ${p12} / p_disc
+n = 2
+while True:
+    rounded_power = sum(binom.pmf(d, n, p_disc) * conditional_power(d, q) for d in range(n + 1))
+    if rounded_power >= ${powerTarget}:
+        break
+    n += 1`;
   } else if (methodId === 'PL-TT-WELCH-01') {
     body = `This plan uses a <strong>Welch independent-samples t-test</strong> with separate group standard deviations (Group 1 SD = ${params.sd1}; Group 2 SD = ${params.sd2}) and an absolute mean difference of ${params.meanDiff}. The test does not assume equal population variances. Power uses the Welch-Satterthwaite degrees of freedom with a noncentral-t approximation; this is an approximation, not an exact distribution. The initial implementation is two-sided only, with allocation ratio <code>k = ${params.k}</code>, alpha <code>${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2). After attrition adjustment, the recruitment target is <strong>${nRecruit}</strong>.`;
   } else if (methodId === 'PL-TT-IND-01') {
@@ -195,7 +237,9 @@ export function buildReportText({
       ? `${ss.n} observations`
       : methodId === 'PL-TT-WELCH-01'
         ? `${ss.n1} + ${ss.n2} (Groups 1 + 2)`
-        : methodId === 'PL-ANOVA-1W-01'
+        : methodId === 'PL-PROP-PAIRED-01'
+          ? `${ss.nPairs} complete pairs`
+          : methodId === 'PL-ANOVA-1W-01'
       ? `${ss.nPerGroup} per group × ${params.groups} groups`
       : methodId === 'PL-TT-PAIRED-01'
       ? `${nTotalBase} pairs total`
