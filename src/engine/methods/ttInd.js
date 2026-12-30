@@ -18,7 +18,7 @@ export function ttIndSampleSize({d,power,alpha=0.05,k=1,alternative='two-sided'}
     return alternative==='one-sided'?noncentralTCdf(-critical,df,-ncp):
       noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
   };
-  const minN1=2,minN2=Math.ceil(k*minN1);
+  const minN1=Math.max(2,Math.ceil(2/k)),minN2=Math.ceil(k*minN1);
   const minPower=ttIndPower({n1:minN1,n2:minN2,d,alpha,alternative});
   if(minPower>=power)return {methodId:'PL-TT-IND-01',n1Exact:minN1,n1:minN1,n2:minN2,totalAnalyzable:minN1+minN2,achievedPower:minPower,minimumAtBoundary:true};
   let hi=4;
@@ -26,7 +26,7 @@ export function ttIndSampleSize({d,power,alpha=0.05,k=1,alternative='two-sided'}
     hi*=2;
     if(hi>1e8) throw new PowerLabError('NON_CONVERGENCE','PL-TT-IND-01 could not bracket the requested power.',{hi,power,d,k});
   }
-  const n1Exact=solveMonotoneRoot(n=>continuousPower(n)-power,2,hi,{label:'PL-TT-IND-01'});
+  const n1Exact=solveMonotoneRoot(n=>continuousPower(n)-power,minN1,hi,{label:'PL-TT-IND-01'});
   let n1=Math.ceil(n1Exact),n2=Math.ceil(k*n1);
   while(ttIndPower({n1,n2,d,alpha,alternative})<power){
     n1+=1;n2=Math.ceil(k*n1);
