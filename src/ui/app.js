@@ -48,7 +48,7 @@ function renderOutputs(){
  const {id,p,ep,ss,n,nTotal,adj,curve}=state.result;
  const prop=id==='PL-PROP-2-01'?{hVal:ss.h,primaryPow:ENGINE_REGISTRY[id].power({...ep,h:ss.h,n1:ss.n1,n2:ss.n2}),unpooledPow:prop2UnpooledNormalPower({...ep,n1:ss.n1,n2:ss.n2})}:null;
  const warnings=evaluateWarnings({methodId:id,params:p,adjustments:state.adjustments,adj});
- $('method-status-badge').textContent=id==='PL-TT-ONE-01'?'Implemented — Validation pending':STATUS_BADGE;
+ $('method-status-badge').textContent=id==='PL-TT-ONE-01'?'Implemented — Selected checks passed':STATUS_BADGE;
  $('caveat-flags').innerHTML=warnings.map(v=>'<div class="caveat"><strong>'+v.code+' · '+v.label+'</strong> — '+v.message+'</div>').join('');
  $('interpretation-content').innerHTML=buildInterpretationHtml({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,prop2Details:prop});
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
