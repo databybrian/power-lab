@@ -12,12 +12,20 @@ if (welch_version != "0.1.5") stop(sprintf("Expected powerSurvEpi 0.1.5; found %
 cat("powerSurvEpi:", welch_version, "\\n")
 
 for (case in list(
-  list(n1=104L,n2=104L,k=1,meanDiff=5,sd1=10,sd2=15),
-  list(n1=80L,n2=120L,k=1.5,meanDiff=5,sd1=10,sd2=15)
+  list(n1=104L,n2=104L,k=1,meanDiff=5,sd1=10,sd2=15,expectedPower=0.803253201842842),
+  list(n1=80L,n2=120L,k=1.5,meanDiff=5,sd1=10,sd2=15,expectedPower=0.8036474882007625)
 )) {
-  p <- powerSurvEpi::powerWelchT(n1=case$n1,n2=case$n2,meanDiff=case$meanDiff,sd1=case$sd1,sd2=case$sd2,alpha=alpha)
-  fit <- powerSurvEpi::ssizeWelchT(ratioN2toN1=case$k,meanDiff=case$meanDiff,sd1=case$sd1,sd2=case$sd2,power=target,alpha=alpha,minN1=3)
-  cat("WELCH:", "n1 =",case$n1,"n2 =",case$n2,"power =",p,"ssize_n1 =",fit$n1,"ssize_n2 =",fit$n2,"\\n")
+  reference_power <- powerSurvEpi::powerWelchT(n1=case$n1,n2=case$n2,meanDiff=case$meanDiff,sd1=case$sd1,sd2=case$sd2,alpha=alpha)
+  if (abs(reference_power - case$expectedPower) > 1e-4) stop("Welch fixed-n R reference differs from SciPy benchmark")
+  n1_check <- 3L
+  repeat {
+    n2_check <- ceiling(case$k * n1_check)
+    candidate_power <- powerSurvEpi::powerWelchT(n1=n1_check,n2=n2_check,meanDiff=case$meanDiff,sd1=case$sd1,sd2=case$sd2,alpha=alpha)
+    if (candidate_power >= target) break
+    n1_check <- n1_check + 1L
+  }
+  if (n1_check != case$n1 || n2_check != case$n2) stop("Welch R integer-search result differs from expected allocation")
+  cat("WELCH:", "n1 =",case$n1,"n2 =",case$n2,"reference_power =",reference_power,"search_power =",candidate_power,"\\n")
 }
 
 x <- pwr::pwr.t.test(d=.5,sig.level=alpha,power=target,type="one.sample",alternative="two.sided")$n
