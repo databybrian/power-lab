@@ -222,6 +222,12 @@ export function buildReportText({
     `- ${summarizePowerCurve(curve, params.power)}`,
   ];
 
+  if (methodId === 'PL-TT-WELCH-01') {
+    lines.push(
+      `- Power approximation: two-sided Welch-Satterthwaite degrees of freedom with a noncentral-t approximation; this is not an exact distribution for Welch's statistic.`
+    );
+  }
+
   if (methodId === 'PL-PROP-2-01' && prop2Details) {
     lines.push(
       ``,
