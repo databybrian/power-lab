@@ -34,7 +34,7 @@ Planned but not implemented:
 - Test: two-sided Welch t-test for independent group means with unequal variances.
 - Inputs: absolute mean difference, separate group SDs and allocation ratio.
 - Welch-Satterthwaite degrees of freedom and noncentral-t power approximation.
-- The noncentral-t representation is approximate, not an exact distribution for Welch's statistic under unequal variances.
+- The noncentral-t representation is approximate, not an exact distribution for Welch's statistic under unequal variances. The interface displays W-WELCH-01 and the initial implementation is two-sided only.
 - Initial release is two-sided only; independent observations; no clustering or covariate adjustment.
 
 ### 2.3 PL-TT-IND-01 — Independent two-sample t-test
