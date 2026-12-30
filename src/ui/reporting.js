@@ -326,7 +326,7 @@ ${clustered ? 'n_clusters = int(__import__("math").ceil(n_after_attrition / m))\
 # Allocation ratio is n2/n1 where applicable. One-sided code uses the positive/larger direction.
 
 ## R (pwr 1.3-0)
-if (!requireNamespace("pwr", quietly=TRUE) || packageDescription("pwr", fields="Version")$Version != "1.3-0") stop("Install pwr 1.3-0")
+if (!requireNamespace("pwr", quietly=TRUE) || unname(packageDescription("pwr", fields="Version")) != "1.3-0") stop("Install pwr 1.3-0")
 ${rBody}
 ${rAdjust}
 cat("POWERLAB_RESULT|", ${baseN}, "|", rounded_power, "|", n_recruit, "|",
