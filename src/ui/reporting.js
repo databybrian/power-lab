@@ -303,6 +303,14 @@ export function buildReportText({
 /**
  * Generates executable R and Python reference snippets for the selected method and current adjustments.
  */
+function attritionReferenceCode(methodId, params, rate) {
+  const factor = '(1 - ' + rate + ')';
+  if (methodId === 'PL-TT-ONE-01') return { r: 'n_recruit <- ceiling(n / ' + factor + ')', py: 'n_recruit = math.ceil(n / ' + factor + ')' };
+  if (methodId === 'PL-TT-PAIRED-01' || methodId === 'PL-PROP-PAIRED-01') return { r: 'n_pairs_recruit <- ceiling(n / ' + factor + ')\\nn_recruit <- n_pairs_recruit', py: 'n_pairs_recruit = math.ceil(n / ' + factor + ')\\nn_recruit = n_pairs_recruit' };
+  if (methodId === 'PL-ANOVA-1W-01') return { r: 'n_per_group_recruit <- ceiling(n_per_group / ' + factor + ')\\nn_recruit <- n_per_group_recruit * ' + params.groups, py: 'n_per_group_recruit = math.ceil(n_per_group / ' + factor + ')\\nn_recruit = n_per_group_recruit * ' + params.groups };
+  return { r: 'n1_recruit <- ceiling(n1 / ' + factor + ')\\nn2_recruit <- ceiling(n2 / ' + factor + ')\\nn_recruit <- n1_recruit + n2_recruit', py: 'n1_recruit = math.ceil(n1 / ' + factor + ')\\nn2_recruit = math.ceil(n2 / ' + factor + ')\\nn_recruit = n1_recruit + n2_recruit' };
+}
+
 export function buildReferenceCode({ methodId, params, ss, adjustments = { m: 1, icc: 0, r: 0 } }) {
   const rAlt = params.alternative === 'one-sided' ? 'greater' : 'two.sided';
   const pyAlt = params.alternative === 'one-sided' ? 'larger' : 'two-sided';
