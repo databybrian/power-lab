@@ -4,10 +4,11 @@
 
 Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, programme designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
 
-> **Development status (30 December 2026):** The four implemented methods have passed selected independent R/Python reference checks, an expanded numerical matrix, generated-code consistency checks and Chromium browser smoke tests. This is not exhaustive statistical validation; results remain subject to broader boundary, assumption and independent review.
+> **Development status (30 December 2026):** The four original methods have passed selected independent R/Python reference checks, an expanded numerical matrix, generated-code consistency checks and Chromium browser smoke tests. This is not exhaustive statistical validation; results remain subject to broader boundary, assumption and independent review.
 
 ## Current implemented method IDs
 
+- `PL-TT-ONE-01`: one-sample t-test (newly implemented; validation pending).
 - `PL-TT-IND-01`: independent two-sample t-test assuming equal variances.
 - `PL-TT-PAIRED-01`: paired t-test.
 - `PL-ANOVA-1W-01`: one-way fixed-effects omnibus ANOVA F-test.
@@ -27,7 +28,7 @@ The separate unpooled normal approximation for two proportions is not interchang
 
 Attrition inflation is available as a separate recruitment adjustment: `ceil(n / (1 - attrition))`.
 
-**Clustered designs are not currently supported by the four active power methods.** The generic design-effect multiplier has been removed from the calculator because it does not preserve method-specific group allocation or solve few-cluster inference, unequal cluster sizes or complex sampling. A dedicated cluster-design method requires its own statistical specification and validation.
+**Clustered designs are not currently supported by the current active power methods.** The generic design-effect multiplier has been removed from the calculator because it does not preserve method-specific group allocation or solve few-cluster inference, unequal cluster sizes or complex sampling. A dedicated cluster-design method requires its own statistical specification and validation.
 
 ## Application
 
