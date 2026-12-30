@@ -37,6 +37,7 @@ try {
     ['PL-TT-PAIRED-01', 'Cohen\'s dz'],
     ['PL-ANOVA-1W-01', 'Cohen\'s f'],
     ['PL-PROP-2-01', 'Proportion p1'],
+    ['PL-PROP-PAIRED-01', 'Discordant probability p12'],
     ['PL-TT-IND-01', 'Cohen\'s d'],
   ];
   for (const [id, fieldText] of methods) {
@@ -45,6 +46,10 @@ try {
     if (!(await page.locator('#dynamic-inputs').innerText()).includes(fieldText)) throw new Error('Expected inputs missing for ' + id);
     if (await page.locator('#error-banner').isVisible()) throw new Error('Unexpected calculation error for ' + id);
   }
+
+  await page.locator('#method-select').selectOption('PL-PROP-PAIRED-01');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('W-MCNEMAR-01')) throw new Error('McNemar exact-test warning missing.');
+  if (!(await page.locator('#report-preview').innerText()).includes('discordance structure')) throw new Error('McNemar discordance requirement missing from report.');
 
   await page.locator('#method-select').selectOption('PL-TT-WELCH-01');
   if (!(await page.locator('#caveat-flags').innerText()).includes('W-WELCH-01')) throw new Error('Welch approximation warning missing.');
@@ -139,7 +144,7 @@ try {
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',
-    checks: ['initial calculation', 'six method switches including one-sample and Welch t-tests', 'one-sample direction handling', 'Welch unequal-variance method selection', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
+    checks: ['initial calculation', 'seven method switches including one-sample, Welch and McNemar', 'one-sample direction handling', 'Welch unequal-variance method selection', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
     mobile: layout,
   }, null, 2));
 } finally {
