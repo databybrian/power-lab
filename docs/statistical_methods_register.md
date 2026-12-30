@@ -1,11 +1,12 @@
 # Power Lab — Statistical Methods Register
 
-**Current status:** Four methods implemented. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
+**Current status:** Five methods implemented; the one-sample t-test is newly implemented and its validation is pending. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
 
 ## 1. Current method inventory
 
 | Method ID | Design | Current implementation | Main assumptions / limits |
 |---|---|---|---|
+| `PL-TT-ONE-01` | One-sample t-test | Noncentral t | Independent observations; fixed reference value; signed effect direction |
 | `PL-TT-IND-01` | Independent two-sample t-test | Pooled-variance noncentral t | Independent observations, equal population variances, common SD, specified allocation |
 | `PL-TT-PAIRED-01` | Paired t-test | Noncentral t on within-pair differences | Correct pairing; independent pairs; inference based on distribution of differences |
 | `PL-ANOVA-1W-01` | One-way fixed-effects ANOVA | Noncentral F, balanced groups | Independent observations, common within-group variance, equal group sizes; omnibus test only |
@@ -19,7 +20,16 @@ Planned but not implemented:
 
 ## 2. Method specifications
 
-### 2.1 PL-TT-IND-01 — Independent two-sample t-test
+### 2.1 PL-TT-ONE-01 — One-sample t-test
+
+- Null: population mean equals a fixed reference value.
+- Distribution: noncentral t with df = n - 1 and ncp = d * sqrt(n).
+- Effect size: signed d = (mean - reference) / population SD.
+- Alternatives: two-sided, greater (d > 0) and less (d < 0).
+- Sample-size unit: independent observations.
+- Does not handle pairing, repeated measures or clustering.
+
+### 2.2 PL-TT-IND-01 — Independent two-sample t-test
 
 - Null: equal population means.
 - Alternative: one-sided or two-sided.
@@ -31,7 +41,7 @@ Planned but not implemented:
 - One-sided direction: positive d represents `mean1 > mean2`; this direction must be visible to users.
 - Excludes unequal variances, Welch inference, paired observations and cluster-randomised inference.
 
-### 2.2 PL-TT-PAIRED-01 — Paired t-test
+### 2.3 PL-TT-PAIRED-01 — Paired t-test
 
 - Null: mean within-pair difference equals zero.
 - Test statistic: one-sample t statistic applied to within-pair differences.
@@ -42,7 +52,7 @@ Planned but not implemented:
 - One-sided direction: positive dz means the declared subtraction order yields a positive mean difference. The subtraction order must be stated.
 - Cluster inflation is currently disabled for this method; clustered pairs require a separate specification.
 
-### 2.3 PL-ANOVA-1W-01 — One-way fixed-effects omnibus ANOVA
+### 2.4 PL-ANOVA-1W-01 — One-way fixed-effects omnibus ANOVA
 
 - Null: all group means are equal.
 - Alternative: at least one group mean differs.
@@ -54,7 +64,7 @@ Planned but not implemented:
 - Balanced group sizes only.
 - Omnibus power does not establish power for pairwise contrasts or multiplicity-adjusted comparisons.
 
-### 2.4 PL-PROP-2-01 — Two independent proportions
+### 2.5 PL-PROP-2-01 — Two independent proportions
 
 - Primary method: normal approximation after arcsine-square-root transformation, parameterised by Cohen's h.
 - Effect size: `h = 2 asin(sqrt(p1)) - 2 asin(sqrt(p2))`.
