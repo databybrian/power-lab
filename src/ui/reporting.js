@@ -1,15 +1,15 @@
 /**
- * Power Lab — Stage 5 Interpretation & Reporting Helper (Draft / Gated by Stage 3)
+ * Power Lab — Interpretation, reporting and executable reference-code helpers
  *
  * Hard constraints:
- * - Preserves `Implemented — Unvalidated (Stage 3 pending)` across all outputs.
+ * - Reports the current selected-matrix cross-check status without implying exhaustive validation.
  * - Keeps PL-PROP-2-01 Cohen's h primary and unpooled normal approximation distinct;
  *   never cites Wilson (1927) for power.
- * - Labels R/Python snippets as unverified reference templates until Stage 3 runs exist.
+ * - Generates executable R and Python reference snippets that are run in the CI verification job.
  * - Does not alter locked Stage 2 engine math in `src/engine/`.
  */
 
-export const STATUS_BADGE = 'Implemented — Unvalidated (Stage 3 pending)';
+export const STATUS_BADGE = 'Implemented — Cross-checked (selected matrix)';
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
@@ -155,7 +155,7 @@ export function buildInterpretationHtml({
 
   return `
     <p><strong>Quick interpretation (${methodLabel}):</strong> ${body}</p>
-    <p><strong>Status:</strong> ${STATUS_BADGE}. External validation runs against pinned R <code>pwr</code> and Python <code>statsmodels</code> versions are pending GitHub execution.</p>
+    <p><strong>Status:</strong> ${STATUS_BADGE}. Pinned R and Python reference checks, selected wider numerical cases, generated-code checks and Chromium smoke tests have passed. Broader boundary and assumption review remains outstanding.</p>
   `;
 }
 
@@ -225,7 +225,7 @@ export function buildReportText({
 }
 
 /**
- * Builds gated R/Python reference code template text.
+ * Generates executable R and Python reference snippets for the selected method and current adjustments.
  */
 export function buildReferenceCode({ methodId, params, ss, adjustments = { m: 1, icc: 0, r: 0 } }) {
   const rAlt = params.alternative === 'one-sided' ? 'greater' : 'two.sided';
