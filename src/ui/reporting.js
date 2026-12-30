@@ -10,6 +10,7 @@
  */
 
 export const STATUS_BADGE = 'Implemented — Cross-checked (selected matrix)';
+const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
@@ -158,7 +159,7 @@ export function buildInterpretationHtml({
 
   return `
     <p><strong>Quick interpretation (${methodLabel}):</strong> ${body}</p>
-    <p><strong>Status:</strong> ${STATUS_BADGE}. Pinned R and Python reference checks, selected wider numerical cases, generated-code checks and Chromium smoke tests have passed. Broader boundary and assumption review remains outstanding.</p>
+    <p><strong>Status:</strong> ${methodStatus(methodId)}. Pinned R and Python reference checks, selected wider numerical cases, generated-code checks and Chromium smoke tests have passed. Broader boundary and assumption review remains outstanding.</p>
     <p><strong>Clustered designs:</strong> Not supported by the current method implementations. Do not use a generic design-effect multiplier as a substitute for method-specific cluster allocation, small-cluster inference or complex sampling design.</p>
   `;
 }
@@ -193,7 +194,7 @@ export function buildReportText({
   const lines = [
     `# Power Lab — Methods Report (Draft)`,
     `Report-generation date: ${new Date().toISOString().slice(0, 10)}`,
-    `Validation Status: ${STATUS_BADGE}`,
+    `Validation Status: ${methodStatus(methodId)}`,
     `Method: ${methodId} (${methodLabel})`,
     `Inputs: ${JSON.stringify(params)}`,
     ``,
