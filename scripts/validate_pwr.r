@@ -19,7 +19,7 @@ n <- ceiling(x)
 cat("ANOVA-1W-01:", "n_per_group_exact =",x,"n_per_group =",n,"n_total =",3*n,"rounded_power =",pwr::pwr.anova.test(k=3,n=n,f=.25,sig.level=alpha)$power,"\n")
 
 h <- abs(pwr::ES.h(.30,.50))
-n1 <- 1L
+n1 <- 2L
 repeat {
   n2 <- ceiling(1.5*n1)
   p <- pwr::pwr.2p2n.test(h=h,n1=n1,n2=n2,sig.level=alpha,alternative="two.sided")$power
