@@ -346,7 +346,7 @@ export function solveMonotoneRoot(fn, lo, hi, { tol = 1e-9, fTol = tol, xTol = t
     if (!Number.isFinite(fmid)) {
       throw new PowerLabError('NON_CONVERGENCE', `${label}: non-finite midpoint evaluation.`, { mid, fmid });
     }
-    if (Math.abs(fmid) < tol || Math.abs(b - a) <= tol * Math.max(1, Math.abs(mid))) {
+    if (Math.abs(fmid) < fTol || Math.abs(b - a) <= xTol * Math.max(1, Math.abs(mid))) {
       return mid;
     }
     if (fa * fmid <= 0) {
