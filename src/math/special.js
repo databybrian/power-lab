@@ -226,7 +226,6 @@ export function noncentralTCdf(t, df, ncp) {
     throw new PowerLabError('DOMAIN_ERROR', 'Invalid noncentral t arguments.', { t, df, ncp });
   }
   if (ncp === 0) return tCdf(t, df);
-  if (ncp < 0) return 1 - noncentralTCdf(-t, df, -ncp);
 
   const shape = df / 2;
   const logConstant = -shape * Math.log(2) - logGamma(shape);
