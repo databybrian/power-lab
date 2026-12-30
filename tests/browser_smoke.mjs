@@ -65,6 +65,14 @@ try {
   await p2.fill('0.5');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
+  const targetPower = page.locator('label.field').filter({ hasText: 'Target power' }).locator('input');
+  await targetPower.fill('0.05');
+  await targetPower.dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'visible' });
+  if (!(await page.locator('#error-message').innerText()).includes('greater than alpha')) throw new Error('Target power at alpha was not rejected.');
+  await targetPower.fill('0.8');
+  await targetPower.dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'hidden' });
 
   await page.locator('#adj-m').fill('20');
   await page.locator('#adj-icc').fill('0.05');
@@ -87,6 +95,16 @@ try {
   if (await page.locator('#error-banner').isVisible()) throw new Error('Combined cluster and attrition adjustment failed.');
   if (!(await page.locator('#caveat-flags').innerText()).includes('W-CLUSTER-01')) throw new Error('Combined cluster caveat missing.');
   if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Combined attrition caveat missing.');
+
+  await page.locator('#method-select').selectOption('PL-TT-PAIRED-01');
+  await page.locator('#error-banner').waitFor({ state: 'visible' });
+  if (!(await page.locator('#error-message').innerText()).includes('Cluster inflation is disabled for paired t-tests')) throw new Error('Unsupported clustered-pair adjustment was not blocked.');
+  await page.locator('#adj-m').fill('1');
+  await page.locator('#adj-icc').fill('0');
+  await page.locator('#adj-r').fill('0.15');
+  await page.locator('#adj-r').dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'hidden' });
+  await page.locator('#method-select').selectOption('PL-PROP-2-01');
 
   await page.locator('#adj-icc').fill('1');
   await page.locator('#adj-icc').dispatchEvent('change');
@@ -142,7 +160,7 @@ try {
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',
-    checks: ['initial calculation', 'four method switches', 'invalid alpha', 'invalid equal-proportion input and recovery', 'cluster-only adjustment', 'attrition-only adjustment', 'combined cluster and attrition adjustments', 'invalid cluster size', 'invalid ICC', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
+    checks: ['initial calculation', 'four method switches', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster-only adjustment', 'attrition-only adjustment', 'combined cluster and attrition adjustments', 'invalid cluster size', 'invalid ICC', 'invalid attrition', 'unsupported clustered-pair adjustment blocked', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
     mobile: layout,
   }, null, 2));
 } finally {
