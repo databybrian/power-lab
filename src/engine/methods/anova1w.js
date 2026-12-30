@@ -15,6 +15,8 @@ export function anova1wSampleSize({groups,f,power,alpha=0.05}) {
     const df1=groups-1,df2=groups*(n-1),lambda=groups*n*f*f;
     return noncentralFSurvival(fQuantile(1-alpha,df1,df2),df1,df2,lambda);
   };
+  const minPerGroup=2,minPower=anova1wPower({nPerGroup:minPerGroup,groups,f,alpha});
+  if(minPower>=power)return {methodId:'PL-ANOVA-1W-01',nPerGroupExact:minPerGroup,nPerGroup:minPerGroup,totalAnalyzable:groups*minPerGroup,achievedPower:minPower,minimumAtBoundary:true};
   let hi=4;
   while(continuousPower(hi)<power){
     hi*=2;
