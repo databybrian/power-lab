@@ -7,7 +7,7 @@ const META={
 'PL-ANOVA-1W-01':{label:'One-way ANOVA omnibus F-test',defaults:{f:.25,groups:3,alpha:.05,power:.8},fields:[['f',"Cohen's f"],['groups','Number of groups (k)'],['alpha','Alpha (α)'],['power','Target power (1 − β)']]},
 'PL-PROP-2-01':{label:'Two independent proportions (Cohen’s h)',defaults:{p1:.3,p2:.5,alpha:.05,power:.8,k:1.5,alternative:'two-sided'},fields:[['p1','Proportion p1'],['p2','Proportion p2'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1'],['alternative','Alternative']]}
 };
-const state={methodId:'PL-TT-IND-01',params:Object.fromEntries(Object.entries(META).map(([id,m])=>[id,{...m.defaults}])),adjustments:{m:1,icc:0,r:0},result:null};
+const state={methodId:'PL-TT-IND-01',params:Object.fromEntries(Object.entries(META).map(([id,m])=>[id,{...m.defaults}])),adjustments:{r:0},result:null};
 const $=id=>document.getElementById(id);
 function showError(e){$('error-banner').hidden=false;$('error-code').textContent=e instanceof PowerLabError?'PowerLabError · '+e.code:'UNEXPECTED_ERROR';$('error-message').textContent=e.message||String(e);$('error-details').textContent=e.details?JSON.stringify(e.details,null,2):'';}
 function renderInputs(){
@@ -23,13 +23,8 @@ function renderInputs(){
 }
 function adjusted(n0,methodId){
  const a=state.adjustments;
- if(a.m>1||a.icc>0)throw new PowerLabError('UNSUPPORTED_DESIGN','Clustered designs are not supported by the four current power methods. A generic DEFF multiplier does not provide arm-specific allocation or few-cluster inference. Use a dedicated cluster-design method when available.',{methodId,m:a.m,icc:a.icc});
- if(!Number.isInteger(a.m)||a.m<1)throw new PowerLabError('DOMAIN_ERROR','Cluster size m must be a whole number of at least 1.',{m:a.m});
- if(!Number.isFinite(a.icc)||a.icc<0||a.icc>=1)throw new PowerLabError('DOMAIN_ERROR','ICC must be in [0, 1).',{icc:a.icc});
- if(methodId==='PL-TT-PAIRED-01'&&(a.m>1||a.icc>0))throw new PowerLabError('UNSUPPORTED_DESIGN','Cluster inflation is disabled for paired t-tests because the current adjustment treats n as individual analysis units, whereas this method counts complete pairs. A clustered-pair design needs a separate specification.',{methodId,m:a.m,icc:a.icc});
- const cluster=(a.m>1||a.icc>0)?{clusterSize:a.m,icc:a.icc,recruitCompleteClusters:true}:null;
- const r=applyAdjustments({n0Analyzable:n0,cluster,attritionRate:a.r});
- return {...r,deff:r.step2Deff,nRecruit:r.step4OperationalParticipants,clusters:r.step4Clusters,nOperational:r.step4OperationalParticipants,flags:r.warnings};
+ const r=applyAdjustments({n0Analyzable:n0,attritionRate:a.r});
+ return {...r,deff:1,nRecruit:r.step4OperationalParticipants,clusters:null,nOperational:r.step4OperationalParticipants,flags:r.warnings};
 }
 function grid(n){const lo=Math.max(2,Math.floor(n*.4)),hi=Math.max(lo+12,Math.ceil(n*1.6)),step=Math.max(1,Math.ceil((hi-lo)/24)),s=new Set();for(let x=lo;x<=hi;x+=step)s.add(x);s.add(n);return [...s].sort((a,b)=>a-b);}
 function draw(points,target,n){
