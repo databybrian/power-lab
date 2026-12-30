@@ -1,6 +1,6 @@
 import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings } from './reporting.js';
 import { applyAdjustments, buildPowerCurve, ENGINE_REGISTRY, PowerLabError, prop2UnpooledNormalPower } from '../engine/index.js';
-const STATUS_BADGE='Implemented — Unvalidated (Stage 3 pending)';
+const STATUS_BADGE='Implemented — Cross-checked (selected matrix)';
 const META={
 'PL-TT-IND-01':{label:'Independent two-sample t-test (equal variances)',defaults:{d:.5,alpha:.05,power:.8,k:1,alternative:'two-sided'},fields:[['d',"Cohen's d"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1'],['alternative','Alternative']]},
 'PL-TT-PAIRED-01':{label:'Paired t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},fields:[['d',"Cohen's dz (standardised paired difference)"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
