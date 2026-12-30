@@ -55,6 +55,9 @@ export function ttOneSampleSize({ d, power, alpha = 0.05, alternative = 'two-sid
     return noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
   };
 
+  const minN = 2;
+  const minPower = ttOnePower({ n: minN, d, alpha, alternative });
+  if (minPower >= power) return { methodId: 'PL-TT-ONE-01', nExact: minN, n: minN, totalAnalyzable: minN, achievedPower: minPower, minimumAtBoundary: true };
   let hi = 4;
   while (continuousPower(hi) < power) {
     hi *= 2;
