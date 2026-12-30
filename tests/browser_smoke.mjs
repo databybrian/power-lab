@@ -46,6 +46,10 @@ try {
     if (await page.locator('#error-banner').isVisible()) throw new Error('Unexpected calculation error for ' + id);
   }
 
+  await page.locator('#method-select').selectOption('PL-TT-WELCH-01');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('W-WELCH-01')) throw new Error('Welch approximation warning missing.');
+  if (!(await page.locator('#report-preview').innerText()).includes('noncentral-t approximation')) throw new Error('Welch approximation is not explained in the report.');
+
   await page.locator('#method-select').selectOption('PL-TT-ONE-01');
   const oneEffect = page.locator('label.field').filter({ hasText: 'Signed standardised difference' }).locator('input');
   const oneAlternative = page.locator('label.field').filter({ hasText: 'Alternative' }).locator('select');
