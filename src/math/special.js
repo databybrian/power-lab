@@ -177,8 +177,17 @@ export function tQuantile(p, df) {
   if (df <= 0 || !Number.isFinite(df)) {
     throw new PowerLabError('DOMAIN_ERROR', 'tQuantile requires df > 0.', { df });
   }
-  const lo = normalQuantile(p) * 2 - 20;
-  const hi = normalQuantile(p) * 2 + 20;
+  // Heavy-tailed low-df distributions can have quantiles far beyond a normal-based fixed bracket.
+  let lo = -2;
+  let hi = 2;
+  while (tCdf(lo, df) > p) {
+    lo *= 2;
+    if (lo < -1e12) throw new PowerLabError('NON_CONVERGENCE', 'tQuantile lower bracket search failed.', { p, df, lo });
+  }
+  while (tCdf(hi, df) < p) {
+    hi *= 2;
+    if (hi > 1e12) throw new PowerLabError('NON_CONVERGENCE', 'tQuantile upper bracket search failed.', { p, df, hi });
+  }
   return solveMonotoneRoot((t) => tCdf(t, df) - p, lo, hi, { label: 'tQuantile' });
 }
 
