@@ -23,6 +23,7 @@ function renderInputs(){
 }
 function adjusted(n0,methodId){
  const a=state.adjustments;
+ if(a.m>1||a.icc>0)throw new PowerLabError('UNSUPPORTED_DESIGN','Clustered designs are not supported by the four current power methods. A generic DEFF multiplier does not provide arm-specific allocation or few-cluster inference. Use a dedicated cluster-design method when available.',{methodId,m:a.m,icc:a.icc});
  if(!Number.isInteger(a.m)||a.m<1)throw new PowerLabError('DOMAIN_ERROR','Cluster size m must be a whole number of at least 1.',{m:a.m});
  if(!Number.isFinite(a.icc)||a.icc<0||a.icc>=1)throw new PowerLabError('DOMAIN_ERROR','ICC must be in [0, 1).',{icc:a.icc});
  if(methodId==='PL-TT-PAIRED-01'&&(a.m>1||a.icc>0))throw new PowerLabError('UNSUPPORTED_DESIGN','Cluster inflation is disabled for paired t-tests because the current adjustment treats n as individual analysis units, whereas this method counts complete pairs. A clustered-pair design needs a separate specification.',{methodId,m:a.m,icc:a.icc});
@@ -56,7 +57,7 @@ function renderOutputs(){
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
  $('code-preview').textContent=buildReferenceCode({methodId:id,params:p,ss,adjustments:state.adjustments});$('active-method-id').textContent=id;
  const allocation=id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
- const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Design effect (DEFF)',adj.deff.toFixed(3)],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
+ const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Clustered design','Not supported'],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
  $('kpi-grid').innerHTML=cards.map(v=>'<div class="kpi"><div class="kpi-label">'+v[0]+'</div><div class="kpi-value">'+v[1]+'</div></div>').join('');
  $('prop2-comparison').hidden=id!=='PL-PROP-2-01';
  if(prop){$('prop2-primary-val').textContent='h = '+ss.h.toFixed(4)+' · power = '+(prop.primaryPow*100).toFixed(2)+'%';$('prop2-unpooled-val').textContent='power (z) = '+(prop.unpooledPow*100).toFixed(2)+'%';}
@@ -67,7 +68,7 @@ document.querySelectorAll('.tab-btn').forEach(button=>button.addEventListener('c
  document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!=='panel-'+button.dataset.tab;});
 }));
 $('method-select').addEventListener('change',e=>{state.methodId=e.target.value;renderInputs();calculate();});
-['adj-m','adj-icc','adj-r'].forEach(id=>$(id).addEventListener('change',()=>{state.adjustments={m:Number($('adj-m').value),icc:Number($('adj-icc').value),r:Number($('adj-r').value)};calculate();}));
+$('adj-r').addEventListener('change',()=>{state.adjustments={...state.adjustments,r:Number($('adj-r').value)};calculate();});
 $('btn-calculate').addEventListener('click',calculate);
 $('btn-copy-report').addEventListener('click',async()=>{try{await navigator.clipboard.writeText($('report-preview').textContent);$('btn-copy-report').textContent='Copied';}catch{$('btn-copy-report').textContent='Copy unavailable';}});
 $('btn-download-md').addEventListener('click',()=>{const url=URL.createObjectURL(new Blob([$('report-preview').textContent],{type:'text/markdown;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='power-lab-'+state.methodId+'.md';a.click();URL.revokeObjectURL(url);});
