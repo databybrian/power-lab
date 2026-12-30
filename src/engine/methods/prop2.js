@@ -5,7 +5,7 @@ import {
   assertProbabilityOpen01,
   PowerLabError,
 } from '../errors.js';
-import { normalCdf, normalQuantile } from '../math/special.js';
+import { normalCdf, normalSurvival, normalQuantile } from '../math/special.js';
 
 export function cohensH(p1, p2, alternative = 'two-sided') {
   assertProbabilityClosed01(p1, 'p1');
@@ -35,7 +35,7 @@ export function prop2ArcsinePower({ n1, n2, h, alpha = 0.05, alternative = 'two-
   const zAlpha2 = normalQuantile(1 - alpha / 2);
   const hAbs = Math.abs(h);
   return (
-    normalCdf(hAbs * Math.sqrt(nEff / 2) - zAlpha2) +
+    normalSurvival(zAlpha2 - hAbs * Math.sqrt(nEff / 2)) +
     normalCdf(-hAbs * Math.sqrt(nEff / 2) - zAlpha2)
   );
 }
@@ -108,10 +108,11 @@ export function prop2UnpooledNormalPower({ n1, n2, p1, p2, alpha = 0.05, alterna
   if (se === 0) {
     throw new PowerLabError('DOMAIN_ERROR', 'Unpooled standard error is 0 for boundary proportions.', { p1, p2 });
   }
-  const delta = Math.abs(p1 - p2) / se;
+  const signedDelta = (p1 - p2) / se;
   if (alternative === 'one-sided') {
-    return normalCdf(delta - normalQuantile(1 - alpha));
+    return normalCdf(signedDelta - normalQuantile(1 - alpha));
   }
+  const delta = Math.abs(signedDelta);
   const z = normalQuantile(1 - alpha / 2);
-  return normalCdf(delta - z) + normalCdf(-delta - z);
+  return normalSurvival(z - delta) + normalCdf(-delta - z);
 }
