@@ -1,26 +1,29 @@
-library(pwr)
-cat("R:", R.version.string, "pwr:", as.character(packageVersion("pwr")), "\n")
+EXPECTED_PWR <- "1.3-0"
+if (!requireNamespace("pwr", quietly=TRUE)) stop("Install pwr before validation.")
+actual <- as.character(packageVersion("pwr"))
+if (actual != EXPECTED_PWR) stop(sprintf("Expected pwr %s; found %s.", EXPECTED_PWR, actual))
+cat("OS:", Sys.info()[["sysname"]], Sys.info()[["release"]], "\nR:", R.version.string, "\npwr:", actual, "\n")
+alpha <- 0.05
+target <- 0.80
 
-rows <- list(
-  data.frame(
-    case_id = "TT-IND-01",
-    power = pwr.t.test(n = 64, d = 0.5, sig.level = 0.05, type = "two.sample", alternative = "two.sided")$power,
-    n_per_group = pwr.t.test(d = 0.5, sig.level = 0.05, power = 0.8, type = "two.sample", alternative = "two.sided")$n
-  ),
-  data.frame(
-    case_id = "TT-PAIRED-01",
-    power = pwr.t.test(n = 34, d = 0.5, sig.level = 0.05, type = "paired", alternative = "two.sided")$power,
-    n_per_group = pwr.t.test(d = 0.5, sig.level = 0.05, power = 0.8, type = "paired", alternative = "two.sided")$n
-  ),
-  data.frame(
-    case_id = "ANOVA-1W-01",
-    power = pwr.anova.test(k = 3, n = 53, f = 0.25, sig.level = 0.05)$power,
-    n_per_group = pwr.anova.test(k = 3, f = 0.25, sig.level = 0.05, power = 0.8)$n
-  ),
-  data.frame(
-    case_id = "PROP-2-01-H",
-    power = pwr.2p.test(h = ES.h(0.5, 0.3), n = 94, sig.level = 0.05, alternative = "two.sided")$power,
-    n_per_group = pwr.2p.test(h = ES.h(0.5, 0.3), sig.level = 0.05, power = 0.8, alternative = "two.sided")$n
-  )
-)
-print(do.call(rbind, rows))
+x <- pwr.t.test(d=0.5,sig.level=alpha,power=target,type="two.sample",alternative="two.sided")$n
+n <- ceiling(x)
+cat("TT-IND-01:", "n_exact =",x,"n_per_group =",n,"rounded_power =",pwr.t.test(n=n,d=.5,sig.level=alpha,type="two.sample",alternative="two.sided")$power,"\n")
+
+x <- pwr.t.test(d=.5,sig.level=alpha,power=target,type="paired",alternative="two.sided")$n
+n <- ceiling(x)
+cat("TT-PAIRED-01:", "n_exact =",x,"n_pairs =",n,"rounded_power =",pwr.t.test(n=n,d=.5,sig.level=alpha,type="paired",alternative="two.sided")$power,"\n")
+
+x <- pwr.anova.test(k=3,f=.25,sig.level=alpha,power=target)$n
+n <- ceiling(x)
+cat("ANOVA-1W-01:", "n_per_group_exact =",x,"n_per_group =",n,"n_total =",3*n,"rounded_power =",pwr.anova.test(k=3,n=n,f=.25,sig.level=alpha)$power,"\n")
+
+h <- ES.h(.30,.50)
+n1 <- 1L
+repeat {
+  n2 <- ceiling(1.5*n1)
+  p <- pwr.2p2n.test(h=h,n1=n1,n2=n2,sig.level=alpha,alternative="two.sided")$power
+  if (p >= target) break
+  n1 <- n1+1L
+}
+cat("PROP-2-01-H:", "h =",h,"n1 =",n1,"n2 =",n2,"rounded_power =",p,"\n")

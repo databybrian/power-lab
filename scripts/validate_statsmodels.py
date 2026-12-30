@@ -1,9 +1,36 @@
-import platform, statsmodels
-from statsmodels.stats.power import TTestIndPower, TTestPower, FTestAnovaPower, NormalIndPower, zt_ind_solve_power
+import math
+import platform
+import statsmodels
+from statsmodels.stats.power import TTestIndPower, TTestPower, FTestAnovaPower, NormalIndPower
+from statsmodels.stats.proportion import proportion_effectsize
 
-print("Python:", platform.python_version(), "statsmodels:", statsmodels.__version__)
-print("TT-IND power:", TTestIndPower().power(effect_size=0.5, nobs1=64, alpha=0.05, ratio=1.0, alternative="two-sided"))
-print("TT-PAIRED power:", TTestPower().power(effect_size=0.5, nobs=34, alpha=0.05, alternative="two-sided"))
-print("ANOVA-1W power:", FTestAnovaPower().power(effect_size=0.25, nobs=3 * 53, alpha=0.05, k_groups=3))
-print("PROP-2 unpooled z power:", NormalIndPower().power(effect_size=0.2, nobs1=94, alpha=0.05, ratio=1.0, alternative="two-sided"))
-print("PROP-2 zt_ind_solve_power:", zt_ind_solve_power(effect_size=0.2, nobs1=94, alpha=0.05, ratio=1.0, alternative="two-sided"))
+EXPECTED_STATSMODELS = "0.14.6"
+if statsmodels.__version__ != EXPECTED_STATSMODELS:
+    raise RuntimeError(f"Expected statsmodels {EXPECTED_STATSMODELS}; found {statsmodels.__version__}.")
+print("OS:", platform.platform())
+print("Python:", platform.python_version())
+print("statsmodels:", statsmodels.__version__)
+alpha, target = 0.05, 0.80
+
+ind = TTestIndPower()
+x = ind.solve_power(effect_size=0.5, nobs1=None, alpha=alpha, power=target, ratio=1.0, alternative="two-sided")
+n = math.ceil(x)
+print("TT-IND-01:", {"n_exact": x, "n_per_group": n, "rounded_power": ind.power(0.5, n, alpha, ratio=1.0, alternative="two-sided")})
+
+paired = TTestPower()
+x = paired.solve_power(effect_size=0.5, nobs=None, alpha=alpha, power=target, alternative="two-sided")
+n = math.ceil(x)
+print("TT-PAIRED-01:", {"n_exact": x, "n_pairs": n, "rounded_power": paired.power(0.5, n, alpha, alternative="two-sided")})
+
+anova = FTestAnovaPower()
+x = anova.solve_power(effect_size=0.25, nobs=None, alpha=alpha, power=target, k_groups=3)
+n_group = math.ceil(x / 3)
+n_total = 3 * n_group
+print("ANOVA-1W-01:", {"n_total_exact": x, "n_per_group": n_group, "n_total_rounded": n_total, "rounded_power": anova.power(0.25, n_total, alpha, k_groups=3)})
+
+p1, p2, ratio = 0.30, 0.50, 1.5
+h = float(proportion_effectsize(p1, p2))
+prop = NormalIndPower()
+x = prop.solve_power(effect_size=h, nobs1=None, alpha=alpha, power=target, ratio=ratio, alternative="two-sided")
+n1, n2 = math.ceil(x), math.ceil(ratio * math.ceil(x))
+print("PROP-2-01-H:", {"p1": p1, "p2": p2, "h": h, "n1_exact": x, "n1": n1, "n2": n2, "rounded_power": prop.power(h, n1, alpha, ratio=n2/n1, alternative="two-sided")})
