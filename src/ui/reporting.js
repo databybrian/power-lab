@@ -140,7 +140,10 @@ export function buildInterpretationHtml({
     : '';
 
   let body = '';
-  if (methodId === 'PL-TT-IND-01') {
+  if (methodId === 'PL-TT-ONE-01') {
+    const direction = params.alternative === 'greater' ? 'above the reference value' : params.alternative === 'less' ? 'below the reference value' : 'different from the reference value';
+    body = `This plan is for a <strong>one-sample t-test</strong> comparing a population mean with a fixed reference value. It is sized to detect a signed standardised difference <code>d = ${params.d}</code> (${direction}) at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The analyzable sample is <strong>${nTotalBase} independent observations</strong>. After attrition adjustment, the recruitment target is <strong>${nRecruit}</strong>.`;
+  } else if (methodId === 'PL-TT-IND-01') {
     body = `This plan is for an <strong>independent two-sample t-test</strong> (allocation ratio <code>k = ${params.k}</code>, ${params.alternative}) sized to detect Cohen's <code>d = ${params.d}</code> at significance level <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2, assuming independent observations and equal variance). After attrition adjustment, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}.`;
   } else if (methodId === 'PL-TT-PAIRED-01') {
     body = `This plan is for a <strong>paired t-test</strong> (${params.alternative}) sized to detect Cohen's <code>d = ${params.d}</code> on within-pair differences at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total pairs</strong>. After attrition adjustment, the <strong>recruitment target is ${nRecruit} pairs</strong>.`;
@@ -177,7 +180,9 @@ export function buildReportText({
 }) {
   const nRecruit = adj.nRecruit ?? adj.n_r ?? nTotalBase;
   const allocation =
-    methodId === 'PL-ANOVA-1W-01'
+    methodId === 'PL-TT-ONE-01'
+      ? `${ss.n} observations`
+      : methodId === 'PL-ANOVA-1W-01'
       ? `${ss.nPerGroup} per group × ${params.groups} groups`
       : methodId === 'PL-TT-PAIRED-01'
       ? `${nTotalBase} pairs total`
@@ -242,7 +247,19 @@ export function buildReferenceCode({ methodId, params, ss, adjustments = { m: 1,
   let rBody = '';
   let pyBody = '';
 
-  if (methodId === 'PL-TT-IND-01') {
+  if (methodId === 'PL-TT-ONE-01') {
+    const d = Number(params.d), alpha = Number(params.alpha);
+    const rDirection = params.alternative === 'greater' ? 'greater' : params.alternative === 'less' ? 'less' : 'two.sided';
+    const pyDirection = params.alternative === 'greater' ? 'larger' : params.alternative === 'less' ? 'smaller' : 'two-sided';
+    rBody = `fit <- pwr::pwr.t.test(d=${d}, sig.level=${alpha}, power=${powerTarget}, type="one.sample", alternative="${rDirection}")
+n <- ceiling(fit$n)
+rounded_power <- pwr::pwr.t.test(n=n, d=${d}, sig.level=${alpha}, type="one.sample", alternative="${rDirection}")$power`;
+    pyBody = `from statsmodels.stats.power import TTestPower
+model = TTestPower()
+n_exact = model.solve_power(effect_size=${d}, nobs=None, alpha=${alpha}, power=${powerTarget}, alternative="${pyDirection}")
+n = int(__import__("math").ceil(n_exact))
+rounded_power = model.power(effect_size=${d}, nobs=n, alpha=${alpha}, alternative="${pyDirection"})`;
+  } else if (methodId === 'PL-TT-IND-01') {
     const d = Number(params.d), alpha = Number(params.alpha), k = Number(params.k ?? 1);
     if (Math.abs(k - 1) < 1e-12) {
       rBody = `fit <- pwr::pwr.t.test(d=${d}, sig.level=${alpha}, power=${powerTarget}, type="two.sample", alternative="${rAlt}")
