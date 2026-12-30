@@ -23,10 +23,12 @@ function renderInputs(){
   input.value=state.params[state.methodId][key];input.addEventListener('change',()=>{state.params[state.methodId][key]=key==='alternative'?input.value:(input.value===''?NaN:Number(input.value));calculate();});
   wrap.appendChild(input);host.appendChild(wrap);
  });
+ const attritionCaption=$('adj-r')?.previousElementSibling;
+ if(attritionCaption)attritionCaption.textContent=['PL-TT-PAIRED-01','PL-PROP-PAIRED-01'].includes(state.methodId)?'Expected complete-pair loss rate r (0 to <1)':'Expected participant attrition rate r (0 to <1)';
 }
 function adjusted(sampleSize,methodId){
  const a=state.adjustments;
- return applyAttritionToAllocation({methodId,sampleSize,attritionRate:a.r,groups:state.params.groups});
+ return applyAttritionToAllocation({methodId,sampleSize,attritionRate:a.r,groups:state.params[methodId]?.groups});
 }
 function grid(n){const lo=Math.max(2,Math.floor(n*.4)),hi=Math.max(lo+12,Math.ceil(n*1.6)),step=Math.max(1,Math.ceil((hi-lo)/24)),s=new Set();for(let x=lo;x<=hi;x+=step)s.add(x);s.add(n);return [...s].sort((a,b)=>a-b);}
 function draw(points,target,n){
