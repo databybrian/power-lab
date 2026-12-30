@@ -46,6 +46,16 @@ try {
     if (await page.locator('#error-banner').isVisible()) throw new Error('Unexpected calculation error for ' + id);
   }
 
+  await page.locator('#method-select').selectOption('PL-TT-IND-01');
+  const alpha = page.locator('label.field').filter({ hasText: 'Alpha (α)' }).locator('input');
+  await alpha.fill('1');
+  await alpha.dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'visible' });
+  if (!(await page.locator('#error-message').innerText()).includes('alpha')) throw new Error('Invalid alpha was not rejected.');
+  await alpha.fill('0.05');
+  await alpha.dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'hidden' });
+
   await page.locator('#method-select').selectOption('PL-PROP-2-01');
   const p2 = page.locator('label.field').filter({ hasText: 'Proportion p2' }).locator('input');
   await p2.fill('0.3');
@@ -58,12 +68,38 @@ try {
 
   await page.locator('#adj-m').fill('20');
   await page.locator('#adj-icc').fill('0.05');
+  await page.locator('#adj-r').fill('0');
+  await page.locator('#adj-r').dispatchEvent('change');
+  if (await page.locator('#error-banner').isVisible()) throw new Error('Cluster-only adjustment failed.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('W-CLUSTER-01')) throw new Error('Cluster caveat missing.');
+
+  await page.locator('#adj-m').fill('1');
+  await page.locator('#adj-icc').fill('0');
+  await page.locator('#adj-r').fill('0.15');
+  await page.locator('#adj-r').dispatchEvent('change');
+  if (await page.locator('#error-banner').isVisible()) throw new Error('Attrition-only adjustment failed.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Attrition caveat missing.');
+
+  await page.locator('#adj-m').fill('20');
+  await page.locator('#adj-icc').fill('0.05');
   await page.locator('#adj-r').fill('0.15');
   await page.locator('#adj-r').dispatchEvent('change');
   if (await page.locator('#error-banner').isVisible()) throw new Error('Combined cluster and attrition adjustment failed.');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-CLUSTER-01')) throw new Error('Cluster caveat missing.');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Attrition caveat missing.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('W-CLUSTER-01')) throw new Error('Combined cluster caveat missing.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Combined attrition caveat missing.');
 
+  await page.locator('#adj-icc').fill('1');
+  await page.locator('#adj-icc').dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'visible' });
+  if (!(await page.locator('#error-message').innerText()).includes('ICC')) throw new Error('Invalid ICC was not rejected.');
+
+  await page.locator('#adj-icc').fill('0.05');
+  await page.locator('#adj-r').fill('1');
+  await page.locator('#adj-r').dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'visible' });
+  if (!(await page.locator('#error-message').innerText()).includes('attritionRate')) throw new Error('Invalid attrition was not rejected.');
+
+  await page.locator('#adj-r').fill('0.15');
   await page.locator('#adj-m').fill('1.5');
   await page.locator('#adj-m').dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
@@ -75,7 +111,9 @@ try {
 
   await page.locator('#tab-report').click();
   const report = await page.locator('#report-preview').innerText();
-  if (!report.includes('Base analyzable sample') || !report.includes('Recruitment target')) throw new Error('Report is missing sample-size or recruitment information.');
+  if (!report.includes('Base analyzable sample') || !report.includes('Recruitment target') || !report.includes('Achieved power at rounded base sample')) throw new Error('Report is missing sample-size, power or recruitment information.');
+  const generatedCode = await page.locator('#code-preview').innerText();
+  if (!generatedCode.includes('pwr::pwr.t.test') || !generatedCode.includes('TTestIndPower') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#btn-download-md').click(),
