@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { ttIndPower, ttIndSampleSize } from '../src/engine/methods/ttInd.js';
 import { ttOnePower, ttOneSampleSize } from '../src/engine/methods/ttOne.js';
+import { ttWelchPower, ttWelchSampleSize } from '../src/engine/methods/ttWelch.js';
 import { ttPairedPower, ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wPower, anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { cohensH, prop2ArcsinePower, prop2SampleSize } from '../src/engine/methods/prop2.js';
@@ -14,6 +15,18 @@ function record(name, actualN, expectedN, actualPower, expectedPower) {
   checks.push({ name, n: actualN, power: actualPower, referencePower: expectedPower });
 }
 
+{
+  const x = ttWelchSampleSize({ meanDiff: 5, sd1: 10, sd2: 15, power: 0.8, alpha: 0.05, k: 1 });
+  record('WELCH balanced unequal variances', x.n1, 104, x.achievedPower, 0.803253201842842);
+  assert.equal(x.n2, 104);
+  assert.ok(ttWelchPower({ n1: 103, n2: 103, meanDiff: 5, sd1: 10, sd2: 15, alpha: 0.05 }) < 0.8);
+}
+{
+  const x = ttWelchSampleSize({ meanDiff: 5, sd1: 10, sd2: 15, power: 0.8, alpha: 0.05, k: 1.5 });
+  record('WELCH unequal allocation', x.n1, 80, x.achievedPower, 0.8036474882007625);
+  assert.equal(x.n2, 120);
+  assert.ok(ttWelchPower({ n1: 79, n2: 119, meanDiff: 5, sd1: 10, sd2: 15, alpha: 0.05 }) < 0.8);
+}
 {
   const x = ttOneSampleSize({ d: 0.2, power: 0.8, alpha: 0.05, alternative: 'two-sided' });
   record('TT-ONE small effect', x.n, 199, x.achievedPower, 0.8016910240370655);
