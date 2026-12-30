@@ -1,5 +1,5 @@
 import { assertFinitePositive, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
-import { fQuantile, noncentralFCdf, noncentralFSurvival, solveMonotoneRoot } from '../math/special.js';
+import { fQuantileUpperTail, noncentralFSurvival, solveMonotoneRoot } from '../math/special.js';
 
 export function anova1wPower({nPerGroup,groups,f,alpha=0.05}) {
   if(!Number.isInteger(groups)||groups<2) throw new PowerLabError('DOMAIN_ERROR','groups must be an integer >= 2.',{groups});
