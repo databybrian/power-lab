@@ -9,6 +9,7 @@ Power Lab is a browser-based planning tool in development for researchers, monit
 ## Current implemented method IDs
 
 - `PL-TT-ONE-01`: one-sample t-test (initial pinned checks passed; broader review ongoing).
+- `PL-TT-WELCH-01`: Welch independent-samples t-test using the Welch-Satterthwaite / noncentral-t approximation (validation pending).
 - `PL-TT-IND-01`: independent two-sample t-test assuming equal variances.
 - `PL-TT-PAIRED-01`: paired t-test.
 - `PL-ANOVA-1W-01`: one-way fixed-effects omnibus ANOVA F-test.
