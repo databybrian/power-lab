@@ -2,6 +2,7 @@ import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateW
 import { applyAdjustments, buildPowerCurve, ENGINE_REGISTRY, PowerLabError, prop2UnpooledNormalPower } from '../engine/index.js';
 const STATUS_BADGE='Implemented — Cross-checked (selected matrix)';
 const META={
+'PL-TT-ONE-01':{label:'One-sample t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},alternatives:['two-sided','greater','less'],fields:[['d','Signed standardised difference d = (mean − reference) / SD'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
 'PL-TT-IND-01':{label:'Independent two-sample t-test (equal variances)',defaults:{d:.5,alpha:.05,power:.8,k:1,alternative:'two-sided'},fields:[['d',"Cohen's d"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1'],['alternative','Alternative']]},
 'PL-TT-PAIRED-01':{label:'Paired t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},fields:[['d',"Cohen's dz (standardised paired difference)"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
 'PL-ANOVA-1W-01':{label:'One-way ANOVA omnibus F-test',defaults:{f:.25,groups:3,alpha:.05,power:.8},fields:[['f',"Cohen's f"],['groups','Number of groups (k)'],['alpha','Alpha (α)'],['power','Target power (1 − β)']]},
@@ -15,7 +16,7 @@ function renderInputs(){
  META[state.methodId].fields.forEach(([key,label])=>{
   const wrap=document.createElement('label');wrap.className='field';const caption=document.createElement('span');caption.textContent=label;wrap.appendChild(caption);
   let input;
-  if(key==='alternative'){input=document.createElement('select');['two-sided','one-sided'].forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;input.appendChild(o);});}
+  if(key==='alternative'){input=document.createElement('select');(META[state.methodId].alternatives??['two-sided','one-sided']).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;input.appendChild(o);});}
   else{input=document.createElement('input');input.type='number';input.step=key==='groups'?'1':key==='k'?'0.1':'0.01';input.min=key==='groups'?'2':key==='p1'||key==='p2'?'0':key==='alpha'?'0.001':key==='power'?'0.05':'0.001';if(key==='p1'||key==='p2')input.max='1';if(key==='alpha')input.max='.99';if(key==='power')input.max='.999';}
   input.value=state.params[state.methodId][key];input.addEventListener('change',()=>{state.params[state.methodId][key]=key==='alternative'?input.value:(input.value===''?NaN:Number(input.value));calculate();});
   wrap.appendChild(input);host.appendChild(wrap);
@@ -51,7 +52,7 @@ function renderOutputs(){
  $('interpretation-content').innerHTML=buildInterpretationHtml({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,prop2Details:prop});
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
  $('code-preview').textContent=buildReferenceCode({methodId:id,params:p,ss,adjustments:state.adjustments});$('active-method-id').textContent=id;
- const allocation=id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
+ const allocation=id==='PL-TT-ONE-01'?ss.n+' observations':id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
  const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Clustered design','Not supported'],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
  $('kpi-grid').innerHTML=cards.map(v=>'<div class="kpi"><div class="kpi-label">'+v[0]+'</div><div class="kpi-value">'+v[1]+'</div></div>').join('');
  $('prop2-comparison').hidden=id!=='PL-PROP-2-01';
