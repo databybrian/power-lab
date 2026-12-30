@@ -16,6 +16,8 @@ export function ttPairedSampleSize({dz,power,alpha=0.05,alternative='two-sided'}
     return alternative==='one-sided'?noncentralTCdf(-critical,df,-ncp):
       noncentralTCdf(-critical,df,ncp)+noncentralTCdf(-critical,df,-ncp);
   };
+  const minN=2,minPower=ttPairedPower({n:minN,dz,alpha,alternative});
+  if(minPower>=power)return {methodId:'PL-TT-PAIRED-01',nExact:minN,n:minN,totalAnalyzable:minN,achievedPower:minPower,minimumAtBoundary:true};
   let hi=4;
   while(continuousPower(hi)<power){
     hi*=2;
