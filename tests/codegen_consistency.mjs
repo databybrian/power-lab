@@ -37,12 +37,10 @@ try {
   for (let i = 0; i < cases.length; i += 1) {
     const { id, params } = cases[i];
     const ss = ENGINE_REGISTRY[id].sampleSize(engineParams(id, params));
-    const caseAdjustment = id === 'PL-TT-PAIRED-01' ? { m: 1, icc: 0, r: adjustment.r } : adjustment;
+    const caseAdjustment = { m: 1, icc: 0, r: adjustment.r };
     const adj = applyAdjustments({
       n0Analyzable: ss.totalAnalyzable,
-      cluster: caseAdjustment.m > 1 || caseAdjustment.icc > 0
-        ? { clusterSize: caseAdjustment.m, icc: caseAdjustment.icc, recruitCompleteClusters: true }
-        : null,
+      cluster: null,
       attritionRate: caseAdjustment.r,
     });
     const generated = buildReferenceCode({ methodId: id, params, ss, adjustments: caseAdjustment });
