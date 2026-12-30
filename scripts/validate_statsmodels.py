@@ -26,11 +26,17 @@ def welch_power(n1, n2, mean_diff, sd1, sd2, alpha):
     critical = t.ppf(1 - alpha / 2, df)
     return float(nct.cdf(-critical, df, ncp) + nct.sf(critical, df, ncp))
 
-for mean_diff, sd1, sd2, ratio in [(5, 10, 15, 1), (5, 10, 15, 1.5)]:
+for mean_diff, sd1, sd2, ratio, expected_n1, expected_n2, expected_power in [
+    (5, 10, 15, 1, 104, 104, 0.803253201842842),
+    (5, 10, 15, 1.5, 80, 120, 0.8036474882007625),
+]:
     exact = brentq(lambda n1: welch_power(n1, ratio*n1, mean_diff, sd1, sd2, alpha) - target, 3, 1000)
     n1 = math.ceil(exact)
     n2 = math.ceil(ratio*n1)
     achieved = welch_power(n1, n2, mean_diff, sd1, sd2, alpha)
+    assert (n1, n2) == (expected_n1, expected_n2)
+    assert abs(achieved - expected_power) <= 1e-4
+    assert welch_power(n1 - 1, math.ceil(ratio * (n1 - 1)), mean_diff, sd1, sd2, alpha) < target
     print("WELCH:", {"n1_exact": exact, "n1": n1, "n2": n2, "power": achieved})
 
 one = TTestPower()
