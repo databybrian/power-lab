@@ -46,6 +46,18 @@ try {
     if (await page.locator('#error-banner').isVisible()) throw new Error('Unexpected calculation error for ' + id);
   }
 
+  await page.locator('#method-select').selectOption('PL-TT-ONE-01');
+  const oneEffect = page.locator('label.field').filter({ hasText: 'Signed standardised difference' }).locator('input');
+  const oneAlternative = page.locator('label.field').filter({ hasText: 'Alternative' }).locator('select');
+  await oneEffect.fill('-0.5');
+  await oneEffect.dispatchEvent('change');
+  await oneAlternative.selectOption('less');
+  if (await page.locator('#error-banner').isVisible()) throw new Error('One-sample lower-tail calculation failed.');
+  await oneEffect.fill('0.5');
+  await oneEffect.dispatchEvent('change');
+  await oneAlternative.selectOption('two-sided');
+  if (await page.locator('#error-banner').isVisible()) throw new Error('One-sample two-sided calculation failed.');
+
   await page.locator('#method-select').selectOption('PL-TT-IND-01');
   const alpha = page.locator('label.field').filter({ hasText: 'Alpha (α)' }).locator('input');
   await alpha.fill('1');
@@ -123,7 +135,7 @@ try {
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',
-    checks: ['initial calculation', 'four method switches', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
+    checks: ['initial calculation', 'five method switches including one-sample t', 'one-sample direction handling', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
     mobile: layout,
   }, null, 2));
 } finally {
