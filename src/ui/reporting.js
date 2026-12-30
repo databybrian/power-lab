@@ -326,10 +326,12 @@ ${clustered ? 'n_clusters = int(__import__("math").ceil(n_after_attrition / m))\
 # Allocation ratio is n2/n1 where applicable. One-sided code uses the positive/larger direction.
 
 ## R (pwr 1.3-0)
-if (!requireNamespace("pwr", quietly=TRUE) || as.character(packageVersion("pwr")) != "1.3-0") stop("Install pwr 1.3-0")
+if (!requireNamespace("pwr", quietly=TRUE) || packageDescription("pwr", fields="Version")$Version != "1.3-0") stop("Install pwr 1.3-0")
 ${rBody}
 ${rAdjust}
-cat("Base sample:", ${baseN}, "Achieved power:", rounded_power, "Recruitment target:", n_recruit, "\\n")
+cat("POWERLAB_RESULT|", ${baseN}, "|", rounded_power, "|", n_recruit, "|",
+    if (exists("n1")) n1 else 0, "|", if (exists("n2")) n2 else 0, "|",
+    if (exists("n")) n else 0, "|", if (exists("n_per_group")) n_per_group else 0, "\\n")
 
 ## Python (statsmodels 0.14.6)
 import math
@@ -337,7 +339,7 @@ import statsmodels
 if statsmodels.__version__ != "0.14.6": raise RuntimeError("Install statsmodels 0.14.6")
 ${pyBody}
 ${pyAdjust}
-print({"base_sample": ${baseN}, "achieved_power": rounded_power, "recruitment_target": n_recruit})
+print("POWERLAB_RESULT|" + "|".join(map(str, [${baseN}, rounded_power, n_recruit, globals().get("n1", 0), globals().get("n2", 0), globals().get("n", 0), globals().get("n_per_group", 0)])))
 `;
   return output;
 }
