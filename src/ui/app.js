@@ -22,7 +22,10 @@ function renderInputs(){
  });
 }
 function adjusted(n0){
- const a=state.adjustments,cluster=(a.m>1||a.icc>0)?{clusterSize:a.m,icc:a.icc,recruitCompleteClusters:true}:null;
+ const a=state.adjustments;
+ if(!Number.isInteger(a.m)||a.m<1)throw new PowerLabError('DOMAIN_ERROR','Cluster size m must be a whole number of at least 1.',{m:a.m});
+ if(!Number.isFinite(a.icc)||a.icc<0||a.icc>=1)throw new PowerLabError('DOMAIN_ERROR','ICC must be in [0, 1).',{icc:a.icc});
+ const cluster=(a.m>1||a.icc>0)?{clusterSize:a.m,icc:a.icc,recruitCompleteClusters:true}:null;
  const r=applyAdjustments({n0Analyzable:n0,cluster,attritionRate:a.r});
  return {...r,deff:r.step2Deff,nRecruit:r.step4OperationalParticipants,clusters:r.step4Clusters,nOperational:r.step4OperationalParticipants,flags:r.warnings};
 }
