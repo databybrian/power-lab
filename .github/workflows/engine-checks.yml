@@ -37,7 +37,7 @@ jobs:
       - name: Run Python reference checks
         run: python scripts/validate_statsmodels.py
   browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
