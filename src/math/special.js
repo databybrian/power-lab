@@ -256,42 +256,49 @@ export function noncentralTCdf(t, df, ncp) {
   return Math.min(1, Math.max(0, result));
 }
 
-export function noncentralFCdf(f, df1, df2, ncp) {
+function noncentralFProbability(f, df1, df2, ncp, upperTail = false) {
   if (df1 <= 0 || df2 <= 0 || !Number.isFinite(df1) || !Number.isFinite(df2)) {
-    throw new PowerLabError('DOMAIN_ERROR', 'noncentralFCdf requires positive df1 and df2.', { df1, df2 });
+    throw new PowerLabError('DOMAIN_ERROR', 'noncentral F requires positive degrees of freedom.', { df1, df2 });
   }
   if (ncp < 0 || !Number.isFinite(ncp) || !Number.isFinite(f)) {
-    throw new PowerLabError('DOMAIN_ERROR', 'noncentralFCdf requires finite f and ncp >= 0.', { f, ncp });
+    throw new PowerLabError('DOMAIN_ERROR', 'noncentral F requires finite f and ncp >= 0.', { f, ncp });
   }
-  if (f <= 0) return 0;
+  if (f <= 0) return upperTail ? 1 : 0;
 
   const lambda = 0.5 * ncp;
   const x = (df1 * f) / (df1 * f + df2);
   let weight = Math.exp(-lambda);
   if (weight === 0 && lambda > 700) {
-    throw new PowerLabError(
-      'NON_CONVERGENCE',
-      'Non-central F NCP exceeds stable Poisson-mixture range in this engine.',
-      { f, df1, df2, ncp }
-    );
+    throw new PowerLabError('NON_CONVERGENCE', 'Non-central F NCP exceeds stable Poisson-mixture range in this engine.', { f, df1, df2, ncp });
   }
 
-  let sum = weight * regularizedIncompleteBeta(x, 0.5 * df1, 0.5 * df2);
+  const betaTerm = (j) => upperTail
+    ? regularizedIncompleteBeta(1 - x, 0.5 * df2, 0.5 * df1 + j)
+    : regularizedIncompleteBeta(x, 0.5 * df1 + j, 0.5 * df2);
+  let sum = weight * betaTerm(0);
   let totalWeight = weight;
   const maxTerms = 2000;
 
   for (let j = 1; j <= maxTerms; j += 1) {
     weight *= lambda / j;
     totalWeight += weight;
-    sum += weight * regularizedIncompleteBeta(x, 0.5 * df1 + j, 0.5 * df2);
+    sum += weight * betaTerm(j);
     if (weight < 1e-13 * Math.max(1, totalWeight) && 1 - totalWeight < 1e-12) {
       return Math.min(1, Math.max(0, sum));
     }
   }
 
-  throw new PowerLabError('NON_CONVERGENCE', 'noncentralFCdf mixture did not converge.', {
+  throw new PowerLabError('NON_CONVERGENCE', 'noncentral F mixture did not converge.', {
     f, df1, df2, ncp, maxTerms,
   });
+}
+
+export function noncentralFCdf(f, df1, df2, ncp) {
+  return noncentralFProbability(f, df1, df2, ncp, false);
+}
+
+export function noncentralFSurvival(f, df1, df2, ncp) {
+  return noncentralFProbability(f, df1, df2, ncp, true);
 }
 
 export function fQuantile(p, df1, df2) {
