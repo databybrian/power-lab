@@ -29,12 +29,12 @@ export function ttOnePower({ n, d, alpha = 0.05, alternative = 'two-sided' }) {
   const df = n - 1;
   const ncp = d * Math.sqrt(n);
   if (alternative === 'greater') {
-    return noncentralTCdf(-tQuantile(1 - alpha, df), df, -ncp);
+    return noncentralTCdf(--tQuantile(alpha, df), df, -ncp);
   }
   if (alternative === 'less') {
     return noncentralTCdf(tQuantile(alpha, df), df, ncp);
   }
-  const critical = tQuantile(1 - alpha / 2, df);
+  const critical = -tQuantile(alpha / 2, df);
   return noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
 }
 
@@ -46,12 +46,12 @@ export function ttOneSampleSize({ d, power, alpha = 0.05, alternative = 'two-sid
     const df = n - 1;
     const ncp = d * Math.sqrt(n);
     if (alternative === 'greater') {
-      return noncentralTCdf(-tQuantile(1 - alpha, df), df, -ncp);
+      return noncentralTCdf(--tQuantile(alpha, df), df, -ncp);
     }
     if (alternative === 'less') {
       return noncentralTCdf(tQuantile(alpha, df), df, ncp);
     }
-    const critical = tQuantile(1 - alpha / 2, df);
+    const critical = -tQuantile(alpha / 2, df);
     return noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
   };
 
