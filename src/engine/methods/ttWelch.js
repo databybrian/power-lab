@@ -44,6 +44,9 @@ export function ttWelchSampleSize({ meanDiff, sd1, sd2, power, alpha = 0.05, k =
     return noncentralTCdf(-critical, df, ncp) + noncentralTCdf(-critical, df, -ncp);
   };
 
+  const minN1 = 3, minN2 = Math.ceil(k * minN1);
+  const minPower = ttWelchPower({ n1: minN1, n2: minN2, meanDiff, sd1, sd2, alpha });
+  if (minPower >= power) return { methodId: 'PL-TT-WELCH-01', n1Exact: minN1, n2Exact: k * minN1, n1: minN1, n2: minN2, totalAnalyzable: minN1 + minN2, achievedPower: minPower, minimumAtBoundary: true, approximation: 'Welch-Satterthwaite degrees of freedom with noncentral-t approximation' };
   let hi = 6;
   while (continuousPower(hi) < power) {
     hi *= 2;
