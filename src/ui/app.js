@@ -3,6 +3,7 @@ import { applyAdjustments, buildPowerCurve, ENGINE_REGISTRY, PowerLabError, prop
 const STATUS_BADGE='Implemented — Cross-checked (selected matrix)';
 const META={
 'PL-TT-ONE-01':{label:'One-sample t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},alternatives:['two-sided','greater','less'],fields:[['d','Signed standardised difference d = (mean − reference) / SD'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
+'PL-TT-WELCH-01':{label:'Welch independent-samples t-test',defaults:{meanDiff:5,sd1:10,sd2:15,alpha:.05,power:.8,k:1,alternative:'two-sided'},fields:[['meanDiff','Absolute mean difference (Δ)'],['sd1','Group 1 standard deviation'],['sd2','Group 2 standard deviation'],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1']]},
 'PL-TT-IND-01':{label:'Independent two-sample t-test (equal variances)',defaults:{d:.5,alpha:.05,power:.8,k:1,alternative:'two-sided'},fields:[['d',"Cohen's d"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['k','Allocation ratio k = n2 / n1'],['alternative','Alternative']]},
 'PL-TT-PAIRED-01':{label:'Paired t-test',defaults:{d:.5,alpha:.05,power:.8,alternative:'two-sided'},fields:[['d',"Cohen's dz (standardised paired difference)"],['alpha','Alpha (α)'],['power','Target power (1 − β)'],['alternative','Alternative']]},
 'PL-ANOVA-1W-01':{label:'One-way ANOVA omnibus F-test',defaults:{f:.25,groups:3,alpha:.05,power:.8},fields:[['f',"Cohen's f"],['groups','Number of groups (k)'],['alpha','Alpha (α)'],['power','Target power (1 − β)']]},
@@ -48,12 +49,12 @@ function renderOutputs(){
  const {id,p,ep,ss,n,nTotal,adj,curve}=state.result;
  const prop=id==='PL-PROP-2-01'?{hVal:ss.h,primaryPow:ENGINE_REGISTRY[id].power({...ep,h:ss.h,n1:ss.n1,n2:ss.n2}),unpooledPow:prop2UnpooledNormalPower({...ep,n1:ss.n1,n2:ss.n2})}:null;
  const warnings=evaluateWarnings({methodId:id,params:p,adjustments:state.adjustments,adj});
- $('method-status-badge').textContent=id==='PL-TT-ONE-01'?'Implemented — Selected checks passed':STATUS_BADGE;
+ $('method-status-badge').textContent=id==='PL-TT-ONE-01'?'Implemented — Selected checks passed':id==='PL-TT-WELCH-01'?'Implemented — Validation pending':STATUS_BADGE;
  $('caveat-flags').innerHTML=warnings.map(v=>'<div class="caveat"><strong>'+v.code+' · '+v.label+'</strong> — '+v.message+'</div>').join('');
  $('interpretation-content').innerHTML=buildInterpretationHtml({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,prop2Details:prop});
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,prop2Details:prop});
  $('code-preview').textContent=buildReferenceCode({methodId:id,params:p,ss,adjustments:state.adjustments});$('active-method-id').textContent=id;
- const allocation=id==='PL-TT-ONE-01'?ss.n+' observations':id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
+ const allocation=id==='PL-TT-ONE-01'?ss.n+' observations':id==='PL-TT-WELCH-01'?ss.n1+' + '+ss.n2+' (Groups 1 + 2)':id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
  const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Clustered design','Not supported'],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
  $('kpi-grid').innerHTML=cards.map(v=>'<div class="kpi"><div class="kpi-label">'+v[0]+'</div><div class="kpi-value">'+v[1]+'</div></div>').join('');
  $('prop2-comparison').hidden=id!=='PL-PROP-2-01';
