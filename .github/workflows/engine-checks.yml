@@ -26,7 +26,7 @@ jobs:
       - name: Install pinned pwr 1.3-0
         run: |
           Rscript -e 'install.packages("https://cran.r-project.org/src/contrib/pwr_1.3-0.tar.gz", repos = NULL, type = "source")'
-          Rscript -e 'stopifnot(as.character(packageVersion("pwr")) == "1.3-0")'
+          Rscript -e 'stopifnot(packageDescription("pwr", fields="Version")$Version == "1.3-0")'
       - name: Run R reference checks
         run: Rscript scripts/validate_pwr.r
       - uses: actions/setup-python@v5
