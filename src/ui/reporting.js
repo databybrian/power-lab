@@ -426,40 +426,52 @@ rounded_power = model.power(effect_size=h, nobs1=n1, alpha=${alpha}, ratio=n2/n1
     return 'No executable reference template is available for this method.';
   }
 
-  const rAdjust = `# Apply the same simplified adjustment sequence as Power Lab
-m <- ${m}; ICC <- ${icc}; attrition <- ${r}
-DEFF <- 1 + (m - 1) * ICC
-n_cluster_adjusted <- ${baseN} * DEFF
-n_after_attrition <- ceiling(n_cluster_adjusted / (1 - attrition))
-${clustered ? 'n_clusters <- ceiling(n_after_attrition / m)\nn_recruit <- n_clusters * m' : 'n_recruit <- n_after_attrition'}
+  const rAdjust = `# Attrition-only recruitment adjustment; clustered designs are not supported
+baseN <- ${baseN}
+attrition <- ${r}
+n_after_attrition <- ceiling(baseN / (1 - attrition))
+n_recruit <- n_after_attrition
 `;
-  const pyAdjust = `# Apply the same simplified adjustment sequence as Power Lab
-m, ICC, attrition = ${m}, ${icc}, ${r}
-DEFF = 1 + (m - 1) * ICC
-n_cluster_adjusted = ${baseN} * DEFF
-n_after_attrition = int(__import__("math").ceil(n_cluster_adjusted / (1 - attrition)))
-${clustered ? 'n_clusters = int(__import__("math").ceil(n_after_attrition / m))\nn_recruit = n_clusters * m' : 'n_recruit = n_after_attrition'}
+  const pyAdjust = `# Attrition-only recruitment adjustment; clustered designs are not supported
+baseN = ${baseN}
+attrition = ${r}
+n_after_attrition = int(math.ceil(baseN / (1 - attrition)))
+n_recruit = n_after_attrition
 `;
+  let rHeader = '## R (pwr 1.3-0)';
+  let rCheck = 'if (!requireNamespace("pwr", quietly=TRUE) || unname(packageDescription("pwr", fields="Version")) != "1.3-0") stop("Install pwr 1.3-0")';
+  let pyHeader = '## Python (statsmodels 0.14.6)';
+  let pyCheck = 'import statsmodels\nif statsmodels.__version__ != "0.14.6": raise RuntimeError("Install statsmodels 0.14.6")';
+  if (methodId === 'PL-TT-WELCH-01') {
+    rHeader = '## R (powerSurvEpi 0.1.5)';
+    rCheck = 'if (as.character(packageVersion("powerSurvEpi")) != "0.1.5") stop("Install powerSurvEpi 0.1.5")';
+    pyHeader = '## Python (SciPy 1.17.0)';
+    pyCheck = 'import scipy\nif scipy.__version__ != "1.17.0": raise RuntimeError("Install SciPy 1.17.0")';
+  } else if (methodId === 'PL-PROP-PAIRED-01') {
+    rHeader = '## R (Exact 3.3)';
+    rCheck = 'if (as.character(packageVersion("Exact")) != "3.3") stop("Install Exact 3.3")';
+    pyHeader = '## Python (SciPy 1.17.0)';
+    pyCheck = 'import scipy\nif scipy.__version__ != "1.17.0": raise RuntimeError("Install SciPy 1.17.0")';
+  }
   const output = `# Power Lab reference code — ${methodId}
-# Method outputs are reproduced independently; clustering/attrition use the documented simple design-effect approximation.
+# Method outputs are reproduced independently; attrition is applied separately. Clustered designs are not supported.
 # Power Lab displayed base analyzable N: ${baseN}; displayed achieved power: ${ss?.achievedPower}
-# Allocation ratio is n2/n1 where applicable. One-sample t code preserves signed d and explicit greater/less direction; legacy one-sided methods use their documented positive-effect direction.
+# Allocation ratio is n2/n1 where applicable. One-sample t code preserves signed d and explicit greater/less direction; Welch uses a documented noncentral-t approximation; McNemar uses conditional exact discordance probabilities.
 
-## R (pwr 1.3-0)
-if (!requireNamespace("pwr", quietly=TRUE) || unname(packageDescription("pwr", fields="Version")) != "1.3-0") stop("Install pwr 1.3-0")
+${rHeader}
+${rCheck}
 ${rBody}
 ${rAdjust}
 cat("POWERLAB_RESULT|", ${baseN}, "|", rounded_power, "|", n_recruit, "|",
     if (exists("n1")) n1 else 0, "|", if (exists("n2")) n2 else 0, "|",
-    if (exists("n")) n else 0, "|", if (exists("n_per_group")) n_per_group else 0, "\\n")
+    if (exists("n")) n else if (exists("nPairs")) nPairs else 0, "|", if (exists("n_per_group")) n_per_group else 0, "\\n")
 
-## Python (statsmodels 0.14.6)
+${pyHeader}
 import math
-import statsmodels
-if statsmodels.__version__ != "0.14.6": raise RuntimeError("Install statsmodels 0.14.6")
+${pyCheck}
 ${pyBody}
 ${pyAdjust}
-print("POWERLAB_RESULT|" + "|".join(map(str, [${baseN}, rounded_power, n_recruit, globals().get("n1", 0), globals().get("n2", 0), globals().get("n", 0), globals().get("n_per_group", 0)])))
+print("POWERLAB_RESULT|" + "|".join(map(str, [${baseN}, rounded_power, n_recruit, globals().get("n1", 0), globals().get("n2", 0), globals().get("n", globals().get("nPairs", 0)), globals().get("n_per_group", 0)])))
 `;
   return output;
 }
