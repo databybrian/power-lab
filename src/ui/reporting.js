@@ -226,22 +226,117 @@ export function buildReportText({
 /**
  * Builds gated R/Python reference code template text.
  */
-export function buildReferenceCode({ methodId, params }) {
-  const targetMap = {
-    'PL-TT-IND-01': { r: 'pwr::pwr.t.test / pwr::pwr.t2n.test', py: 'statsmodels.stats.power.TTestIndPower' },
-    'PL-TT-PAIRED-01': { r: 'pwr::pwr.t.test(type = "paired")', py: 'statsmodels.stats.power.TTestPower' },
-    'PL-ANOVA-1W-01': { r: 'pwr::pwr.anova.test', py: 'statsmodels.stats.power.FTestAnovaPower' },
-    'PL-PROP-2-01': { r: 'pwr::pwr.2p.test / pwr::pwr.2p2n.test', py: 'statsmodels.stats.power.NormalIndPower' },
-  };
-  const targets = targetMap[methodId] ?? { r: 'pwr', py: 'statsmodels.stats.power' };
+export function buildReferenceCode({ methodId, params, ss, adjustments = { m: 1, icc: 0, r: 0 } }) {
+  const rAlt = params.alternative === 'one-sided' ? 'greater' : 'two.sided';
+  const pyAlt = params.alternative === 'one-sided' ? 'larger' : 'two-sided';
+  const m = Number(adjustments.m ?? 1);
+  const icc = Number(adjustments.icc ?? 0);
+  const r = Number(adjustments.r ?? 0);
+  const clustered = m > 1 || icc > 0;
+  const baseN = ss?.totalAnalyzable ?? (ss?.n1 != null && ss?.n2 != null ? ss.n1 + ss.n2 : ss?.nPerGroup != null ? ss.nPerGroup * params.groups : ss?.n);
+  const powerTarget = Number(params.power);
+  let rBody = '';
+  let pyBody = '';
 
-  return [
-    `# UNVERIFIED REFERENCE TEMPLATE — Stage 3 validation runs not yet recorded.`,
-    `# Validation Status: ${STATUS_BADGE}`,
-    `# Do not treat as validated output until pinned R pwr / Python statsmodels runs are logged.`,
-    `# Method: ${methodId}`,
-    `# Params: ${JSON.stringify(params)}`,
-    `# R reference target: ${targets.r} (pinned version TBD)`,
-    `# Python reference target: ${targets.py} (pinned version TBD)`,
-  ].join('\n');
+  if (methodId === 'PL-TT-IND-01') {
+    const d = Number(params.d), alpha = Number(params.alpha), k = Number(params.k ?? 1);
+    if (Math.abs(k - 1) < 1e-12) {
+      rBody = `fit <- pwr::pwr.t.test(d=${d}, sig.level=${alpha}, power=${powerTarget}, type="two.sample", alternative="${rAlt}")
+n1 <- ceiling(fit$n); n2 <- n1
+rounded_power <- pwr::pwr.t.test(n=n1, d=${d}, sig.level=${alpha}, type="two.sample", alternative="${rAlt})$power`;
+    } else {
+      rBody = `n1 <- 2L
+repeat {
+  n2 <- ceiling(${k} * n1)
+  rounded_power <- pwr::pwr.t2n.test(n1=n1, n2=n2, d=${d}, sig.level=${alpha}, alternative="${rAlt}")$power
+  if (rounded_power >= ${powerTarget}) break
+  n1 <- n1 + 1L
+}
+`;
+    }
+    pyBody = `from statsmodels.stats.power import TTestIndPower
+model = TTestIndPower()
+n1_exact = model.solve_power(effect_size=${d}, nobs1=None, alpha=${alpha}, power=${powerTarget}, ratio=${k}, alternative="${pyAlt}")
+n1 = int(__import__("math").ceil(n1_exact))
+n2 = int(__import__("math").ceil(${k} * n1))
+rounded_power = model.power(effect_size=${d}, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt})`;
+  } else if (methodId === 'PL-TT-PAIRED-01') {
+    const dz = Number(params.d), alpha = Number(params.alpha);
+    rBody = `fit <- pwr::pwr.t.test(d=${dz}, sig.level=${alpha}, power=${powerTarget}, type="paired", alternative="${rAlt}")
+n <- ceiling(fit$n)
+rounded_power <- pwr::pwr.t.test(n=n, d=${dz}, sig.level=${alpha}, type="paired", alternative="${rAlt})$power`;
+    pyBody = `from statsmodels.stats.power import TTestPower
+model = TTestPower()
+n_exact = model.solve_power(effect_size=${dz}, nobs=None, alpha=${alpha}, power=${powerTarget}, alternative="${pyAlt}")
+n = int(__import__("math").ceil(n_exact))
+rounded_power = model.power(effect_size=${dz}, nobs=n, alpha=${alpha}, alternative="${pyAlt})`;
+  } else if (methodId === 'PL-ANOVA-1W-01') {
+    const f = Number(params.f), groups = Number(params.groups), alpha = Number(params.alpha);
+    rBody = `fit <- pwr::pwr.anova.test(k=${groups}, f=${f}, sig.level=${alpha}, power=${powerTarget})
+n_per_group <- ceiling(fit$n)
+n_total <- ${groups} * n_per_group
+rounded_power <- pwr::pwr.anova.test(k=${groups}, n=n_per_group, f=${f}, sig.level=${alpha})$power`;
+    pyBody = `from statsmodels.stats.power import FTestAnovaPower
+model = FTestAnovaPower()
+n_total_exact = model.solve_power(effect_size=${f}, nobs=None, alpha=${alpha}, power=${powerTarget}, k_groups=${groups})
+n_per_group = int(__import__("math").ceil(n_total_exact / ${groups}))
+n_total = ${groups} * n_per_group
+rounded_power = model.power(effect_size=${f}, nobs=n_total, alpha=${alpha}, k_groups=${groups})`;
+  } else if (methodId === 'PL-PROP-2-01') {
+    const p1 = Number(params.p1), p2 = Number(params.p2), alpha = Number(params.alpha), k = Number(params.k ?? 1);
+    rBody = `h <- pwr::ES.h(${p1}, ${p2})
+${params.alternative === 'two-sided' ? 'h <- abs(h)' : ''}
+n1 <- 1L
+repeat {
+  n2 <- ceiling(${k} * n1)
+  rounded_power <- pwr::pwr.2p2n.test(h=h, n1=n1, n2=n2, sig.level=${alpha}, alternative="${rAlt}")$power
+  if (rounded_power >= ${powerTarget}) break
+  n1 <- n1 + 1L
+}`;
+    pyBody = `from statsmodels.stats.power import NormalIndPower
+from statsmodels.stats.proportion import proportion_effectsize
+model = NormalIndPower()
+h = float(proportion_effectsize(${p1}, ${p2}))
+n1_exact = model.solve_power(effect_size=h, nobs1=None, alpha=${alpha}, power=${powerTarget}, ratio=${k}, alternative="${pyAlt}")
+n1 = int(__import__("math").ceil(n1_exact))
+n2 = int(__import__("math").ceil(${k} * n1))
+rounded_power = model.power(effect_size=h, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt})`;
+  } else {
+    return 'No executable reference template is available for this method.';
+  }
+
+  const rAdjust = `# Apply the same simplified adjustment sequence as Power Lab
+m <- ${m}; ICC <- ${icc}; attrition <- ${r}
+DEFF <- 1 + (m - 1) * ICC
+n_cluster_adjusted <- ${baseN} * DEFF
+n_after_attrition <- ceiling(n_cluster_adjusted / (1 - attrition))
+${clustered ? 'n_clusters <- ceiling(n_after_attrition / m)\nn_recruit <- n_clusters * m' : 'n_recruit <- n_after_attrition'}
+`;
+  const pyAdjust = `# Apply the same simplified adjustment sequence as Power Lab
+m, ICC, attrition = ${m}, ${icc}, ${r}
+DEFF = 1 + (m - 1) * ICC
+n_cluster_adjusted = ${baseN} * DEFF
+n_after_attrition = int(__import__("math").ceil(n_cluster_adjusted / (1 - attrition)))
+${clustered ? 'n_clusters = int(__import__("math").ceil(n_after_attrition / m))\nn_recruit = n_clusters * m' : 'n_recruit = n_after_attrition'}
+`;
+  const output = `# Power Lab reference code — ${methodId}
+# Method outputs are reproduced independently; clustering/attrition use the documented simple design-effect approximation.
+# Power Lab displayed base analyzable N: ${baseN}; displayed achieved power: ${ss?.achievedPower}
+# Allocation ratio is n2/n1 where applicable. One-sided code uses the positive/larger direction.
+
+## R (pwr 1.3-0)
+if (!requireNamespace("pwr", quietly=TRUE) || as.character(packageVersion("pwr")) != "1.3-0") stop("Install pwr 1.3-0")
+${rBody}
+${rAdjust}
+cat("Base sample:", ${baseN}, "Achieved power:", rounded_power, "Recruitment target:", n_recruit, "\\n")
+
+## Python (statsmodels 0.14.6)
+import math
+import statsmodels
+if statsmodels.__version__ != "0.14.6": raise RuntimeError("Install statsmodels 0.14.6")
+${pyBody}
+${pyAdjust}
+print({"base_sample": ${baseN}, "achieved_power": rounded_power, "recruitment_target": n_recruit})
+`;
+  return output;
 }
