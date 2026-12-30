@@ -1,6 +1,6 @@
 EXPECTED_PWR <- "1.3-0"
 if (!requireNamespace("pwr", quietly=TRUE)) stop("Install pwr before validation.")
-actual <- as.character(packageVersion("pwr"))
+actual <- packageDescription("pwr", fields="Version")$Version
 if (actual != EXPECTED_PWR) stop(sprintf("Expected pwr %s; found %s.", EXPECTED_PWR, actual))
 cat("OS:", Sys.info()[["sysname"]], Sys.info()[["release"]], "\nR:", R.version.string, "\npwr:", actual, "\n")
 alpha <- 0.05
