@@ -4,7 +4,7 @@
 
 Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, programme designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
 
-> **Development status:** The repository now contains an application shell and four calculation methods, but the application and statistical methods remain under review. Results are not validated and must not be used for study decisions.
+> **Development status (30 December 2026):** The four implemented methods have passed selected independent R/Python reference checks, an expanded numerical matrix, generated-code consistency checks and Chromium browser smoke tests. This is not exhaustive statistical validation; results remain subject to broader boundary, assumption and independent review.
 
 ## Current implemented method IDs
 
@@ -50,7 +50,9 @@ For a browser preview, serve the repository root with a static HTTP server and o
 
 ## Validation status
 
-The R and Python scripts are reference checks, not proof of validation. Record the operating system, runtime and package versions, inputs, reference outputs, Power Lab outputs, tolerances and reviewer before marking a method validated. The R script expects `pwr 1.3-0`; the Python script expects `statsmodels 0.14.6`.
+Selected cross-checks passed on 30 December 2026. The R benchmark script ran with R 4.4.2 and `pwr 1.3-0`; the Python benchmark script ran with Python 3.12.16 and `statsmodels 0.14.6`. Eight additional numerical cases passed against the pinned Python reference with exact rounded sample-size agreement and power tolerance 1e-4. Seven generated R/Python cases executed and matched engine sample size, achieved power and recruitment targets. Browser smoke tests passed in Chromium at desktop and 390px mobile widths. See [the Stage 4 verification report](docs/stage4_verification_report.md) and [the successful GitHub Actions run](https://github.com/databybrian/power-lab/actions/runs/52736720034).
+
+These results establish agreement for the documented test cases, not every possible parameter combination or design. Do not mark the methods fully validated until broader boundary and assumption review and an independent statistical review are complete.
 
 ## Brand and assets
 
