@@ -6,23 +6,23 @@ cat("OS:", Sys.info()[["sysname"]], Sys.info()[["release"]], "\nR:", R.version.s
 alpha <- 0.05
 target <- 0.80
 
-x <- pwr.t.test(d=0.5,sig.level=alpha,power=target,type="two.sample",alternative="two.sided")$n
+x <- pwr::pwr.t.test(d=0.5,sig.level=alpha,power=target,type="two.sample",alternative="two.sided")$n
 n <- ceiling(x)
-cat("TT-IND-01:", "n_exact =",x,"n_per_group =",n,"rounded_power =",pwr.t.test(n=n,d=.5,sig.level=alpha,type="two.sample",alternative="two.sided")$power,"\n")
+cat("TT-IND-01:", "n_exact =",x,"n_per_group =",n,"rounded_power =",pwr::pwr.t.test(n=n,d=.5,sig.level=alpha,type="two.sample",alternative="two.sided")$power,"\n")
 
-x <- pwr.t.test(d=.5,sig.level=alpha,power=target,type="paired",alternative="two.sided")$n
+x <- pwr::pwr.t.test(d=.5,sig.level=alpha,power=target,type="paired",alternative="two.sided")$n
 n <- ceiling(x)
-cat("TT-PAIRED-01:", "n_exact =",x,"n_pairs =",n,"rounded_power =",pwr.t.test(n=n,d=.5,sig.level=alpha,type="paired",alternative="two.sided")$power,"\n")
+cat("TT-PAIRED-01:", "n_exact =",x,"n_pairs =",n,"rounded_power =",pwr::pwr.t.test(n=n,d=.5,sig.level=alpha,type="paired",alternative="two.sided")$power,"\n")
 
-x <- pwr.anova.test(k=3,f=.25,sig.level=alpha,power=target)$n
+x <- pwr::pwr.anova.test(k=3,f=.25,sig.level=alpha,power=target)$n
 n <- ceiling(x)
-cat("ANOVA-1W-01:", "n_per_group_exact =",x,"n_per_group =",n,"n_total =",3*n,"rounded_power =",pwr.anova.test(k=3,n=n,f=.25,sig.level=alpha)$power,"\n")
+cat("ANOVA-1W-01:", "n_per_group_exact =",x,"n_per_group =",n,"n_total =",3*n,"rounded_power =",pwr::pwr.anova.test(k=3,n=n,f=.25,sig.level=alpha)$power,"\n")
 
-h <- abs(ES.h(.30,.50))
+h <- abs(pwr::ES.h(.30,.50))
 n1 <- 1L
 repeat {
   n2 <- ceiling(1.5*n1)
-  p <- pwr.2p2n.test(h=h,n1=n1,n2=n2,sig.level=alpha,alternative="two.sided")$power
+  p <- pwr::pwr.2p2n.test(h=h,n1=n1,n2=n2,sig.level=alpha,alternative="two.sided")$power
   if (p >= target) break
   n1 <- n1+1L
 }
