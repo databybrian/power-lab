@@ -31,6 +31,15 @@ function near(actual, expected, label) {
   assert.ok(Math.abs(actual - expected) <= 1e-4, label + ': ' + actual + ' vs ' + expected);
 }
 
+const guardSample = ENGINE_REGISTRY['PL-TT-IND-01'].sampleSize({ d: 0.5, alpha: 0.05, power: 0.8, k: 1, alternative: 'two-sided' });
+const guardedCode = buildReferenceCode({
+  methodId: 'PL-TT-IND-01',
+  params: { d: 0.5, alpha: 0.05, power: 0.8, k: 1, alternative: 'two-sided' },
+  ss: guardSample,
+  adjustments: { m: 20, icc: 0.05, r: 0.1 },
+});
+assert.ok(guardedCode.includes('Clustered-design reference code is not generated'), 'clustered-design code generation must be blocked');
+
 const dir = await mkdtemp(resolve(tmpdir(), 'power-lab-codegen-'));
 const results = [];
 try {
