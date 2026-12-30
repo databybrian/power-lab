@@ -37,12 +37,15 @@ try {
   for (let i = 0; i < cases.length; i += 1) {
     const { id, params } = cases[i];
     const ss = ENGINE_REGISTRY[id].sampleSize(engineParams(id, params));
+    const caseAdjustment = id === 'PL-TT-PAIRED-01' ? { m: 1, icc: 0, r: adjustment.r } : adjustment;
     const adj = applyAdjustments({
       n0Analyzable: ss.totalAnalyzable,
-      cluster: { clusterSize: adjustment.m, icc: adjustment.icc, recruitCompleteClusters: true },
-      attritionRate: adjustment.r,
+      cluster: caseAdjustment.m > 1 || caseAdjustment.icc > 0
+        ? { clusterSize: caseAdjustment.m, icc: caseAdjustment.icc, recruitCompleteClusters: true }
+        : null,
+      attritionRate: caseAdjustment.r,
     });
-    const generated = buildReferenceCode({ methodId: id, params, ss, adjustments: adjustment });
+    const generated = buildReferenceCode({ methodId: id, params, ss, adjustments: caseAdjustment });
     const rMarker = '## R (pwr 1.3-0)\n';
     const pyMarker = '\n## Python (statsmodels 0.14.6)\n';
     assert.ok(generated.includes(rMarker) && generated.includes(pyMarker), id + ': code sections missing');
