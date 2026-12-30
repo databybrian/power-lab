@@ -51,12 +51,13 @@ domainError(() => applyAdjustments({ n0Analyzable: 100, cluster: { clusterSize: 
 
 // Very large effects should return the minimum admissible allocation rather than fail root bracketing.
 const minOne = ttOneSampleSize({ d: 10, alpha: 0.05, power: 0.8 });
-assert.equal(minOne.n, 2);
-assert.equal(minOne.minimumAtBoundary, true);
+assert.equal(minOne.n, 3);
+assert.equal(minOne.minimumAtBoundary, false);
+assert.ok(ttOneSampleSize({ d: 10, alpha: 0.05, power: 0.8 }).achievedPower >= 0.8);
 
 const minPaired = ttPairedSampleSize({ dz: 10, alpha: 0.05, power: 0.8 });
-assert.equal(minPaired.n, 2);
-assert.equal(minPaired.minimumAtBoundary, true);
+assert.equal(minPaired.n, 3);
+assert.equal(minPaired.minimumAtBoundary, false);
 
 const minAnova = anova1wSampleSize({ groups: 3, f: 10, alpha: 0.05, power: 0.8 });
 assert.equal(minAnova.nPerGroup, 2);
