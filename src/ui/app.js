@@ -17,7 +17,7 @@ function renderInputs(){
   const wrap=document.createElement('label');wrap.className='field';const caption=document.createElement('span');caption.textContent=label;wrap.appendChild(caption);
   let input;
   if(key==='alternative'){input=document.createElement('select');(META[state.methodId].alternatives??['two-sided','one-sided']).forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=v;input.appendChild(o);});}
-  else{input=document.createElement('input');input.type='number';input.step=key==='groups'?'1':key==='k'?'0.1':'0.01';input.min=key==='groups'?'2':key==='p1'||key==='p2'?'0':key==='alpha'?'0.001':key==='power'?'0.05':'0.001';if(key==='p1'||key==='p2')input.max='1';if(key==='alpha')input.max='.99';if(key==='power')input.max='.999';}
+  else{input=document.createElement('input');input.type='number';input.step=key==='groups'?'1':key==='k'?'0.1':'0.01';if(!(key==='d'&&state.methodId==='PL-TT-ONE-01'))input.min=key==='groups'?'2':key==='p1'||key==='p2'?'0':key==='alpha'?'0.001':key==='power'?'0.05':'0.001';if(key==='p1'||key==='p2')input.max='1';if(key==='alpha')input.max='.99';if(key==='power')input.max='.999';}
   input.value=state.params[state.methodId][key];input.addEventListener('change',()=>{state.params[state.methodId][key]=key==='alternative'?input.value:(input.value===''?NaN:Number(input.value));calculate();});
   wrap.appendChild(input);host.appendChild(wrap);
  });
