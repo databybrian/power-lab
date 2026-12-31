@@ -4,19 +4,19 @@
 
 Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, programme designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
 
-> **Development status (30 December 2026):** The four original methods have passed selected independent R/Python reference checks, an expanded numerical matrix, generated-code consistency checks and Chromium browser smoke tests. This is not exhaustive statistical validation; results remain subject to broader boundary, assumption and independent review.
+> **Development status (31 December 2026):** in development. Selected reference checks have passed; the Welch and McNemar checks are still pending, and no statistician outside the build has reviewed the methods.
 
-## Current implemented method IDs
+## Methods
 
-- `PL-TT-ONE-01`: one-sample t-test (initial pinned checks passed; broader review ongoing).
-- `PL-TT-WELCH-01`: Welch independent-samples t-test using the Welch-Satterthwaite / noncentral-t approximation (validation pending).
-- `PL-PROP-PAIRED-01`: conditional exact McNemar test for paired binary outcomes (validation pending).
-- `PL-TT-IND-01`: independent two-sample t-test assuming equal variances.
-- `PL-TT-PAIRED-01`: paired t-test.
-- `PL-ANOVA-1W-01`: one-way fixed-effects omnibus ANOVA F-test.
-- `PL-PROP-2-01`: two independent proportions using the Cohen's h arcsine-square-root approximation as the primary formulation.
-
-The separate unpooled normal approximation for two proportions is not interchangeable with the Cohen's h method. The one-sample t-test has passed selected initial checks. Welch's t-test is implemented but awaiting its pinned reference and generated-code checks. McNemar's test is newly implemented with conditional exact inference; its independent reference checks are pending.
+| Method | Calculation |
+|---|---|
+| One group against a target value | One-sample t-test, noncentral t |
+| Two separate groups, similar spread | Independent t-test, noncentral t |
+| Two separate groups, different spread | Welch t-test, approximate noncentral t |
+| Same people measured twice | Paired t-test, noncentral t |
+| Three or more groups | One-way ANOVA, noncentral F |
+| Two separate groups, proportions | Pooled-variance z-test, no continuity correction |
+| Same people measured twice, proportions | Conditional exact McNemar test |
 
 ## Product principles
 
@@ -34,7 +34,7 @@ Attrition inflation is available as a separate recruitment adjustment: `ceil(n /
 
 ## Application
 
-The intended interface has three connected areas: Calculator, Interpretation, and Report & code. The power curve is generated from the same method-specific engine function as the displayed calculation.
+The interface has four tabs: Start here, Calculator, Interpretation, and Report & code. The power curve is generated from the same method-specific engine function as the displayed calculation.
 
 ## Run locally
 

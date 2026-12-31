@@ -2,37 +2,34 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Power Lab: Statistical Power &amp; Sample Size | AXORIENT</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <link rel="icon" type="image/svg+xml" href="./assets/power-lab-mark.svg" />
+  <title>Power Lab: Statistical Power &amp; Sample Size | Axorient</title>
   <link rel="stylesheet" href="./src/ui/styles.css" />
   <link rel="stylesheet" href="./src/ui/font-faces.css" />
+  <link rel="stylesheet" href="./src/ui/shell.css" />
 </head>
 <body>
-  <header class="ax-header">
-    <div class="ax-brand">
-      <!-- Approved AXORIENT logo artwork -->
-      <img class="ax-logo" src="./assets/axorient/axorient-lockup-1-capitals-light.svg" alt="AXORIENT" />
-      <div>
-        <h1 class="ax-title">Power Lab</h1>
-        <p class="ax-subtitle">Statistical Power &amp; Sample Size · An AXORIENT product</p>
+  <header class="hbar">
+    <div class="hin">
+      <div class="hl-brand">
+        <img class="hl-logo" src="./assets/power-lab-mark.svg" width="40" height="40" alt="" />
+        <h1>Power Lab</h1>
+        <span class="hl-sep"></span>
+        <a class="hl-by" href="https://axorient.co.ke/"><img src="./assets/axorient/axorient-mark.svg" width="22" height="22" alt="" /><span>An Axorient<br />product</span></a>
       </div>
+      <span class="status-badge status-pending" id="global-status-badge">In development: validation ongoing</span>
     </div>
-    <span class="status-badge status-pending" id="global-status-badge">
-      In development: validation ongoing
-    </span>
   </header>
 
-  <nav class="tab-bar" role="tablist" aria-label="Power Lab sections">
-    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-calculator" id="tab-calculator" data-tab="calculator">
-      1. Calculator
-    </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-interpretation" id="tab-interpretation" data-tab="interpretation">
-      2. Interpretation
-    </button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-report" id="tab-report" data-tab="report">
-      3. Report &amp; code
-    </button>
-  </nav>
+  <div class="tabs-wrap">
+    <nav class="tab-bar" role="tablist" aria-label="Power Lab sections">
+      <button class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="panel-start" id="tab-start" data-tab="start"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 100 18 9 9 0 000-18zM15 9l-2 4-4 2 2-4z"/></svg><span>Start here</span></button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-calculator" id="tab-calculator" data-tab="calculator"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5zM8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/></svg><span>Calculator</span></button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-interpretation" id="tab-interpretation" data-tab="interpretation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v12H9l-5 4z M8 9h8M8 13h5"/></svg><span>Interpretation</span></button>
+      <button class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="panel-report" id="tab-report" data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7"/></svg><span>Report &amp; code</span></button>
+    </nav>
+  </div>
 
   <main class="app-shell">
     <!-- Explicit PowerLabError surface (never silent 0/NaN/fallback) -->
@@ -41,8 +38,27 @@
       <p id="error-message"></p>
     </div>
 
-    <!-- TAB 1: CALCULATOR -->
-    <section id="panel-calculator" class="tab-panel active" role="tabpanel" aria-labelledby="tab-calculator">
+    <section id="panel-start" class="tab-panel active" role="tabpanel" aria-labelledby="tab-start">
+      <div class="card">
+        <h2>What are you comparing?</h2>
+        <p>Power Lab estimates how many participants or pairs a study needs. Find the row that matches your design and outcome, then use that method.</p>
+        <table class="method-table">
+          <thead><tr><th>Method</th><th>Study design</th><th>Outcome</th><th>Sample unit</th><th><span class="sr">Action</span></th></tr></thead>
+          <tbody>
+            <tr><th scope="row">One group against a target value (one-sample t-test)</th><td data-label="Study design">One group against a reference value</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-ONE-01">Use this method</button></td></tr>
+            <tr><th scope="row">Two separate groups, similar spread (independent t-test)</th><td data-label="Study design">Two independent groups</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-IND-01">Use this method</button></td></tr>
+            <tr><th scope="row">Two separate groups, different spread (Welch t-test)</th><td data-label="Study design">Two independent groups</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-WELCH-01">Use this method</button></td></tr>
+            <tr><th scope="row">Same people measured twice (paired t-test)</th><td data-label="Study design">Paired measurements</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Complete pairs</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-PAIRED-01">Use this method</button></td></tr>
+            <tr><th scope="row">Three or more groups (one-way ANOVA)</th><td data-label="Study design">Three or more groups</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-ANOVA-1W-01">Use this method</button></td></tr>
+            <tr><th scope="row">Two separate groups (two proportions)</th><td data-label="Study design">Two independent groups</td><td data-label="Outcome">Binary</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-PROP-2-01">Use this method</button></td></tr>
+            <tr><th scope="row">Same people measured twice (McNemar test)</th><td data-label="Study design">Paired measurements</td><td data-label="Outcome">Binary</td><td data-label="Sample unit">Complete pairs</td><td><button type="button" class="btn-secondary use-method" data-method="PL-PROP-PAIRED-01">Use this method</button></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: CALCULATOR -->
+    <section id="panel-calculator" class="tab-panel" role="tabpanel" aria-labelledby="tab-calculator" hidden>
       <div class="calc-grid">
         <aside class="card controls-card">
           <div class="card-header">
@@ -68,6 +84,8 @@
               </optgroup>
             </select>
           </label>
+
+          <p class="method-full" id="method-full"></p>
 
           <div id="dynamic-inputs" class="input-stack"></div>
 
@@ -118,7 +136,7 @@
       </div>
     </section>
 
-    <!-- TAB 2: INTERPRETATION -->
+    <!-- TAB 3: INTERPRETATION -->
     <section id="panel-interpretation" class="tab-panel" role="tabpanel" aria-labelledby="tab-interpretation" hidden>
       <div class="card">
         <div class="card-header">
@@ -129,7 +147,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: REPORT & CODE -->
+    <!-- TAB 4: REPORT & CODE -->
     <section id="panel-report" class="tab-panel" role="tabpanel" aria-labelledby="tab-report" hidden>
       <div class="card">
         <div class="card-header">
@@ -148,6 +166,8 @@
       </div>
     </section>
   </main>
+
+  <footer class="axf"><img src="./assets/power-lab-mark.svg" width="28" height="28" alt="" /><span>Power Lab is an <a href="https://axorient.co.ke/">Axorient</a> product • Practical solutions • © 2026</span></footer>
 
   <script type="module" src="./src/ui/app.js"></script>
 </body>

@@ -24,6 +24,7 @@ $('method-status-badge').textContent=methodBadge(state.methodId);
 }
 function setExport(on){$('btn-copy-report').disabled=!on;$('btn-download-md').disabled=!on;$('btn-copy-report').textContent='Copy report';}
 function renderInputs(){
+ $('method-full').textContent=META[state.methodId].label;
  const host=$('dynamic-inputs');host.replaceChildren();
  META[state.methodId].fields.forEach(([key,label])=>{
   const wrap=document.createElement('label');wrap.className='field';const caption=document.createElement('span');caption.textContent=label;wrap.appendChild(caption);
@@ -76,13 +77,16 @@ function renderOutputs(){
  $('report-preview').textContent=buildReportText({methodId:id,methodLabel:META[id].label,params:p,ss,nTotalBase:nTotal,adj,adjustments:state.adjustments,curve,warnings,inputs:META[id].fields.map(([key,label])=>[label,p[key]])});
  $('code-preview').textContent=buildReferenceCode({methodId:id,params:ep,ss,adjustments:state.adjustments});
  const allocation=id==='PL-TT-ONE-01'?ss.n+' observations':id==='PL-TT-WELCH-01'?ss.n1+' + '+ss.n2+' (Groups 1 + 2)':id==='PL-PROP-PAIRED-01'?ss.nPairs+' complete pairs':id==='PL-ANOVA-1W-01'?ss.nPerGroup+' per group × '+p.groups+' groups':id==='PL-TT-PAIRED-01'?ss.n+' pairs':ss.n1+' + '+ss.n2+' (Groups 1 + 2)';
- const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Clustered design','Not supported'],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
+ const cards=[['Base analyzable sample',nTotal],['Allocation',allocation],['Recruitment target',adj.nRecruit],['Achieved power after rounding',(ss.achievedPower*100).toFixed(2)+'%']];
  $('kpi-grid').innerHTML=cards.map(v=>'<div class="kpi"><div class="kpi-label">'+v[0]+'</div><div class="kpi-value">'+v[1]+'</div></div>').join('');
  draw(curve,p.power,n);
 }
 document.querySelectorAll('.tab-btn').forEach(button=>button.addEventListener('click',()=>{
  document.querySelectorAll('.tab-btn').forEach(b=>{const on=b===button;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
  document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!=='panel-'+button.dataset.tab;});
+}));
+document.querySelectorAll('.use-method').forEach(button=>button.addEventListener('click',()=>{
+ state.methodId=button.dataset.method;$('method-select').value=state.methodId;renderInputs();calculate();$('tab-calculator').click();window.scrollTo(0,0);
 }));
 $('method-select').addEventListener('change',e=>{state.methodId=e.target.value;renderInputs();calculate();});
 $('adj-r').addEventListener('change',()=>{state.adjustments={...state.adjustments,r:Number($('adj-r').value)};calculate();});

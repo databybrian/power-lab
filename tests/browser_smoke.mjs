@@ -30,6 +30,11 @@ const temp = await mkdtemp(resolve(tmpdir(), 'power-lab-browser-'));
 try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   if (!response?.ok()) throw new Error('Application did not load successfully.');
+  await page.locator('#panel-start .use-method').first().waitFor();
+  if ((await page.locator('#panel-start .use-method').count()) !== 7) throw new Error('Start here must list seven methods.');
+  await page.locator('.use-method[data-method="PL-ANOVA-1W-01"]').click();
+  if ((await page.locator('#method-select').inputValue()) !== 'PL-ANOVA-1W-01') throw new Error('Use this method did not select the method.');
+  await page.locator('#method-select').selectOption('PL-TT-IND-01');
   await page.locator('#kpi-grid .kpi').first().waitFor();
   if ((await page.locator('#method-select').inputValue()) !== 'PL-TT-IND-01') throw new Error('Default independent t-test did not calculate.');
 
