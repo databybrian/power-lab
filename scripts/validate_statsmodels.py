@@ -1,8 +1,7 @@
 import math
 import platform
 import statsmodels
-from statsmodels.stats.power import TTestIndPower, TTestPower, FTestAnovaPower, NormalIndPower
-from statsmodels.stats.proportion import proportion_effectsize
+from statsmodels.stats.power import TTestIndPower, TTestPower, FTestAnovaPower
 
 EXPECTED_STATSMODELS = "0.14.6"
 if statsmodels.__version__ != EXPECTED_STATSMODELS:
@@ -62,8 +61,10 @@ n_total = 3 * n_group
 print("ANOVA-1W-01:", {"n_total_exact": x, "n_per_group": n_group, "n_total_rounded": n_total, "rounded_power": anova.power(0.25, n_total, alpha, k_groups=3)})
 
 p1, p2, ratio = 0.30, 0.50, 1.5
-h = float(proportion_effectsize(p1, p2))
-prop = NormalIndPower()
-x = prop.solve_power(effect_size=h, nobs1=None, alpha=alpha, power=target, ratio=ratio, alternative="two-sided")
-n1, n2 = math.ceil(x), math.ceil(ratio * math.ceil(x))
-print("PROP-2-01-H:", {"p1": p1, "p2": p2, "h": h, "n1_exact": x, "n1": n1, "n2": n2, "rounded_power": prop.power(h, n1, alpha, ratio=n2/n1, alternative="two-sided")})
+# Pooled-variance z-test, expected values from R stats::power.prop.test(strict=TRUE) for k = 1.
+from statsmodels.stats.proportion import power_proportions_2indep
+import math
+for a, b, k, pw, al, n1, n2 in [(0.05, 0.15, 1, 0.8, 0.05, 141, 141), (0.3, 0.5, 1.5, 0.8, 0.05, 78, 117), (0.3, 0.5, 2, 0.9, 0.01, 133, 266)]:
+    at = lambda n: power_proportions_2indep(a - b, b, n, ratio=math.ceil(k * n * (1 - 1e-12)) / n, alpha=al, return_results=False)
+    assert at(n1) >= pw > at(n1 - 1) and math.ceil(k * n1) == n2
+    print("PROP-2 pooled z:", a, b, n1, n2, at(n1))

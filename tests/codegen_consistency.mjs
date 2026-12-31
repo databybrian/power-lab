@@ -3,7 +3,7 @@ import { spawnSync } from 'node:child_process';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
-import { ENGINE_REGISTRY, cohensH } from '../src/engine/index.js';
+import { ENGINE_REGISTRY } from '../src/engine/index.js';
 import { applyAttritionToAllocation } from '../src/engine/adjustments.js';
 import { buildReferenceCode } from '../src/ui/reporting.js';
 
@@ -25,7 +25,7 @@ const cases = [
 
 function engineParams(id, params) {
   if (id === 'PL-TT-PAIRED-01') return { dz: params.d, alpha: params.alpha, power: params.power, alternative: params.alternative };
-  if (id === 'PL-PROP-2-01') return { ...params, h: cohensH(params.p1, params.p2, params.alternative) };
+  if (id === 'PL-PROP-2-01') return params;
   return params;
 }
 function parseResult(output, label) {

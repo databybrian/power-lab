@@ -1,6 +1,6 @@
 # Power Lab — Statistical Methods Register
 
-**Current status:** Five methods implemented; the one-sample t-test has passed selected pinned checks; broader review is ongoing. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
+**Current status:** Seven methods implemented; the one-sample t-test has passed selected pinned checks; broader review is ongoing. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
 
 ## 1. Current method inventory
 
@@ -12,7 +12,7 @@
 | `PL-TT-IND-01` | Independent two-sample t-test | Pooled-variance noncentral t | Independent observations, equal population variances, common SD, specified allocation |
 | `PL-TT-PAIRED-01` | Paired t-test | Noncentral t on within-pair differences | Correct pairing; independent pairs; inference based on distribution of differences |
 | `PL-ANOVA-1W-01` | One-way fixed-effects ANOVA | Noncentral F, balanced groups | Independent observations, common within-group variance, equal group sizes; omnibus test only |
-| `PL-PROP-2-01` | Two independent proportions | Cohen's h arcsine-square-root normal approximation | Independent groups; no continuity correction; approximation, not exact binomial inference |
+| `PL-PROP-2-01` | Two independent proportions | Pooled-variance z-test (Fleiss, Tytun & Ury, 1980) | Independent groups; no continuity correction; approximation, not exact binomial inference |
 
 Planned but not implemented: none of the three currently prioritised additions remains unimplemented; the methods still require their own validation and independent review.
 - `PL-PROP-PAIRED-01`: McNemar paired binary-outcome test.
@@ -81,16 +81,13 @@ Planned but not implemented: none of the three currently prioritised additions r
 - Sample-size unit: complete pairs. Power is discrete and the exact test may be conservative.
 - Marginal pre/post proportions alone are insufficient; the discordance structure is required.
 
-### 2.7 PL-PROP-2-01 — Two independent proportions
+### 2.7 PL-PROP-2-01: Two independent proportions
 
-- Primary method: normal approximation after arcsine-square-root transformation, parameterised by Cohen's h.
-- Effect size: `h = 2 asin(sqrt(p1)) - 2 asin(sqrt(p2))`.
-- Allocation ratio: `k = n2 / n1`.
-- Continuity correction: none.
-- Two-sided calculations use absolute h.
-- One-sided calculations currently require `p1 > p2`; positive h is the declared direction.
-- This method is not an exact binomial test, not a continuity-corrected score test, and not interchangeable with the separate unpooled normal approximation.
-- Sparse expected counts and proportions near 0 or 1 need explicit caution.
+- Method: two-sample z-test, pooled variance under the null, separate variances under the alternative, no continuity correction.
+- Source: Fleiss, J. L., Tytun, A., & Ury, H. K. (1980). Biometrics, 36, 343-346; Fleiss, Levin & Paik (2003), Statistical Methods for Rates and Proportions, 3rd ed. Formula confirmed from secondary descriptions; the originals still need to be read.
+- References: R `stats::power.prop.test(strict=TRUE)` (equal groups); statsmodels `power_proportions_2indep` (equal and unequal groups).
+- Allocation ratio `k = n2 / n1`. One-sided tests run in the direction of the proportions entered.
+- Warning when any expected event or non-event count is below 5.
 
 ## 3. Shared planning conventions
 

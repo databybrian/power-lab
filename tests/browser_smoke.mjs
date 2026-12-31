@@ -30,8 +30,8 @@ const temp = await mkdtemp(resolve(tmpdir(), 'power-lab-browser-'));
 try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   if (!response?.ok()) throw new Error('Application did not load successfully.');
-  await page.locator('#active-method-id').waitFor();
-  if ((await page.locator('#active-method-id').textContent()).trim() !== 'PL-TT-IND-01') throw new Error('Default independent t-test did not calculate.');
+  await page.locator('#kpi-grid .kpi').first().waitFor();
+  if ((await page.locator('#method-select').inputValue()) !== 'PL-TT-IND-01') throw new Error('Default independent t-test did not calculate.');
 
   const methods = [
     ['PL-TT-PAIRED-01', 'Cohen\'s dz'],
@@ -42,17 +42,17 @@ try {
   ];
   for (const [id, fieldText] of methods) {
     await page.locator('#method-select').selectOption(id);
-    if ((await page.locator('#active-method-id').textContent()).trim() !== id) throw new Error('Method switch failed: ' + id);
+    if ((await page.locator('#method-select').inputValue()) !== id) throw new Error('Method switch failed: ' + id);
     if (!(await page.locator('#dynamic-inputs').innerText()).includes(fieldText)) throw new Error('Expected inputs missing for ' + id);
     if (await page.locator('#error-banner').isVisible()) throw new Error('Unexpected calculation error for ' + id);
   }
 
   await page.locator('#method-select').selectOption('PL-PROP-PAIRED-01');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-MCNEMAR-01')) throw new Error('McNemar exact-test warning missing.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('Exact McNemar test')) throw new Error('McNemar exact-test warning missing.');
   if (!(await page.locator('#report-preview').innerText()).includes('discordance structure')) throw new Error('McNemar discordance requirement missing from report.');
 
   await page.locator('#method-select').selectOption('PL-TT-WELCH-01');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-WELCH-01')) throw new Error('Welch approximation warning missing.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('Welch approximation')) throw new Error('Welch approximation warning missing.');
   if (!(await page.locator('#report-preview').innerText()).includes('noncentral-t approximation')) throw new Error('Welch approximation is not explained in the report.');
 
   await page.locator('#method-select').selectOption('PL-TT-ONE-01');
@@ -60,7 +60,7 @@ try {
   const oneAlternative = page.locator('label.field').filter({ hasText: 'Alternative' }).locator('select');
   await oneEffect.fill('-0.5');
   await oneEffect.dispatchEvent('change');
-  await oneAlternative.selectOption('less');
+  await oneAlternative.selectOption('one-sided');
   if (await page.locator('#error-banner').isVisible()) throw new Error('One-sample lower-tail calculation failed.');
   await oneEffect.fill('0.5');
   await oneEffect.dispatchEvent('change');
@@ -100,12 +100,12 @@ try {
   await page.locator('#adj-r').fill('0.15');
   await page.locator('#adj-r').dispatchEvent('change');
   if (await page.locator('#error-banner').isVisible()) throw new Error('Attrition adjustment failed.');
-  if (!(await page.locator('#caveat-flags').innerText()).includes('W-ATTRIT-01')) throw new Error('Attrition caveat missing.');
+  if (!(await page.locator('#caveat-flags').innerText()).includes('Attrition')) throw new Error('Attrition caveat missing.');
 
   await page.locator('#adj-r').fill('1');
   await page.locator('#adj-r').dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
-  if (!(await page.locator('#error-message').innerText()).includes('attritionRate')) throw new Error('Invalid attrition was not rejected.');
+  if (!(await page.locator('#error-message').innerText()).includes('Attrition rate')) throw new Error('Invalid attrition was not rejected.');
 
   await page.locator('#adj-r').fill('0');
   await page.locator('#adj-r').dispatchEvent('change');
@@ -115,7 +115,7 @@ try {
   const report = await page.locator('#report-preview').innerText();
   if (!report.includes('Base analyzable sample') || !report.includes('Recruitment target') || !report.includes('Achieved power at rounded base sample')) throw new Error('Report is missing sample-size, power or recruitment information.');
   const generatedCode = await page.locator('#code-preview').innerText();
-  if (!generatedCode.includes('pwr::pwr.2p2n.test') || !generatedCode.includes('NormalIndPower') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
+  if (!generatedCode.includes('power_at') || !generatedCode.includes('power_proportions_2indep') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
     page.locator('#btn-download-md').click(),
@@ -140,6 +140,8 @@ try {
     throw new Error('Mobile layout overflows horizontally: ' + JSON.stringify({ layout, offenders }));
   }
 
+  const visible = await page.evaluate(() => [document.title, document.body.textContent, ...[...document.querySelectorAll('option, optgroup')].map((o) => o.label)].join(' '));
+  if (/\u2014|PL-[A-Z]|\bW-[A-Z]|DOMAIN_ERROR/.test(visible.replace(/import [^;]+;/g, ''))) throw new Error('Method codes or long dashes are visible on the page.');
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({
     result: 'PASS',

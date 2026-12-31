@@ -1,7 +1,8 @@
+import { ceilSafe } from './round.js';
 import { applyAdjustments } from './adjustments.js';
 import { PowerLabError } from './errors.js';
 import { anova1wPower, anova1wSampleSize } from './methods/anova1w.js';
-import { cohensH, prop2ArcsinePower, prop2SampleSize, prop2UnpooledNormalPower } from './methods/prop2.js';
+import { prop2Power, prop2SampleSize } from './methods/prop2.js';
 import { ttIndPower, ttIndSampleSize } from './methods/ttInd.js';
 import { ttOnePower, ttOneSampleSize } from './methods/ttOne.js';
 import { ttWelchPower, ttWelchSampleSize } from './methods/ttWelch.js';
@@ -14,7 +15,7 @@ export const ENGINE_REGISTRY=Object.freeze({
 'PL-TT-IND-01':{power:ttIndPower,sampleSize:ttIndSampleSize},
 'PL-TT-PAIRED-01':{power:ttPairedPower,sampleSize:ttPairedSampleSize},
 'PL-ANOVA-1W-01':{power:anova1wPower,sampleSize:anova1wSampleSize},
-'PL-PROP-2-01':{power:prop2ArcsinePower,sampleSize:prop2SampleSize}
+'PL-PROP-2-01':{power:prop2Power,sampleSize:prop2SampleSize}
 });
 export function buildPowerCurve({methodId,params,sampleSizes}){
  const entry=ENGINE_REGISTRY[methodId];
@@ -24,12 +25,12 @@ export function buildPowerCurve({methodId,params,sampleSizes}){
   let p;
   if(methodId==='PL-TT-ONE-01')p={...params,n};
   else if(methodId==='PL-PROP-PAIRED-01')p={...params,nPairs:n};
-  else if(methodId==='PL-TT-WELCH-01')p={...params,n1:n,n2:Math.ceil(params.k*n)};
-  else if(methodId==='PL-TT-IND-01')p={...params,n1:n,n2:Math.max(2,Math.ceil((params.k??1)*n))};
-  else if(methodId==='PL-PROP-2-01')p={...params,h:params.h??cohensH(params.p1,params.p2,params.alternative),n1:n,n2:Math.max(1,Math.ceil((params.k??1)*n))};
+  else if(methodId==='PL-TT-WELCH-01')p={...params,n1:n,n2:ceilSafe(params.k*n)};
+  else if(methodId==='PL-TT-IND-01')p={...params,n1:n,n2:Math.max(2,ceilSafe((params.k??1)*n))};
+  else if(methodId==='PL-PROP-2-01')p={...params,n1:n,n2:Math.max(1,ceilSafe((params.k??1)*n))};
   else if(methodId==='PL-ANOVA-1W-01')p={...params,nPerGroup:n};
   else p={...params,n};
   return {n,power:entry.power(p)};
  });
 }
-export {applyAdjustments,cohensH,PowerLabError,prop2ArcsinePower,prop2SampleSize,prop2UnpooledNormalPower};
+export {applyAdjustments,PowerLabError,prop2Power,prop2SampleSize};

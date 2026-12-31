@@ -1,3 +1,4 @@
+import { ceilSafe } from './round.js';
 import { PowerLabError } from './errors.js';
 
 // Locked Step 1–4 sequence:
@@ -14,7 +15,7 @@ export function applyAdjustments({
     throw new PowerLabError('DOMAIN_ERROR', 'n0Analyzable must be a positive whole number of analysis units.', { n0Analyzable });
   }
   if (typeof attritionRate !== 'number' || !Number.isFinite(attritionRate) || attritionRate < 0 || attritionRate >= 1) {
-    throw new PowerLabError('DOMAIN_ERROR', 'attritionRate must be in [0, 1).', { attritionRate });
+    throw new PowerLabError('DOMAIN_ERROR', 'Attrition rate must be at least 0 and below 1.', { attritionRate });
   }
 
   const warnings = [];
@@ -44,7 +45,7 @@ export function applyAdjustments({
     warnings.push('W-CLUSTER-01');
   }
 
-  const nr = Math.ceil(nc / (1 - attritionRate));
+  const nr = ceilSafe(nc / (1 - attritionRate));
   if (attritionRate > 0) {
     warnings.push('W-ATTRIT-01');
   }
@@ -78,7 +79,7 @@ export function applyAttritionToAllocation({ methodId, sampleSize, attritionRate
     throw new PowerLabError('DOMAIN_ERROR', 'sampleSize must contain a positive integer totalAnalyzable value.', { sampleSize });
   }
   const base = applyAdjustments({ n0Analyzable: sampleSize.totalAnalyzable, attritionRate });
-  const inflate = (n) => Math.ceil(n / (1 - attritionRate));
+  const inflate = (n) => ceilSafe(n / (1 - attritionRate));
   let recruitmentAllocation;
   let recruitmentUnit;
 

@@ -1,4 +1,4 @@
-/* Stage 5 — Caveats & Validation Status (Draft / Gated by Stage 3) */
+/* Stage 5: Caveats & Validation Status (Draft / Gated by Stage 3) */
 .status-badge {
   display: inline-flex;
   align-items: center;
@@ -38,7 +38,7 @@
   color: #e5b84b;
 }
 
-/* User design choices (e.g., W-ALPHA-01, W-POWER-01, W-EFFECT-01) — never red failure */
+/* User design choices (e.g., W-ALPHA-01, W-POWER-01, W-EFFECT-01): never red failure */
 .caveat--choice {
   background: #141b24;
   border-color: #4f7cac;

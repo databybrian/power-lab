@@ -1,5 +1,5 @@
 import { assertPowerAboveAlpha, assertProbabilityOpen01, PowerLabError } from '../errors.js';
-import { logGamma, regularizedIncompleteBeta } from '../math/special.js';
+import { logGamma, regularizedIncompleteBeta, normalQuantile } from '../math/special.js';
 
 function validateAlternative(alternative) {
   if (!['two-sided', 'greater', 'less'].includes(alternative)) {
@@ -114,12 +114,13 @@ export function mcnemarPower({ nPairs, p12, p21, alpha = 0.05, alternative = 'tw
   const discordantCounts = binomialPmfArray(nPairs, pDisc);
   let power = 0;
   for (let D = 1; D <= nPairs; D += 1) {
+    if (discordantCounts[D] < 1e-17) continue;
     power += discordantCounts[D] * conditionalPower(D, q, alpha, alternative);
   }
   return Math.min(1, Math.max(0, power));
 }
 
-export function mcnemarSampleSize({ p12, p21, power, alpha = 0.05, alternative = 'two-sided', maxPairs = 5000 }) {
+export function mcnemarSampleSize({ p12, p21, power, alpha = 0.05, alternative = 'two-sided', maxPairs = 50000 }) {
   validateAlternative(alternative);
   validateDiscordance(p12, p21);
   assertPowerAboveAlpha(power, alpha);
@@ -141,39 +142,41 @@ export function mcnemarSampleSize({ p12, p21, power, alpha = 0.05, alternative =
 
   const pDisc = p12 + p21;
   const q = p12 / pDisc;
-  const conditional = new Float64Array(maxPairs + 1);
-  for (let D = 1; D <= maxPairs; D += 1) {
-    conditional[D] = conditionalPower(D, q, alpha, alternative);
-  }
+  const tooLarge = () => new PowerLabError('NON_CONVERGENCE', `This design needs more than ${maxPairs.toLocaleString('en-GB')} pairs. Check that the difference between p12 and p21 is large enough to matter.`, { maxPairs });
+  const cache = new Map();
+  const conditional = (D) => {
+    if (!cache.has(D)) cache.set(D, conditionalPower(D, q, alpha, alternative));
+    return cache.get(D);
+  };
+  const powerAt = (n) => {
+    const counts = binomialPmfArray(n, pDisc);
+    let total = 0;
+    for (let D = 1; D <= n; D += 1) if (counts[D] >= 1e-17) total += counts[D] * conditional(D);
+    return Math.min(1, Math.max(0, total));
+  };
 
-  for (let nPairs = 2; nPairs <= maxPairs; nPairs += 1) {
-    const discordantCounts = binomialPmfArray(nPairs, pDisc);
-    let achievedPower = 0;
-    for (let D = 1; D <= nPairs; D += 1) {
-      achievedPower += discordantCounts[D] * conditional[D];
-    }
+  // Large designs start the search near a normal approximation instead of at 2 pairs.
+  const za = -normalQuantile(alternative === 'two-sided' ? alpha / 2 : alpha);
+  const zb = normalQuantile(power);
+  const diff = p12 - p21;
+  const approx = ((za * Math.sqrt(pDisc) + zb * Math.sqrt(pDisc - diff * diff)) / diff) ** 2;
+  if (approx > maxPairs) throw tooLarge();
+  let start = approx > 1000 ? Math.floor(approx * 0.95) : 2;
+  while (start > 2 && powerAt(start) >= power) start = Math.max(2, Math.floor(start * 0.95));
+
+  for (let nPairs = start; nPairs <= maxPairs; nPairs += 1) {
+    const achievedPower = powerAt(nPairs);
     if (achievedPower >= power) {
-      const previousPower = nPairs > 2
-        ? (() => {
-          const previousCounts = binomialPmfArray(nPairs - 1, pDisc);
-          let total = 0;
-          for (let D = 1; D < nPairs; D += 1) total += previousCounts[D] * conditional[D];
-          return total;
-        })()
-        : 0;
       return {
         methodId: 'PL-PROP-PAIRED-01',
         nPairs,
         totalAnalyzable: nPairs,
-        achievedPower: Math.min(1, Math.max(0, achievedPower)),
-        previousPower,
+        achievedPower,
+        previousPower: nPairs > 2 ? powerAt(nPairs - 1) : 0,
         minimumAtBoundary: nPairs === 2,
         test: 'Conditional exact McNemar test (two-sided p-value uses square/two-tail convention)',
       };
     }
   }
-
-  throw new PowerLabError('NON_CONVERGENCE', 'McNemar sample-size search exceeded maxPairs.', {
-    maxPairs, p12, p21, alpha, power, alternative,
-  });
+  throw tooLarge();
 }

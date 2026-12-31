@@ -1,5 +1,5 @@
 /**
- * Power Lab — Interpretation, reporting and executable reference-code helpers
+ * Power Lab: Interpretation, reporting and executable reference-code helpers
  *
  * Hard constraints:
  * - Reports the current selected-matrix cross-check status without implying exhaustive validation.
@@ -9,14 +9,14 @@
  * - Does not alter locked Stage 2 engine math in `src/engine/`.
  */
 
-export const STATUS_BADGE = 'Implemented — Selected checks passed';
-const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented — Selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented — Validation pending' : methodId === 'PL-PROP-PAIRED-01' ? 'Implemented — Validation pending' : STATUS_BADGE;
+export const STATUS_BADGE = 'Implemented: selected checks passed';
+const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented: selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented: validation pending' : methodId === 'PL-PROP-PAIRED-01' ? 'Implemented: validation pending' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
     code: 'W-CLUSTER-01',
     severity: 'advisory',
-    label: 'Advisory · Cluster adjustment',
+    label: 'Cluster adjustment',
     evaluate: ({ adjustments }) =>
       adjustments.icc > 0 || adjustments.m > 1,
     message:
@@ -25,7 +25,7 @@ export const WARNING_CATALOG = Object.freeze({
   'W-ATTRIT-01': {
     code: 'W-ATTRIT-01',
     severity: 'advisory',
-    label: 'Advisory · Attrition inflation',
+    label: 'Attrition',
     evaluate: ({ adjustments }) => adjustments.r > 0,
     message:
       'Attrition is inflated separately for each group or analysis unit using one common expected rate. Differential attrition between groups, informative missingness and attrition bias are not modelled.',
@@ -33,17 +33,15 @@ export const WARNING_CATALOG = Object.freeze({
   'W-PROP-01': {
     code: 'W-PROP-01',
     severity: 'advisory',
-    label: 'Advisory · Proportion approximation',
-    evaluate: ({ methodId, params }) =>
-      methodId === 'PL-PROP-2-01' &&
-      (params.p1 <= 0.05 || params.p1 >= 0.95 || params.p2 <= 0.05 || params.p2 >= 0.95),
+    label: 'Small expected counts',
+    evaluate: ({ methodId, ss }) => methodId === 'PL-PROP-2-01' && ss?.smallestExpectedCount < 5,
     message:
-      'Low event rates or extreme anticipated proportions can affect approximation accuracy. Inspect expected cell counts before finalizing the sample size.',
+      'At least one group expects fewer than 5 events or non-events, so the z-test approximation may be unreliable and real power may differ from the figure shown. Plan with an exact test or ask a statistician.',
   },
   'W-MCNEMAR-01': {
     code: 'W-MCNEMAR-01',
     severity: 'advisory',
-    label: 'Advisory · Exact McNemar test',
+    label: 'Exact McNemar test',
     evaluate: ({ methodId }) => methodId === 'PL-PROP-PAIRED-01',
     message:
       'The conditional exact McNemar test uses only discordant pairs. Its power is discrete and the exact test may be conservative. The discordance structure (joint probabilities p12 and p21) must be justified; marginal pre/post proportions alone are insufficient.',
@@ -51,7 +49,7 @@ export const WARNING_CATALOG = Object.freeze({
   'W-WELCH-01': {
     code: 'W-WELCH-01',
     severity: 'advisory',
-    label: 'Advisory · Welch power approximation',
+    label: 'Welch approximation',
     evaluate: ({ methodId }) => methodId === 'PL-TT-WELCH-01',
     message:
       'Welch power is approximated with a noncentral-t distribution using Welch-Satterthwaite degrees of freedom. The Welch statistic does not have an exact noncentral-t distribution under unequal variances; approximation accuracy should be reviewed for small samples and strongly unequal variances.',
@@ -59,7 +57,7 @@ export const WARNING_CATALOG = Object.freeze({
   'W-ANOVA-01': {
     code: 'W-ANOVA-01',
     severity: 'advisory',
-    label: 'Advisory · Omnibus ANOVA scope',
+    label: 'What this ANOVA result covers',
     evaluate: ({ methodId }) => methodId === 'PL-ANOVA-1W-01',
     message:
       'An omnibus one-way analysis of variance (ANOVA) F-test power calculation does not automatically power all pairwise post-hoc comparisons or multiplicity adjustments.',
@@ -67,7 +65,7 @@ export const WARNING_CATALOG = Object.freeze({
   'W-ALPHA-01': {
     code: 'W-ALPHA-01',
     severity: 'choice',
-    label: 'Choice note · Significance level (α)',
+    label: 'Significance level',
     evaluate: ({ params }) => Number(params.alpha) !== 0.05,
     message:
       'Alpha (α) differs from the conventional 0.05 default. This is a study design choice rather than an error; pre-specify α and document the Type I error trade-off.',
@@ -75,7 +73,7 @@ export const WARNING_CATALOG = Object.freeze({
   'W-POWER-01': {
     code: 'W-POWER-01',
     severity: 'choice',
-    label: 'Choice note · Target power (1 − β)',
+    label: 'Target power',
     evaluate: ({ params }) => Number(params.power) >= 0.95,
     message:
       'Very high target power increases the required sample size more sharply at the margin. Weigh the additional recruitment cost against the lower risk of a Type II error.',
@@ -83,7 +81,7 @@ export const WARNING_CATALOG = Object.freeze({
   'W-EFFECT-01': {
     code: 'W-EFFECT-01',
     severity: 'choice',
-    label: 'Choice note · Effect size justification',
+    label: 'Justify your effect size',
     evaluate: () => true,
     message:
       'Document the evidence for the target effect size using prior studies, pilot data, or the smallest substantively meaningful difference.',
@@ -93,12 +91,12 @@ export const WARNING_CATALOG = Object.freeze({
 /**
  * Evaluates active Stage 5 warnings and merges any engine-returned flags.
  */
-export function evaluateWarnings({ methodId, params, adjustments, adj }) {
+export function evaluateWarnings({ methodId, params, ss, adjustments, adj }) {
   const engineFlags = adj?.flags ?? adj?.warnings ?? [];
   const engineCodes = new Set(engineFlags.map((f) => f.code ?? f));
 
   const catalogWarnings = Object.values(WARNING_CATALOG)
-    .filter((rule) => rule.evaluate({ methodId, params, adjustments, adj }))
+    .filter((rule) => rule.evaluate({ methodId, params, ss, adjustments, adj }))
     .map((rule) => ({
       code: rule.code,
       severity: rule.severity,
@@ -113,7 +111,7 @@ export function evaluateWarnings({ methodId, params, adjustments, adj }) {
     .map((f) => ({
       code: f.code ?? String(f),
       severity: 'advisory',
-      label: `Advisory · ${f.code ?? f}`,
+      label: 'Note',
       message: f.message ?? '',
       source: 'engine',
     }));
@@ -149,7 +147,6 @@ export function buildInterpretationHtml({
   nTotalBase,
   adj,
   adjustments,
-  prop2Details = null,
 }) {
   const nRecruit = adj.nRecruit ?? adj.n_r ?? nTotalBase;
   const clusterNote = adj.clusters
@@ -171,10 +168,7 @@ export function buildInterpretationHtml({
   } else if (methodId === 'PL-ANOVA-1W-01') {
     body = `This plan is for a <strong>one-way analysis of variance (ANOVA) omnibus F-test</strong> across <strong>${params.groups} independent groups</strong> sized to detect Cohen's <code>f = ${params.f}</code> at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.nPerGroup} per group under a common within-group variance model). After attrition adjustment, the <strong>total recruitment target is ${nRecruit}</strong>${clusterNote}. Omnibus power does not automatically power pairwise post-hoc comparisons.`;
   } else if (methodId === 'PL-PROP-2-01') {
-    const p2Text = prop2Details
-      ? ` The primary effect size is <strong>Cohen's h = ${prop2Details.hVal.toFixed(4)}</strong> (primary power <strong>${(prop2Details.primaryPow * 100).toFixed(2)}%</strong>), while the separate <strong>unpooled normal approximation (z)</strong> yields <strong>${(prop2Details.unpooledPow * 100).toFixed(2)}%</strong> power at the same sample sizes.`
-      : '';
-    body = `This plan is for <strong>two independent proportions</strong> comparing <code>p1 = ${params.p1}</code> and <code>p2 = ${params.p2}</code> (allocation ratio <code>k = ${params.k}</code>, ${params.alternative}, no continuity correction in the primary method) at <code>α = ${params.alpha}</code> and target power <code>${(params.power * 100).toFixed(0)}%</code>. The unadjusted analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2), with a <strong>total recruitment target of ${nRecruit}</strong>${clusterNote}.${p2Text} Wilson (1927) applies only to confidence intervals, never to power.`;
+    body = `This plan compares <strong>two independent proportions</strong>, <code>p1 = ${params.p1}</code> and <code>p2 = ${params.p2}</code>, with a ${params.alternative} z-test (pooled variance, no continuity correction) at <code>α = ${params.alpha}</code>, target power <code>${(params.power * 100).toFixed(0)}%</code> and allocation ratio <code>k = ${params.k}</code>. The analyzable sample is <strong>${nTotalBase} total</strong> (${ss.n1} in Group 1 and ${ss.n2} in Group 2). The recruitment target after attrition is <strong>${nRecruit}</strong>.`;
   }
 
   return `
@@ -197,7 +191,7 @@ export function buildReportText({
   adjustments,
   curve,
   warnings,
-  prop2Details = null,
+  inputs = [],
 }) {
   const nRecruit = adj.nRecruit ?? adj.n_r ?? nTotalBase;
   const allocation =
@@ -228,11 +222,13 @@ export function buildReportText({
   const operational = 'Not calculated; clustered designs are outside the current supported methods.';
 
   const lines = [
-    `# Power Lab — Methods Report (Draft)`,
+    `# Power Lab methods report (draft)`,
     `Report-generation date: ${new Date().toISOString().slice(0, 10)}`,
     `Validation Status: ${methodStatus(methodId)}`,
-    `Method: ${methodId} (${methodLabel})`,
-    `Inputs: ${JSON.stringify(params)}`,
+    `Method: ${methodLabel}`,
+    ``,
+    `## Inputs`,
+    ...inputs.map(([label, value]) => `- ${label}: ${value}`),
     ``,
     `## Sample Size Summary (Whole Units)`,
     `- Base analyzable sample (n0, total): ${nTotalBase} (${allocation})`,
@@ -253,21 +249,15 @@ export function buildReportText({
     );
   }
 
-  if (methodId === 'PL-PROP-2-01' && prop2Details) {
-    lines.push(
-      ``,
-      `## Proportion Method Distinction (PL-PROP-2-01)`,
-      `- Primary: Cohen's h = ${prop2Details.hVal.toFixed(4)} (no continuity correction), power = ${(prop2Details.primaryPow * 100).toFixed(2)}%`,
-      `- Alternative (kept separate): Unpooled normal approximation (z), power = ${(prop2Details.unpooledPow * 100).toFixed(2)}%`,
-      `- Note: Wilson (1927) applies only to Wilson score confidence intervals, never to power calculations.`
-    );
+  if (methodId === 'PL-PROP-2-01') {
+    lines.push(`- Test: two-sample z-test with pooled variance under the null and no continuity correction (Fleiss, Tytun and Ury, 1980).`);
   }
 
-  lines.push(``, `## Active Caveats & Design Choice Notes`);
+  lines.push(``, `## Notes and caveats`);
   if (warnings.length === 0) {
     lines.push(`- None`);
   } else {
-    warnings.forEach((w) => lines.push(`- [${w.code}] ${w.label}: ${w.message}`));
+    warnings.forEach((w) => lines.push(`- ${w.label}: ${w.message}`));
   }
 
   return lines.join('\n');
@@ -277,7 +267,7 @@ export function buildReportText({
  * Generates executable R and Python reference snippets for the selected method and current adjustments.
  */
 function attritionReferenceCode(methodId, params, rate) {
-  const factor = '(1 - ' + rate + ')';
+  const factor = '(1 - ' + rate + ') * (1 - 1e-12)';
   if (methodId === 'PL-TT-ONE-01') return { r: 'n_recruit <- ceiling(n / ' + factor + ')', py: 'n_recruit = math.ceil(n / ' + factor + ')' };
   if (methodId === 'PL-TT-PAIRED-01' || methodId === 'PL-PROP-PAIRED-01') return { r: 'n_pairs_recruit <- ceiling(n / ' + factor + ')\nn_recruit <- n_pairs_recruit', py: 'n_pairs_recruit = math.ceil(n / ' + factor + ')\nn_recruit = n_pairs_recruit' };
   if (methodId === 'PL-ANOVA-1W-01') return { r: 'n_per_group_recruit <- ceiling(n_per_group / ' + factor + ')\nn_recruit <- n_per_group_recruit * ' + params.groups, py: 'n_per_group_recruit = math.ceil(n_per_group / ' + factor + ')\nn_recruit = n_per_group_recruit * ' + params.groups };
@@ -316,7 +306,7 @@ rounded_power = model.power(effect_size=${d}, nobs=n, alpha=${alpha}, alternativ
     rBody = `stopifnot(as.character(packageVersion("powerSurvEpi")) == "0.1.5")
 n1 <- 3L
 repeat {
-  n2 <- ceiling(${k} * n1)
+  n2 <- ceiling(${k} * n1 * (1 - 1e-12))
   rounded_power <- powerSurvEpi::powerWelchT(n1=n1, n2=n2, meanDiff=${meanDiff}, sd1=${sd1}, sd2=${sd2}, alpha=${alpha})
   if (rounded_power >= ${powerTarget}) break
   n1 <- n1 + 1L
@@ -335,48 +325,60 @@ def welch_power(n1, n2):
 
 n1 = 3
 while True:
-    n2 = math.ceil(${k} * n1)
+    n2 = math.ceil(${k} * n1 * (1 - 1e-12))
     rounded_power = welch_power(n1, n2)
     if rounded_power >= ${powerTarget}:
         break
     n1 += 1`;
   } else if (methodId === 'PL-PROP-PAIRED-01') {
     const p12 = Number(params.p12), p21 = Number(params.p21), alpha = Number(params.alpha), alternative = params.alternative ?? 'two-sided';
+    const startPairs = ss.nPairs > 1000 ? Math.floor(ss.nPairs * 0.95) : 2;
     rBody = `stopifnot(as.character(packageVersion("Exact")) == "3.3")
-n <- 2L
+n <- ${startPairs}
 repeat {
   fit <- Exact::power.paired.test(p12=${p12}, p21=${p21}, N=n, alpha=${alpha}, method="CM", alternative="${alternative === 'two-sided' ? 'two.sided' : alternative}", tsmethod="square")
   rounded_power <- fit$power
   if (rounded_power >= ${powerTarget}) break
   n <- n + 1L
 }`;
-    pyBody = `from scipy.stats import binom
+    if (ss.nPairs > 1000) {
+      // Exact::power.paired.test is very slow at this size, so use the same sum in base R.
+      rBody = `lower_critical <- function(d, tail) { c <- qbinom(tail, d, 0.5); ifelse(pbinom(c, d, 0.5) > tail, c - 1, c) }
+power_at <- function(n) {
+  d <- 0:n
+  q <- ${p12} / (${p12} + ${p21})
+  cr <- lower_critical(d, ${alternative === 'two-sided' ? `${alpha} / 2` : alpha})
+  low <- pbinom(cr, d, q)
+  high <- pbinom(d - cr - 1, d, q, lower.tail = FALSE)
+  cp <- ifelse(cr < 0, 0, ${alternative === 'two-sided' ? 'low + high' : alternative === 'greater' ? 'high' : 'low'})
+  sum(dbinom(d, n, ${p12} + ${p21}) * cp)
+}
+n <- ${startPairs}
+while (power_at(n) < ${powerTarget}) n <- n + 1
+rounded_power <- power_at(n)`;
+    }
+    pyBody = `import numpy as np
+from scipy.stats import binom
 
-def conditional_power(discordant, q):
-    if discordant == 0:
-        return 0.0
-    rejected = []
+def lower_critical(d, tail):
+    c = binom.ppf(tail, d, 0.5)
+    return np.where(binom.cdf(c, d, 0.5) > tail, c - 1, c)
+
+def conditional_power(d, q):
     if "${alternative}" == "two-sided":
-        critical = -1
-        for x in range(discordant // 2 + 1):
-            if 2 * binom.cdf(x, discordant, 0.5) <= ${alpha}:
-                critical = x
-            else:
-                break
-        if critical < 0:
-            return 0.0
-        return float(binom.cdf(critical, discordant, q) + binom.sf(discordant - critical - 1, discordant, q))
+        c = lower_critical(d, ${alpha} / 2)
+        return np.where(c < 0, 0.0, binom.cdf(c, d, q) + binom.sf(d - c - 1, d, q))
+    c = lower_critical(d, ${alpha})
     if "${alternative}" == "greater":
-        critical = next((x for x in range(discordant + 1) if binom.sf(x - 1, discordant, 0.5) <= ${alpha}), discordant + 1)
-        return 0.0 if critical > discordant else float(binom.sf(critical - 1, discordant, q))
-    critical = max((x for x in range(discordant + 1) if binom.cdf(x, discordant, 0.5) <= ${alpha}), default=-1)
-    return 0.0 if critical < 0 else float(binom.cdf(critical, discordant, q))
+        return np.where(c < 0, 0.0, binom.sf(d - c - 1, d, q))
+    return np.where(c < 0, 0.0, binom.cdf(c, d, q))
 
 p_disc = ${p12} + ${p21}
 q = ${p12} / p_disc
-n = 2
+n = ${startPairs}
 while True:
-    rounded_power = sum(binom.pmf(d, n, p_disc) * conditional_power(d, q) for d in range(n + 1))
+    d = np.arange(n + 1)
+    rounded_power = float(np.sum(binom.pmf(d, n, p_disc) * conditional_power(d, q)))
     if rounded_power >= ${powerTarget}:
         break
     n += 1`;
@@ -389,7 +391,7 @@ rounded_power <- pwr::pwr.t.test(n=n1, d=${d}, sig.level=${alpha}, type="two.sam
     } else {
       rBody = `n1 <- 2L
 repeat {
-  n2 <- ceiling(${k} * n1)
+  n2 <- ceiling(${k} * n1 * (1 - 1e-12))
   rounded_power <- pwr::pwr.t2n.test(n1=n1, n2=n2, d=${d}, sig.level=${alpha}, alternative="${rAlt}")$power
   if (rounded_power >= ${powerTarget}) break
   n1 <- n1 + 1L
@@ -400,7 +402,7 @@ repeat {
 model = TTestIndPower()
 n1_exact = model.solve_power(effect_size=${d}, nobs1=None, alpha=${alpha}, power=${powerTarget}, ratio=${k}, alternative="${pyAlt}")
 n1 = int(__import__("math").ceil(n1_exact))
-n2 = int(__import__("math").ceil(${k} * n1))
+n2 = int(__import__("math").ceil(${k} * n1 * (1 - 1e-12)))
 rounded_power = model.power(effect_size=${d}, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt}")`;
   } else if (methodId === 'PL-TT-PAIRED-01') {
     const dz = Number(params.d), alpha = Number(params.alpha);
@@ -426,47 +428,60 @@ n_total = ${groups} * n_per_group
 rounded_power = model.power(effect_size=${f}, nobs=n_total, alpha=${alpha}, k_groups=${groups})`;
   } else if (methodId === 'PL-PROP-2-01') {
     const p1 = Number(params.p1), p2 = Number(params.p2), alpha = Number(params.alpha), k = Number(params.k ?? 1);
-    rBody = `h <- pwr::ES.h(${p1}, ${p2})
-${params.alternative === 'two-sided' ? 'h <- abs(h)' : ''}
-n1 <- 2L
-repeat {
-  n2 <- ceiling(${k} * n1)
-  rounded_power <- pwr::pwr.2p2n.test(h=h, n1=n1, n2=n2, sig.level=${alpha}, alternative="${rAlt}")$power
-  if (rounded_power >= ${powerTarget}) break
-  n1 <- n1 + 1L
-}`;
-    pyBody = `from statsmodels.stats.power import NormalIndPower
-from statsmodels.stats.proportion import proportion_effectsize
-model = NormalIndPower()
-h = float(proportion_effectsize(${p1}, ${p2}))
-n1_exact = model.solve_power(effect_size=h, nobs1=None, alpha=${alpha}, power=${powerTarget}, ratio=${k}, alternative="${pyAlt}")
-n1 = int(__import__("math").ceil(n1_exact))
-n2 = int(__import__("math").ceil(${k} * n1))
-rounded_power = model.power(effect_size=h, nobs1=n1, alpha=${alpha}, ratio=n2/n1, alternative="${pyAlt}")`;
+    const oneSided = params.alternative === 'one-sided';
+    const tail = oneSided ? alpha : `${alpha} / 2`;
+    rBody = `power_at <- function(n1) {
+  n2 <- ceiling(${k} * n1 * (1 - 1e-12))
+  pooled <- (n1 * ${p1} + n2 * ${p2}) / (n1 + n2)
+  se0 <- sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2))
+  se1 <- sqrt(${p1} * (1 - ${p1}) / n1 + ${p2} * (1 - ${p2}) / n2)
+  delta <- abs(${p1} - ${p2})
+  z <- qnorm(${tail}, lower.tail = FALSE)
+  pnorm((delta - z * se0) / se1)${oneSided ? '' : ' + pnorm((-delta - z * se0) / se1)'}
+}
+n1 <- max(2, ceiling(2 / ${k}))
+while (power_at(n1) < ${powerTarget}) n1 <- n1 + 1
+n2 <- ceiling(${k} * n1 * (1 - 1e-12))
+rounded_power <- power_at(n1)`;
+    const pyAlternative = oneSided ? (p1 > p2 ? 'larger' : 'smaller') : 'two-sided';
+    pyBody = `from statsmodels.stats.proportion import power_proportions_2indep
+def power_at(n1):
+    n2 = math.ceil(${k} * n1 * (1 - 1e-12))
+    return float(power_proportions_2indep(${p1} - ${p2}, ${p2}, n1, ratio=n2 / n1, alpha=${alpha}, alternative="${pyAlternative}", return_results=False))
+n1 = max(2, math.ceil(2 / ${k}))
+while power_at(n1) < ${powerTarget}:
+    n1 += 1
+n2 = math.ceil(${k} * n1 * (1 - 1e-12))
+rounded_power = power_at(n1)`;
   } else {
     return 'No executable reference template is available for this method.';
   }
 
   const { r: rAdjust, py: pyAdjust } = attritionReferenceCode(methodId, params, r);
   let rHeader = '## R (pwr 1.3-0)';
+  
   let rCheck = 'if (!requireNamespace("pwr", quietly=TRUE) || unname(packageDescription("pwr", fields="Version")) != "1.3-0") stop("Install pwr 1.3-0")';
   let pyHeader = '## Python (statsmodels 0.14.6)';
   let pyCheck = 'import statsmodels\nif statsmodels.__version__ != "0.14.6": raise RuntimeError("Install statsmodels 0.14.6")';
+  if (methodId === 'PL-PROP-2-01') {
+    rHeader = '## R (base R)';
+    rCheck = '';
+  }
   if (methodId === 'PL-TT-WELCH-01') {
     rHeader = '## R (powerSurvEpi 0.1.5)';
     rCheck = 'if (as.character(packageVersion("powerSurvEpi")) != "0.1.5") stop("Install powerSurvEpi 0.1.5")';
     pyHeader = '## Python (SciPy 1.17.0)';
     pyCheck = 'import scipy\nif scipy.__version__ != "1.17.0": raise RuntimeError("Install SciPy 1.17.0")';
   } else if (methodId === 'PL-PROP-PAIRED-01') {
-    rHeader = '## R (Exact 3.3)';
-    rCheck = 'if (as.character(packageVersion("Exact")) != "3.3") stop("Install Exact 3.3")';
+    rHeader = ss.nPairs > 1000 ? '## R (base R)' : '## R (Exact 3.3)';
+    rCheck = ss.nPairs > 1000 ? '' : 'if (as.character(packageVersion("Exact")) != "3.3") stop("Install Exact 3.3")';
     pyHeader = '## Python (SciPy 1.17.0)';
     pyCheck = 'import scipy\nif scipy.__version__ != "1.17.0": raise RuntimeError("Install SciPy 1.17.0")';
   }
-  const output = `# Power Lab reference code — ${methodId}
+  const output = `# Power Lab reference code
 # Method outputs are reproduced independently; attrition is applied separately. Clustered designs are not supported.
 # Power Lab displayed base analyzable N: ${baseN}; displayed achieved power: ${ss?.achievedPower}
-# Allocation ratio is n2/n1 where applicable. One-sample t code preserves signed d and explicit greater/less direction; Welch uses a documented noncentral-t approximation; McNemar uses conditional exact discordance probabilities.
+# Allocation ratio is n2/n1 where applicable. One-sample t code preserves signed d and explicit greater/less direction; Welch uses a documented noncentral-t approximation; McNemar uses conditional exact discordance probabilities; two proportions use the pooled z-test.
 
 ${rHeader}
 ${rCheck}

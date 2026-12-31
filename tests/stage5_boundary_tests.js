@@ -4,7 +4,7 @@ import { ttIndSampleSize } from '../src/engine/methods/ttInd.js';
 import { ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wSampleSize } from '../src/engine/methods/anova1w.js';
 import { ttOneSampleSize } from '../src/engine/methods/ttOne.js';
-import { prop2SampleSize, prop2UnpooledNormalPower } from '../src/engine/methods/prop2.js';
+import { prop2SampleSize, prop2Power } from '../src/engine/methods/prop2.js';
 import { ttWelchSampleSize } from '../src/engine/methods/ttWelch.js';
 import { applyAdjustments } from '../src/engine/adjustments.js';
 import { PowerLabError } from '../src/engine/errors.js';
@@ -49,7 +49,7 @@ domainError(() => anova1wSampleSize({ groups: 3, f: 0.25, power: 0.05, alpha: 0.
 domainError(() => prop2SampleSize({ p1: 0.3, p2: 0.5, power: 0.04, alpha: 0.05 }), 'proportion power below alpha');
 
 // One-sided unpooled proportion power preserves the declared p1 > p2 direction.
-assert.ok(prop2UnpooledNormalPower({ n1: 100, n2: 100, p1: 0.3, p2: 0.5, alpha: 0.05, alternative: 'one-sided' }) < 0.05);
+assert.ok(prop2Power({ n1: 100, n2: 100, p1: 0.3, p2: 0.5, alpha: 0.05, alternative: 'one-sided' }) > 0.8); // direction follows the inputs
 
 // Adjustment inputs must preserve integer analysis units and strict Boolean flags.
 domainError(() => applyAdjustments({ n0Analyzable: 10.5 }), 'fractional analysis units');

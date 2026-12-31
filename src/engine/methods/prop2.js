@@ -1,121 +1,59 @@
-import {
-  assertAlternative,
-  assertFinitePositive,
-  assertProbabilityClosed01,
-  assertProbabilityOpen01,
-  assertPowerAboveAlpha,
-  PowerLabError,
-} from '../errors.js';
-import { normalCdf, normalSurvival, normalQuantile } from '../math/special.js';
+import { assertAlternative, assertFinitePositive, assertProbabilityClosed01, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
+import { normalCdf, normalQuantile } from '../math/special.js';
+import { ceilSafe } from '../round.js';
 
-export function cohensH(p1, p2, alternative = 'two-sided') {
+// Two-proportion z-test: pooled variance under the null, separate variances under the
+// alternative, no continuity correction (Fleiss, Tytun and Ury, 1980).
+// 'one-sided' means a test in the direction of the two proportions entered.
+export function prop2Power({ n1, n2, p1, p2, alpha = 0.05, alternative = 'two-sided' }) {
+  if (!Number.isInteger(n1) || n1 < 1 || !Number.isInteger(n2) || n2 < 1) {
+    throw new PowerLabError('DOMAIN_ERROR', 'Group sizes must be whole numbers of at least 1.', { n1, n2 });
+  }
   assertProbabilityClosed01(p1, 'p1');
   assertProbabilityClosed01(p2, 'p2');
-  assertAlternative(alternative);
-
-  const hSigned = 2 * Math.asin(Math.sqrt(p1)) - 2 * Math.asin(Math.sqrt(p2));
-  return alternative === 'two-sided' ? Math.abs(hSigned) : hSigned;
-}
-
-// Primary PL-PROP-2-01 power: Cohen's h arcsine-square-root approximation (no continuity correction).
-export function prop2ArcsinePower({ n1, n2, h, alpha = 0.05, alternative = 'two-sided' }) {
-  if (!Number.isInteger(n1) || n1 < 1 || !Number.isInteger(n2) || n2 < 1) {
-    throw new PowerLabError('DOMAIN_ERROR', 'n1 and n2 must be integers >= 1.', { n1, n2 });
-  }
-  if (typeof h !== 'number' || !Number.isFinite(h) || h === 0) {
-    throw new PowerLabError('DOMAIN_ERROR', 'h must be a non-zero finite number.', { h });
-  }
   assertProbabilityOpen01(alpha, 'alpha');
   assertAlternative(alternative);
-
-  const nEff = (2 * n1 * n2) / (n1 + n2);
-  if (alternative === 'one-sided') {
-    const zAlpha = -normalQuantile(alpha);
-    return normalCdf(h * Math.sqrt(nEff / 2) - zAlpha);
-  }
-  const zAlpha2 = -normalQuantile(alpha / 2);
-  const hAbs = Math.abs(h);
-  return (
-    normalSurvival(zAlpha2 - hAbs * Math.sqrt(nEff / 2)) +
-    normalCdf(-hAbs * Math.sqrt(nEff / 2) - zAlpha2)
-  );
+  const pooled = (n1 * p1 + n2 * p2) / (n1 + n2);
+  const se0 = Math.sqrt(pooled * (1 - pooled) * (1 / n1 + 1 / n2));
+  const se1 = Math.sqrt((p1 * (1 - p1)) / n1 + (p2 * (1 - p2)) / n2);
+  if (se1 === 0) throw new PowerLabError('DOMAIN_ERROR', 'Proportions of exactly 0 and 1 leave no variation to plan for.', { p1, p2 });
+  const delta = Math.abs(p1 - p2);
+  const z = -normalQuantile(alternative === 'one-sided' ? alpha : alpha / 2);
+  const upper = normalCdf((delta - z * se0) / se1);
+  return alternative === 'one-sided' ? upper : upper + normalCdf((-delta - z * se0) / se1);
 }
 
-export function prop2SampleSize({
-  p1,
-  p2,
-  power,
-  alpha = 0.05,
-  k = 1,
-  alternative = 'two-sided',
-}) {
+export function prop2SampleSize({ p1, p2, power, alpha = 0.05, k = 1, alternative = 'two-sided' }) {
+  assertProbabilityClosed01(p1, 'p1');
+  assertProbabilityClosed01(p2, 'p2');
   assertPowerAboveAlpha(power, alpha);
   assertFinitePositive(k, 'k');
   assertAlternative(alternative);
+  if (p1 === p2) throw new PowerLabError('DOMAIN_ERROR', 'p1 and p2 must differ.', { p1, p2 });
 
-  const h = cohensH(p1, p2, alternative);
-  if (h === 0) {
-    throw new PowerLabError('DOMAIN_ERROR', 'p1 and p2 must differ; Cohen\'s h is zero.', { p1, p2, h });
-  }
-  if (alternative === 'one-sided' && h <= 0) {
-    throw new PowerLabError(
-      'DOMAIN_ERROR',
-      'One-sided h must be > 0 for p1 > p2 under declared convention; check p1 and p2.',
-      { p1, p2, h }
-    );
-  }
+  const za = -normalQuantile(alternative === 'one-sided' ? alpha : alpha / 2);
+  const zb = normalQuantile(power);
+  const pbar = (p1 + k * p2) / (1 + k);
+  const root = za * Math.sqrt((1 + 1 / k) * pbar * (1 - pbar)) + zb * Math.sqrt(p1 * (1 - p1) + (p2 * (1 - p2)) / k);
+  const n1Exact = (root * root) / ((p1 - p2) ** 2);
 
-  const hAbs = Math.abs(h);
-  const zAlpha = alternative === 'one-sided' ? -normalQuantile(alpha) : -normalQuantile(alpha / 2);
-  const zBeta = normalQuantile(power);
-  const n1Exact = ((1 + 1 / k) * (zAlpha + zBeta) ** 2) / (hAbs * hAbs);
-
-  const minN1 = Math.max(2, Math.ceil(2 / k));
-  let n1 = Math.max(minN1, Math.ceil(n1Exact));
-  let n2 = Math.ceil(k * n1);
-  while (prop2ArcsinePower({ n1, n2, h, alpha, alternative }) < power) {
+  const minN1 = Math.max(2, ceilSafe(2 / k));
+  const at = (n1) => prop2Power({ n1, n2: ceilSafe(k * n1), p1, p2, alpha, alternative });
+  let n1 = Math.max(minN1, ceilSafe(n1Exact));
+  while (at(n1) < power) {
     n1 += 1;
-    n2 = Math.ceil(k * n1);
-    if (n1 > 1e7) {
-      throw new PowerLabError('NON_CONVERGENCE', 'PL-PROP-2-01 integer verification exceeded limit.', { n1 });
-    }
+    if (n1 > 1e8) throw new PowerLabError('NON_CONVERGENCE', 'The required sample size is too large to calculate.', { n1 });
   }
-
-  const powerBelow = n1 > minN1 ? prop2ArcsinePower({ n1: n1 - 1, n2: Math.ceil(k * (n1 - 1)), h, alpha, alternative }) : null;
-
+  while (n1 > minN1 && at(n1 - 1) >= power) n1 -= 1;
+  const n2 = ceilSafe(k * n1);
   return {
     methodId: 'PL-PROP-2-01',
-    formulation: 'cohens_h_arcsine_no_continuity_correction',
-    h,
     n1Exact,
     n1,
     n2,
     totalAnalyzable: n1 + n2,
-    achievedPower: prop2ArcsinePower({ n1, n2, h, alpha, alternative }),
-    belowTargetAtN1Minus1: powerBelow == null ? null : powerBelow < power,
-    minimumAtBoundary: n1 === minN1 && n1Exact < minN1,
+    achievedPower: at(n1),
+    smallestExpectedCount: Math.min(n1 * p1, n1 * (1 - p1), n2 * p2, n2 * (1 - p2)),
+    minimumAtBoundary: n1 === minN1,
   };
-}
-
-// Separate alternative method: unpooled normal approximation (NEVER silently substituted).
-export function prop2UnpooledNormalPower({ n1, n2, p1, p2, alpha = 0.05, alternative = 'two-sided' }) {
-  if (!Number.isInteger(n1) || n1 < 1 || !Number.isInteger(n2) || n2 < 1) {
-    throw new PowerLabError('DOMAIN_ERROR', 'n1 and n2 must be integers >= 1.', { n1, n2 });
-  }
-  assertProbabilityClosed01(p1, 'p1');
-  assertProbabilityClosed01(p2, 'p2');
-  assertProbabilityOpen01(alpha, 'alpha');
-  assertAlternative(alternative);
-
-  const se = Math.sqrt((p1 * (1 - p1)) / n1 + (p2 * (1 - p2)) / n2);
-  if (se === 0) {
-    throw new PowerLabError('DOMAIN_ERROR', 'Unpooled standard error is 0 for boundary proportions.', { p1, p2 });
-  }
-  const signedDelta = (p1 - p2) / se;
-  if (alternative === 'one-sided') {
-    return normalCdf(signedDelta + normalQuantile(alpha));
-  }
-  const delta = Math.abs(signedDelta);
-  const z = -normalQuantile(alpha / 2);
-  return normalSurvival(z - delta) + normalCdf(-delta - z);
 }

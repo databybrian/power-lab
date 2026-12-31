@@ -4,7 +4,7 @@ import { ttOnePower, ttOneSampleSize } from '../src/engine/methods/ttOne.js';
 import { ttWelchPower, ttWelchSampleSize } from '../src/engine/methods/ttWelch.js';
 import { ttPairedPower, ttPairedSampleSize } from '../src/engine/methods/ttPaired.js';
 import { anova1wPower, anova1wSampleSize } from '../src/engine/methods/anova1w.js';
-import { cohensH, prop2ArcsinePower, prop2SampleSize } from '../src/engine/methods/prop2.js';
+import { prop2Power, prop2SampleSize } from '../src/engine/methods/prop2.js';
 
 const tolerance = 1e-4;
 const checks = [];
@@ -65,14 +65,14 @@ function record(name, actualN, expectedN, actualPower, expectedPower) {
 }
 {
   const x = prop2SampleSize({ p1: 0.05, p2: 0.15, power: 0.8, alpha: 0.05, k: 1 });
-  record('PROP-2 rare outcome', x.n1, 133, x.achievedPower, 0.8018668177249071);
-  assert.equal(x.n2, 133);
-  assert.ok(prop2ArcsinePower({ n1: 132, n2: 132, h: cohensH(0.05, 0.15), alpha: 0.05 }) < 0.8);
+  record('PROP-2 rare outcome', x.n1, 141, x.achievedPower, 0.802545);
+  assert.equal(x.n2, 141);
+  assert.ok(prop2Power({ n1: 140, n2: 140, p1: 0.05, p2: 0.15, alpha: 0.05 }) < 0.8);
 }
 {
   const x = prop2SampleSize({ p1: 0.3, p2: 0.5, power: 0.9, alpha: 0.01, k: 2 });
-  record('PROP-2 unequal allocation', x.n1, 132, x.achievedPower, 0.9005236183217438);
-  assert.equal(x.n2, 264);
-  assert.ok(prop2ArcsinePower({ n1: 131, n2: 262, h: cohensH(0.3, 0.5), alpha: 0.01 }) < 0.9);
+  record('PROP-2 unequal allocation', x.n1, 133, x.achievedPower, 0.9004474107769214);
+  assert.equal(x.n2, 266);
+  assert.ok(prop2Power({ n1: 132, n2: 264, p1: 0.3, p2: 0.5, alpha: 0.01 }) < 0.9);
 }
 console.log(JSON.stringify({ result: 'PASS', reference: 'statsmodels 0.14.6', tolerance, checks }, null, 2));

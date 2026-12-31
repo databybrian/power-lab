@@ -48,12 +48,8 @@ x <- pwr::pwr.anova.test(k=3,f=.25,sig.level=alpha,power=target)$n
 n <- ceiling(x)
 cat("ANOVA-1W-01:", "n_per_group_exact =",x,"n_per_group =",n,"n_total =",3*n,"rounded_power =",pwr::pwr.anova.test(k=3,n=n,f=.25,sig.level=alpha)$power,"\n")
 
-h <- abs(pwr::ES.h(.30,.50))
-n1 <- 2L
-repeat {
-  n2 <- ceiling(1.5*n1)
-  p <- pwr::pwr.2p2n.test(h=h,n1=n1,n2=n2,sig.level=alpha,alternative="two.sided")$power
-  if (p >= target) break
-  n1 <- n1+1L
+for (case in list(c(0.05, 0.15, 0.8, 0.05, 141), c(0.3, 0.5, 0.8, 0.05, 93), c(0.3, 0.5, 0.9, 0.01, 177))) {
+  fit <- power.prop.test(p1=case[1], p2=case[2], power=case[3], sig.level=case[4], strict=TRUE)
+  if (ceiling(fit$n) != case[5]) stop("Pooled z-test reference differs")
+  cat("PROP-2 pooled z:", case[1], case[2], "n per group =", ceiling(fit$n), "\n")
 }
-cat("PROP-2-01-H:", "h =",h,"n1 =",n1,"n2 =",n2,"rounded_power =",p,"\n")
