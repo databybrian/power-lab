@@ -30,13 +30,13 @@ const temp = await mkdtemp(resolve(tmpdir(), 'power-lab-browser-'));
 try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   if (!response?.ok()) throw new Error('Application did not load successfully.');
-  await page.locator('#panel-start .method > .use-method').first().waitFor();
-  if ((await page.locator('#panel-start .use-method').count()) !== 14) throw new Error('Start here must list seven methods.');
-  await page.locator('#panel-start summary').nth(1).click();
-  await page.locator('.use-method[data-method="PL-TT-IND-01"][data-example]').click();
-  if (!(await page.locator('#kpi-grid').innerText()).includes('200')) throw new Error('Example did not load into the calculator.');
+  if ((await page.locator('.method-item-btn').count()) !== 7) throw new Error('Start here must list seven methods.');
+  await page.locator('[data-method-id="PL-TT-IND-01"]').click();
+  await page.locator('#mp-try-example').click();
+  if (!(await page.locator('#kpi-grid').innerText()).includes('128')) throw new Error('Example did not load into the calculator.');
   await page.locator('#tab-start').click();
-  await page.locator('.method > .use-method[data-method="PL-ANOVA-1W-01"]').click();
+  await page.locator('[data-method-id="PL-ANOVA-1W-01"]').click();
+  await page.locator('#mp-use-method').click();
   if ((await page.locator('#method-select').inputValue()) !== 'PL-ANOVA-1W-01') throw new Error('Use this method did not select the method.');
   await page.locator('#method-select').selectOption('PL-TT-IND-01');
   await page.locator('#kpi-grid .kpi').first().waitFor();
@@ -65,7 +65,7 @@ try {
   if (!(await page.locator('#report-preview').innerText()).includes('noncentral-t approximation')) throw new Error('Welch approximation is not explained in the report.');
 
   await page.locator('#method-select').selectOption('PL-TT-ONE-01');
-  const oneEffect = page.locator('label.field').filter({ hasText: 'Signed standardised difference' }).locator('input');
+  const oneEffect = page.locator('label.field').filter({ hasText: 'Signed standardized difference' }).locator('input');
   const oneAlternative = page.locator('label.field').filter({ hasText: 'Alternative' }).locator('select');
   await oneEffect.fill('-0.5');
   await oneEffect.dispatchEvent('change');

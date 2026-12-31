@@ -260,6 +260,24 @@
         display: inline-flex;
       }
     }
+    .method-browser-layout .mobile-back-btn { min-height: 44px; }
+    .method-detail-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+    .method-detail-actions button { width: auto; margin: 0; min-height: 44px; }
+    @media (max-width: 768px) {
+      #method-guide:has([data-mobile-view="detail"]) .start-intro,
+      #method-guide:has([data-mobile-view="detail"]) .design-guide { display: none; }
+      .design-guide { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+      .design-guide-label, .design-hint { grid-column: 1 / -1; }
+    }
+    #method-browser { scroll-margin-top: calc(110px + env(safe-area-inset-top, 0px)); }
+    .design-hint { flex-basis: 100%; margin: 0; font-size: 0.82rem; opacity: 0.75; }
+    .example-facts { margin: 0.6rem 0 0; display: grid; gap: 0.4rem; }
+    .example-facts div { display: grid; grid-template-columns: 9rem minmax(0, 1fr); gap: 0.5rem; }
+    .example-facts dt { opacity: 0.72; }
+    .example-facts dd { margin: 0; }
+    .method-list li[hidden], [data-group-wrap][hidden] { display: none; }
+    .design-chip { min-height: 44px; }
+    @media (max-width: 480px) { .example-facts div { grid-template-columns: 1fr; gap: 0; } }
   </style>
 </head>
 <body>
@@ -295,16 +313,19 @@
       <div class="card start-browser" id="method-guide">
         <!-- Compact introduction -->
         <div class="start-intro">
-          <h2>What are you comparing?</h2>
+          <h2>Choose a method</h2>
           <p>Power Lab estimates how many participants or pairs a study needs. Find the question that matches yours, read more if you need to, then use that method.</p>
         </div>
 
         <!-- Short study-design guide -->
         <div class="design-guide" role="group" aria-label="Filter by study design">
-          <span class="design-guide-label">Study design:</span>
-          <button type="button" class="design-chip" data-design-filter="all" aria-pressed="true">All methods (7)</button>
-          <button type="button" class="design-chip" data-design-filter="means" aria-pressed="false">Means (5)</button>
-          <button type="button" class="design-chip" data-design-filter="proportions" aria-pressed="false">Proportions (2)</button>
+          <span class="design-guide-label">What are you comparing?</span>
+          <button type="button" class="design-chip" data-design-filter="all" aria-pressed="true">All methods</button>
+          <button type="button" class="design-chip" data-design-filter="one" aria-pressed="false">One group against a target</button>
+          <button type="button" class="design-chip" data-design-filter="two" aria-pressed="false">Two separate groups</button>
+          <button type="button" class="design-chip" data-design-filter="paired" aria-pressed="false">Same people measured twice</button>
+          <button type="button" class="design-chip" data-design-filter="three" aria-pressed="false">Three or more groups</button>
+          <p class="design-hint">Numeric outcome: choose under Means. Yes or no outcome: choose under Proportions.</p>
         </div>
 
         <!-- Two-column desktop browser / mobile master-detail -->
@@ -405,8 +426,9 @@
 
             <!-- Worked example: visible summary + expandable calculations -->
             <div class="profile-section">
-              <h4>Worked example</h4>
+              <h4>Examples</h4>
               <p id="mp-example-summary"></p>
+              <dl id="mp-example-facts" class="example-facts"></dl>
             </div>
 
             <!-- Selective expandable sections -->
@@ -417,7 +439,7 @@
               </details>
 
               <details class="profile-disclosure" id="mp-example-calc-details">
-                <summary>Worked example calculations</summary>
+                <summary>Calculations</summary>
                 <div id="mp-example-calc"></div>
               </details>
 
@@ -476,7 +498,7 @@
               <input type="number" id="adj-r" min="0" max="0.99" step="0.01" value="0" />
             </label>
           </div>
-          <p class="adjustment-note">Clustered designs are not supported by the current methods. A simple design-effect multiplier does not account for arm-specific cluster allocation, few-cluster degrees of freedom or unequal cluster sizes. Do not use these calculators for cluster-randomised trials. A separate cluster-design method is planned. Attrition is applied separately to each group or analysis unit using a common rate; differential attrition is not modelled.</p>
+          <p class="adjustment-note">Clustered designs are not supported by the current methods. A simple design-effect multiplier does not account for arm-specific cluster allocation, few-cluster degrees of freedom or unequal cluster sizes. Do not use these calculators for cluster-randomized trials. A separate cluster-design method is planned. Attrition is applied separately to each group or analysis unit using a common rate; differential attrition is not modelled.</p>
 
           <button type="button" id="btn-calculate" class="btn-primary">Recalculate</button>
         </aside>
@@ -549,183 +571,5 @@
   <footer class="axf"><img src="./assets/power-lab-mark.svg" width="28" height="28" alt="" /><span>Power Lab is an <a href="https://axorient.co.ke/">Axorient</a> product • Practical solutions • © 2026</span></footer>
 
   <script type="module" src="./src/ui/app.js"></script>
-  <script>
-    (function () {
-      const browser = document.getElementById('method-browser');
-      if (!browser) return;
-
-      const METHOD_PROFILES = {
-        'PL-TT-ONE-01': {
-          title: 'One group against a target value (one-sample t-test)',
-          question: 'Does the mean outcome of a single group differ from a known benchmark or target value?',
-          whenUse: 'When you have one group of independent observations and want to compare its mean to a fixed reference value.',
-          whenNot: 'When you are comparing two separate groups, repeated measures on the same people, or binary proportions.',
-          methodSummary: 'Non-central t-distribution for a single-sample mean test (df = n − 1).',
-          inputs: "Effect size (Cohen's d), significance level (alpha), target power, and alternative hypothesis (two-sided or one-sided). Assumes independent observations and approximately normal outcome distribution (or large enough n).",
-          exampleSummary: 'Use the Calculator tab to test a single cohort mean against a fixed target value.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-TT-ONE-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Sensitive to extreme outliers in small samples.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        },
-        'PL-TT-IND-01': {
-          title: 'Two separate groups, similar spread (independent t-test)',
-          question: 'Does the mean outcome differ between two independent groups with similar variance?',
-          whenUse: 'When comparing two separate groups (e.g., treatment vs. control) where the spread (standard deviation) is expected to be similar in both groups.',
-          whenNot: 'When the two groups have very different variances (use Welch t-test), when the same people are measured twice, or when comparing proportions.',
-          methodSummary: 'Non-central t-distribution assuming equal variances (df = n1 + n2 − 2).',
-          inputs: "Cohen's d, alpha, target power, allocation ratio k = n2 / n1, and alternative hypothesis. Assumes independence, normality, and equal variances.",
-          exampleSummary: 'Use the Calculator tab to compare two independent study arms assuming equal spread.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-TT-IND-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Equal-variance assumption can distort power if group spreads differ substantially.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        },
-        'PL-TT-WELCH-01': {
-          title: 'Two separate groups, different spread (Welch t-test)',
-          question: 'Does the mean outcome differ between two independent groups that may have unequal variances?',
-          whenUse: 'When comparing two separate groups where the standard deviations are expected to differ.',
-          whenNot: 'When the same people are measured twice, when comparing three or more groups, or when comparing proportions.',
-          methodSummary: "Welch's unequal-variances t-test using Satterthwaite degrees of freedom.",
-          inputs: 'Mean difference, group standard deviations, alpha, target power, allocation ratio, and alternative hypothesis. Assumes independent observations and approximate normality within groups.',
-          exampleSummary: 'Use the Calculator tab to compare two independent groups with different variances.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-TT-WELCH-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Independent reference checks for Welch are currently pending.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        },
-        'PL-TT-PAIRED-01': {
-          title: 'Same people measured twice (paired t-test)',
-          question: 'Is there a mean change between two paired measurements on the same participants or matched pairs?',
-          whenUse: 'Before-and-after studies or matched-pair designs measuring a continuous outcome twice per unit.',
-          whenNot: 'When the two groups consist of different, unrelated participants, or when the outcome is binary (use McNemar test).',
-          methodSummary: 'Non-central t-distribution on the within-pair differences (df = n − 1).',
-          inputs: "Paired Cohen's d / dz, alpha, target power, and alternative hypothesis. Assumes independent pairs and approximately normal differences.",
-          exampleSummary: 'Use the Calculator tab to plan a pre-post study measuring the same participants twice.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-TT-PAIRED-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Sensitive to strongly skewed difference scores in small samples.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        },
-        'PL-ANOVA-1W-01': {
-          title: 'Three or more groups (one-way ANOVA)',
-          question: 'Is there at least one difference in mean outcome across three or more independent groups?',
-          whenUse: 'Multi-arm comparisons with three or more independent groups and a continuous outcome.',
-          whenNot: 'When comparing only two groups, repeated measures on the same participants, or binary outcomes.',
-          methodSummary: 'Non-central F-distribution for an omnibus one-way ANOVA test.',
-          inputs: "Cohen's f, number of groups, alpha, and target power. Assumes independent observations, normality, and equal variances across groups.",
-          exampleSummary: 'Use the Calculator tab to estimate balanced sample sizes for three or more arms.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-ANOVA-1W-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Covers the omnibus F-test only; balanced groups in the current version.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        },
-        'PL-PROP-2-01': {
-          title: 'Two separate groups (two proportions)',
-          question: 'Does the proportion (rate or percentage) of an event differ between two independent groups?',
-          whenUse: 'When comparing a binary outcome (e.g., yes/no, success/failure) between two separate groups.',
-          whenNot: 'When the same people are measured twice (use McNemar test) or when the outcome is continuous.',
-          methodSummary: "Arcsine transformation using Cohen's h (primary, no continuity correction). Unpooled normal approximation is kept visibly distinct.",
-          inputs: 'Proportions p1 and p2, alpha, target power, allocation ratio k, and alternative hypothesis. Assumes independent observations.',
-          exampleSummary: 'Use the Calculator tab to compare event rates across two independent groups.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-PROP-2-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Normal approximations can be inaccurate for very small samples or extreme proportions near 0 or 1.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        },
-        'PL-PROP-PAIRED-01': {
-          title: 'Same people measured twice (McNemar test)',
-          question: 'Does the proportion of a binary outcome change between two paired measurements on the same participants?',
-          whenUse: 'Before-and-after or matched-pair studies with a binary (yes/no) outcome.',
-          whenNot: 'When comparing two separate, independent groups (use two proportions) or continuous outcomes.',
-          methodSummary: 'Paired binary test focusing on discordant pairs (McNemar test).',
-          inputs: 'Discordant pair proportions (or paired probabilities), alpha, target power, and alternative hypothesis. Assumes independent pairs.',
-          exampleSummary: 'Use the Calculator tab to plan a paired binary outcome study.',
-          exampleCalc: 'Select "Try example" or "Use this method" to open PL-PROP-PAIRED-01 in the Calculator and inspect the live sample size and power curve.',
-          limitations: 'Clustered designs are not supported. Independent reference checks for McNemar are currently pending.',
-          references: 'See the Report & code tab for method citations and reproducible R/Python code.'
-        }
-      };
-
-      const itemButtons = Array.from(browser.querySelectorAll('.method-item-btn'));
-      const filterButtons = Array.from(document.querySelectorAll('.design-chip'));
-      const groupWraps = Array.from(browser.querySelectorAll('[data-group-wrap]'));
-      const backBtn = document.getElementById('mobile-back-to-methods');
-      const useBtn = document.getElementById('mp-use-method');
-      const tryBtn = document.getElementById('mp-try-example');
-      const methodSelect = document.getElementById('method-select');
-      const calcTab = document.getElementById('tab-calculator');
-
-      let activeMethodId = 'PL-TT-ONE-01';
-
-      function renderProfile(id) {
-        const p = METHOD_PROFILES[id];
-        if (!p) return;
-        activeMethodId = id;
-
-        itemButtons.forEach((btn) => {
-          btn.setAttribute('aria-selected', btn.dataset.methodId === id ? 'true' : 'false');
-        });
-
-        document.getElementById('mp-title').textContent = p.title;
-        document.getElementById('mp-question').textContent = p.question;
-        document.getElementById('mp-when-use').textContent = p.whenUse;
-        document.getElementById('mp-when-not').textContent = p.whenNot;
-        document.getElementById('mp-method-summary').textContent = p.methodSummary;
-        document.getElementById('mp-inputs').textContent = p.inputs;
-        document.getElementById('mp-example-summary').textContent = p.exampleSummary;
-        document.getElementById('mp-example-calc').textContent = p.exampleCalc;
-        document.getElementById('mp-limitations').textContent = p.limitations;
-        document.getElementById('mp-references').textContent = p.references;
-
-        // Collapse optional disclosures when switching methods to keep detail pane compact
-        ['mp-inputs-details', 'mp-example-calc-details', 'mp-limitations-details', 'mp-references-details']
-          .forEach((detId) => {
-            const el = document.getElementById(detId);
-            if (el) el.open = false;
-          });
-      }
-
-      function openInCalculator() {
-        if (window.PowerLabStartBrowser && typeof window.PowerLabStartBrowser.selectMethod === 'function') {
-          window.PowerLabStartBrowser.selectMethod(activeMethodId);
-          return;
-        }
-        if (methodSelect) {
-          methodSelect.value = activeMethodId;
-          methodSelect.dispatchEvent(new Event('change', { bubbles: true }));
-        }
-        if (calcTab) calcTab.click();
-      }
-
-      itemButtons.forEach((btn) => {
-        btn.addEventListener('click', () => {
-          renderProfile(btn.dataset.methodId);
-          browser.setAttribute('data-mobile-view', 'detail');
-        });
-      });
-
-      filterButtons.forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const filter = chip.dataset.designFilter;
-          filterButtons.forEach((c) => c.setAttribute('aria-pressed', c === chip ? 'true' : 'false'));
-          groupWraps.forEach((wrap) => {
-            const show = filter === 'all' || wrap.dataset.groupWrap === filter;
-            wrap.hidden = !show;
-          });
-          browser.setAttribute('data-mobile-view', 'list');
-          const firstVisible = itemButtons.find((b) => filter === 'all' || b.dataset.design === filter);
-          if (firstVisible && (filter !== 'all' && METHOD_PROFILES[activeMethodId] && firstVisible.dataset.design !== itemButtons.find((b) => b.dataset.methodId === activeMethodId)?.dataset.design)) {
-            renderProfile(firstVisible.dataset.methodId);
-          }
-        });
-      });
-
-      if (backBtn) {
-        backBtn.addEventListener('click', () => {
-          browser.setAttribute('data-mobile-view', 'list');
-        });
-      }
-
-      if (useBtn) useBtn.addEventListener('click', openInCalculator);
-      if (tryBtn) tryBtn.addEventListener('click', openInCalculator);
-
-      renderProfile(activeMethodId);
-    })();
-  </script>
 </body>
 </html>

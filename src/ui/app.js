@@ -1,4 +1,4 @@
-import { renderGuide } from './profiles.js';
+import { renderBrowser } from './profiles.js';
 import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
@@ -9,11 +9,11 @@ const methodBadge = id => ['PL-TT-WELCH-01', 'PL-PROP-PAIRED-01'].includes(id)
   : 'Implemented: selected checks passed';
 
 const META = {
-  'PL-TT-ONE-01': { label: 'One group against a target value (one-sample t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', 'Signed standardised difference d = (mean − reference) / SD'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
+  'PL-TT-ONE-01': { label: 'One group against a target value (one-sample t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', 'Signed standardized difference d = (mean − reference) / SD'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-TT-WELCH-01': { label: 'Two separate groups, different spread (Welch t-test)', defaults: { meanDiff: 5, sd1: 10, sd2: 15, alpha: .05, power: .8, k: 1, alternative: 'two-sided' }, fields: [['meanDiff', 'Absolute mean difference (Δ)'], ['sd1', 'Group 1 standard deviation'], ['sd2', 'Group 2 standard deviation'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1']] },
   'PL-PROP-PAIRED-01': { label: 'Same people measured twice (McNemar test)', defaults: { p12: .15, p21: .45, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['p12', 'Discordant probability p12 (first success, second failure)'], ['p21', 'Discordant probability p21 (first failure, second success)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-TT-IND-01': { label: 'Two separate groups, similar spread (independent t-test)', defaults: { d: .5, alpha: .05, power: .8, k: 1, alternative: 'two-sided' }, fields: [['d', "Cohen's d"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] },
-  'PL-TT-PAIRED-01': { label: 'Same people measured twice (paired t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', "Cohen's dz (standardised paired difference)"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
+  'PL-TT-PAIRED-01': { label: 'Same people measured twice (paired t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', "Cohen's dz (standardized paired difference)"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-ANOVA-1W-01': { label: 'Three or more groups (one-way ANOVA)', defaults: { f: .25, groups: 3, alpha: .05, power: .8 }, fields: [['f', "Cohen's f"], ['groups', 'Number of groups (k)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
   'PL-PROP-2-01': { label: 'Two separate groups (two proportions)', defaults: { p1: .3, p2: .5, alpha: .05, power: .8, k: 1.5, alternative: 'two-sided' }, fields: [['p1', 'Proportion p1'], ['p2', 'Proportion p2'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] }
 };
@@ -201,20 +201,10 @@ document.querySelectorAll('.tab-btn').forEach(button => button.addEventListener(
   });
 }));
 
-// Keep the Start here method browser intact when present; fall back to renderGuide otherwise.
-if ($('method-browser')) {
-  window.PowerLabStartBrowser = {
-    selectMethod(id, example) {
-      selectMethodInCalculator(id, example, { resetAttrition: Boolean(example) });
-    }
-  };
-} else {
-  renderGuide(
-    $('method-guide'),
-    Object.fromEntries(Object.entries(META).map(([id, m]) => [id, m.label])),
-    (id, example) => selectMethodInCalculator(id, example, { resetAttrition: Boolean(example) })
-  );
-}
+renderBrowser(
+  Object.fromEntries(Object.entries(META).map(([id, m]) => [id, m.label])),
+  (id, example) => selectMethodInCalculator(id, example, { resetAttrition: Boolean(example) })
+);
 
 $('method-select').addEventListener('change', e => {
   state.methodId = e.target.value;

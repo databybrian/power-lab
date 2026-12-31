@@ -9,7 +9,7 @@ function validateAlternative(alternative) {
 
 function validateEffect(d, alternative) {
   if (typeof d !== 'number' || !Number.isFinite(d) || d === 0) {
-    throw new PowerLabError('DOMAIN_ERROR', 'd must be a finite, non-zero signed standardised difference.', { d });
+    throw new PowerLabError('DOMAIN_ERROR', 'd must be a finite, non-zero signed standardized difference.', { d });
   }
   if (alternative === 'greater' && d <= 0) {
     throw new PowerLabError('DOMAIN_ERROR', 'For alternative greater, d must be positive (mean above the reference value).', { d, alternative });

@@ -2,7 +2,7 @@
 
 **Statistical power and sample-size planning** · An AXORIENT product.
 
-Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, programme designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
+Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, program designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
 
 > **Development status (31 December 2026):** in development. Selected reference checks have passed; the Welch and McNemar checks are still pending, and no statistician outside the build has reviewed the methods.
 
