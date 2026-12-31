@@ -53,17 +53,13 @@ try {
     const { id, params } = cases[i];
     const ss = ENGINE_REGISTRY[id].sampleSize(engineParams(id, params));
     const caseAdjustment = { m: 1, icc: 0, r: adjustment.r };
-    const adj = applyAdjustments({
-      n0Analyzable: ss.totalAnalyzable,
-      cluster: null,
-      attritionRate: caseAdjustment.r,
-    });
+    const adj = applyAttritionToAllocation({ methodId: id, sampleSize: ss, attritionRate: caseAdjustment.r, groups: params.groups });
     const generated = buildReferenceCode({ methodId: id, params, ss, adjustments: caseAdjustment });
     const rHeader = generated.indexOf('## R (');
-    const pyHeader = generated.indexOf('\\n## Python (');
+    const pyHeader = generated.indexOf('\n## Python (');
     assert.ok(rHeader >= 0 && pyHeader > rHeader, id + ': code sections missing');
-    const rStart = generated.indexOf('\\n', rHeader) + 1;
-    const pyStart = generated.indexOf('\\n', pyHeader + 1) + 1;
+    const rStart = generated.indexOf('\n', rHeader) + 1;
+    const pyStart = generated.indexOf('\n', pyHeader + 1) + 1;
     const rPart = generated.slice(rStart, pyHeader);
     const pyPart = generated.slice(pyStart);
     const rPath = resolve(dir, 'case-' + i + '.R');
