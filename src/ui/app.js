@@ -1,3 +1,4 @@
+import { renderGuide } from './profiles.js';
 import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
@@ -85,9 +86,11 @@ document.querySelectorAll('.tab-btn').forEach(button=>button.addEventListener('c
  document.querySelectorAll('.tab-btn').forEach(b=>{const on=b===button;b.classList.toggle('active',on);b.setAttribute('aria-selected',String(on));});
  document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!=='panel-'+button.dataset.tab;});
 }));
-document.querySelectorAll('.use-method').forEach(button=>button.addEventListener('click',()=>{
- state.methodId=button.dataset.method;$('method-select').value=state.methodId;renderInputs();calculate();$('tab-calculator').click();window.scrollTo(0,0);
-}));
+renderGuide($('method-guide'),Object.fromEntries(Object.entries(META).map(([id,m])=>[id,m.label])),(id,example)=>{
+ state.methodId=id;$('method-select').value=id;
+ if(example){state.params[id]={...state.params[id],...example};state.adjustments={...state.adjustments,r:0};$('adj-r').value=0;}
+ renderInputs();calculate();$('tab-calculator').click();window.scrollTo(0,0);
+});
 $('method-select').addEventListener('change',e=>{state.methodId=e.target.value;renderInputs();calculate();});
 $('adj-r').addEventListener('change',()=>{state.adjustments={...state.adjustments,r:Number($('adj-r').value)};calculate();});
 $('btn-calculate').addEventListener('click',calculate);

@@ -41,19 +41,8 @@
     <section id="panel-start" class="tab-panel active" role="tabpanel" aria-labelledby="tab-start">
       <div class="card">
         <h2>What are you comparing?</h2>
-        <p>Power Lab estimates how many participants or pairs a study needs. Find the row that matches your design and outcome, then use that method.</p>
-        <table class="method-table">
-          <thead><tr><th>Method</th><th>Study design</th><th>Outcome</th><th>Sample unit</th><th><span class="sr">Action</span></th></tr></thead>
-          <tbody>
-            <tr><th scope="row">One group against a target value (one-sample t-test)</th><td data-label="Study design">One group against a reference value</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-ONE-01">Use this method</button></td></tr>
-            <tr><th scope="row">Two separate groups, similar spread (independent t-test)</th><td data-label="Study design">Two independent groups</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-IND-01">Use this method</button></td></tr>
-            <tr><th scope="row">Two separate groups, different spread (Welch t-test)</th><td data-label="Study design">Two independent groups</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-WELCH-01">Use this method</button></td></tr>
-            <tr><th scope="row">Same people measured twice (paired t-test)</th><td data-label="Study design">Paired measurements</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Complete pairs</td><td><button type="button" class="btn-secondary use-method" data-method="PL-TT-PAIRED-01">Use this method</button></td></tr>
-            <tr><th scope="row">Three or more groups (one-way ANOVA)</th><td data-label="Study design">Three or more groups</td><td data-label="Outcome">Continuous</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-ANOVA-1W-01">Use this method</button></td></tr>
-            <tr><th scope="row">Two separate groups (two proportions)</th><td data-label="Study design">Two independent groups</td><td data-label="Outcome">Binary</td><td data-label="Sample unit">Participants</td><td><button type="button" class="btn-secondary use-method" data-method="PL-PROP-2-01">Use this method</button></td></tr>
-            <tr><th scope="row">Same people measured twice (McNemar test)</th><td data-label="Study design">Paired measurements</td><td data-label="Outcome">Binary</td><td data-label="Sample unit">Complete pairs</td><td><button type="button" class="btn-secondary use-method" data-method="PL-PROP-PAIRED-01">Use this method</button></td></tr>
-          </tbody>
-        </table>
+        <p>Power Lab estimates how many participants or pairs a study needs. Find the question that matches yours, read more if you need to, then use that method.</p>
+        <div id="method-guide"></div>
       </div>
     </section>
 
