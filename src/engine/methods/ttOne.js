@@ -1,6 +1,9 @@
 import { assertPowerAboveAlpha, assertProbabilityOpen01, PowerLabError } from '../errors.js';
 import { noncentralTCdf, solveMonotoneRoot, tQuantile } from '../math/special.js';
 
+// One-sample t-test: noncentral t, df = n - 1.
+// Foundational: Student (1908). Calculation: Cohen (1988).
+
 function validateAlternative(alternative) {
   if (!['two-sided', 'greater', 'less'].includes(alternative)) {
     throw new PowerLabError('DOMAIN_ERROR', 'alternative must be two-sided, greater or less.', { alternative });

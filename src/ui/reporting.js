@@ -1,16 +1,14 @@
 /**
- * Power Lab: Interpretation, reporting and executable reference-code helpers
+ * Power Lab: interpretation, reporting and executable reference code.
  *
- * Hard constraints:
- * - Reports the current selected-matrix cross-check status without implying exhaustive validation.
- * - Keeps PL-PROP-2-01 Cohen's h primary and unpooled normal approximation distinct;
- *   never cites Wilson (1927) for power.
- * - Generates executable R and Python reference snippets that are run in the CI verification job.
- * - Does not alter locked Stage 2 engine math in `src/engine/`.
+ * - Status wording reports selected reference checks, not full validation or independent review.
+ * - Method formulations and references come from ./references.js.
+ * - Generated R and Python code is run in the CI verification job (tests/codegen_consistency.mjs).
  */
 
+import { METHOD_SOURCES, referenceLines } from './references.js';
+
 export const STATUS_BADGE = 'Implemented: selected checks passed';
-const methodStatus = (methodId) => methodId === 'PL-TT-ONE-01' ? 'Implemented: selected checks passed' : methodId === 'PL-TT-WELCH-01' ? 'Implemented: validation pending' : methodId === 'PL-PROP-PAIRED-01' ? 'Implemented: validation pending' : STATUS_BADGE;
 
 export const WARNING_CATALOG = Object.freeze({
   'W-CLUSTER-01': {
@@ -173,7 +171,8 @@ export function buildInterpretationHtml({
 
   return `
     <p><strong>Quick interpretation (${methodLabel}):</strong> ${body}</p>
-    <p><strong>Status:</strong> ${methodStatus(methodId)}. ${['PL-TT-WELCH-01','PL-PROP-PAIRED-01'].includes(methodId) ? 'Independent reference checks for this method are not complete.' : 'Selected reference checks have passed; broader boundary and assumption review remains outstanding.'}</p>
+    <p><strong>Method:</strong> ${METHOD_SOURCES[methodId].formulation}</p>
+    <p><strong>Status:</strong> ${STATUS_BADGE}. Broader boundary and assumption review and independent statistical review remain outstanding.</p>
     <p><strong>Clustered designs:</strong> Not supported by the current method implementations. Do not use a generic design-effect multiplier as a substitute for method-specific cluster allocation, small-cluster inference or complex sampling design.</p>
   `;
 }
@@ -224,8 +223,9 @@ export function buildReportText({
   const lines = [
     `# Power Lab methods report (draft)`,
     `Report-generation date: ${new Date().toISOString().slice(0, 10)}`,
-    `Validation Status: ${methodStatus(methodId)}`,
+    `Validation status: ${STATUS_BADGE}; awaiting independent statistical review`,
     `Method: ${methodLabel}`,
+    `Formulation: ${METHOD_SOURCES[methodId].formulation}`,
     ``,
     `## Inputs`,
     ...inputs.map(([label, value]) => `- ${label}: ${value}`),
@@ -243,22 +243,14 @@ export function buildReportText({
     `- ${summarizePowerCurve(curve, params.power)}`,
   ];
 
-  if (methodId === 'PL-TT-WELCH-01') {
-    lines.push(
-      `- Power approximation: two-sided Welch-Satterthwaite degrees of freedom with a noncentral-t approximation; this is not an exact distribution for Welch's statistic.`
-    );
-  }
-
-  if (methodId === 'PL-PROP-2-01') {
-    lines.push(`- Test: two-sample z-test with pooled variance under the null and no continuity correction (Fleiss, Tytun and Ury, 1980).`);
-  }
-
   lines.push(``, `## Notes and caveats`);
   if (warnings.length === 0) {
     lines.push(`- None`);
   } else {
     warnings.forEach((w) => lines.push(`- ${w.label}: ${w.message}`));
   }
+
+  lines.push(``, `## References`, ...referenceLines(methodId));
 
   return lines.join('\n');
 }
@@ -481,7 +473,8 @@ rounded_power = power_at(n1)`;
   const output = `# Power Lab reference code
 # Method outputs are reproduced independently; attrition is applied separately. Clustered designs are not supported.
 # Power Lab displayed base analyzable N: ${baseN}; displayed achieved power: ${ss?.achievedPower}
-# Allocation ratio is n2/n1 where applicable. One-sample t code preserves signed d and explicit greater/less direction; Welch uses a documented noncentral-t approximation; McNemar uses conditional exact discordance probabilities; two proportions use the pooled z-test.
+# Allocation ratio is n2/n1 where applicable.
+# ${METHOD_SOURCES[methodId].formulation.replaceAll('−', '-').replaceAll('×', 'x').replaceAll('²', '^2')}
 
 ${rHeader}
 ${rCheck}

@@ -3,7 +3,8 @@ import { normalCdf, normalQuantile } from '../math/special.js';
 import { ceilSafe } from '../round.js';
 
 // Two-proportion z-test: pooled variance under the null, separate variances under the
-// alternative, no continuity correction (Fleiss, Tytun and Ury, 1980).
+// alternative, no continuity correction.
+// Calculation reference: Fleiss, Levin & Paik (2003), subject to formula confirmation.
 // 'one-sided' means a test in the direction of the two proportions entered.
 export function prop2Power({ n1, n2, p1, p2, alpha = 0.05, alternative = 'two-sided' }) {
   if (!Number.isInteger(n1) || n1 < 1 || !Number.isInteger(n2) || n2 < 1) {

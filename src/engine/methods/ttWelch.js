@@ -2,6 +2,9 @@ import { ceilSafe } from '../round.js';
 import { assertPowerAboveAlpha, assertProbabilityOpen01, PowerLabError } from '../errors.js';
 import { noncentralTCdf, solveMonotoneRoot, tQuantile } from '../math/special.js';
 
+// Welch t-test, two-sided: noncentral-t approximation with Welch-Satterthwaite df.
+// Foundational: Welch (1947). Degrees of freedom: Satterthwaite (1946).
+
 function positive(value, name) {
   if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
     throw new PowerLabError('DOMAIN_ERROR', name + ' must be finite and greater than zero.', { [name]: value });

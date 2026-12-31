@@ -1,12 +1,9 @@
 import { renderBrowser } from './profiles.js';
-import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings } from './reporting.js';
+import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
 
 const STATUS_BADGE = 'In development: validation ongoing';
-const methodBadge = id => ['PL-TT-WELCH-01', 'PL-PROP-PAIRED-01'].includes(id)
-  ? 'Implemented: validation pending'
-  : 'Implemented: selected checks passed';
 
 const META = {
   'PL-TT-ONE-01': { label: 'One group against a target value (one-sample t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', 'Signed standardized difference d = (mean − reference) / SD'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
@@ -38,7 +35,7 @@ function clearResults() {
   ['kpi-grid', 'caveat-flags', 'curve-container', 'interpretation-content', 'report-preview', 'code-preview']
     .forEach(id => $(id).replaceChildren());
   $('curve-table').querySelector('tbody').replaceChildren();
-  $('method-status-badge').textContent = methodBadge(state.methodId);
+  $('method-status-badge').textContent = METHOD_BADGE;
   $('interpretation-content').textContent = 'No result. Correct the inputs on the Calculator tab.';
   $('report-preview').textContent = 'No result. Correct the inputs on the Calculator tab.';
   setExport(false);
@@ -152,7 +149,7 @@ function renderOutputs() {
   setExport(true);
   const { id, p, ep, ss, n, nTotal, adj, curve } = state.result;
   const warnings = evaluateWarnings({ methodId: id, params: p, ss, adjustments: state.adjustments, adj });
-  $('method-status-badge').textContent = methodBadge(id);
+  $('method-status-badge').textContent = METHOD_BADGE;
   $('caveat-flags').innerHTML = warnings.map(v => '<div class="caveat"><strong>' + v.label + '</strong>: ' + v.message + '</div>').join('');
   $('interpretation-content').innerHTML = buildInterpretationHtml({ methodId: id, methodLabel: META[id].label, params: ep, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments });
   $('report-preview').textContent = buildReportText({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) });

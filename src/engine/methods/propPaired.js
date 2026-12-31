@@ -1,6 +1,11 @@
 import { assertPowerAboveAlpha, assertProbabilityOpen01, PowerLabError } from '../errors.js';
 import { logGamma, regularizedIncompleteBeta, normalQuantile } from '../math/special.js';
 
+// Conditional exact McNemar test. Two-sided p-value is twice the smaller tail.
+// Foundational test reference: McNemar (1947).
+// No published source has been identified for this exact conditional power and
+// sample-size calculation. Derivation: docs/statistical_methods_register.md.
+
 function validateAlternative(alternative) {
   if (!['two-sided', 'greater', 'less'].includes(alternative)) {
     throw new PowerLabError('DOMAIN_ERROR', 'alternative must be two-sided, greater or less.', { alternative });
@@ -142,7 +147,7 @@ export function mcnemarSampleSize({ p12, p21, power, alpha = 0.05, alternative =
 
   const pDisc = p12 + p21;
   const q = p12 / pDisc;
-  const tooLarge = () => new PowerLabError('NON_CONVERGENCE', `This design needs more than ${maxPairs.toLocaleString('en-GB')} pairs. Check that the difference between p12 and p21 is large enough to matter.`, { maxPairs });
+  const tooLarge = () => new PowerLabError('NON_CONVERGENCE', `This design needs more than ${maxPairs.toLocaleString('en-US')} pairs. Check that the difference between p12 and p21 is large enough to matter.`, { maxPairs });
   const cache = new Map();
   const conditional = (D) => {
     if (!cache.has(D)) cache.set(D, conditionalPower(D, q, alpha, alternative));

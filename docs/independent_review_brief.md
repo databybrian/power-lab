@@ -1,4 +1,4 @@
-# Power Lab — Independent Statistical Review Brief
+# Power Lab: Independent Statistical Review Brief
 
 **Purpose:** Obtain an independent statistical review before any method is described as fully validated or released for study-planning decisions.
 
@@ -9,14 +9,14 @@ Power Lab is a browser-based statistical power and sample-size calculator. The a
 | Method ID | Method | Review status |
 |---|---|---|
 | PL-TT-ONE-01 | One-sample t-test | Selected pinned reference checks passed; broader review ongoing |
-| PL-TT-WELCH-01 | Welch independent-samples t-test | Newly implemented; validation pending |
-| PL-PROP-PAIRED-01 | Conditional exact McNemar test | Newly implemented; validation pending |
+| PL-TT-WELCH-01 | Welch independent-samples t-test | Selected pinned reference checks passed; broader review ongoing |
+| PL-PROP-PAIRED-01 | Conditional exact McNemar test | Selected pinned reference checks passed; broader review ongoing |
 | PL-TT-IND-01 | Independent two-sample pooled-variance t-test | Selected pinned reference checks passed; broader review ongoing |
 | PL-TT-PAIRED-01 | Paired t-test | Selected pinned reference checks passed; broader review ongoing |
 | PL-ANOVA-1W-01 | Balanced one-way fixed-effects omnibus ANOVA | Selected pinned reference checks passed; broader review ongoing |
-| PL-PROP-2-01 | Two independent proportions using Cohen's h normal approximation | Selected pinned reference checks passed; broader review ongoing |
+| PL-PROP-2-01 | Two independent proportions, pooled-variance z-test | Selected pinned reference checks passed; broader review ongoing |
 
-Not implemented: Welch independent-samples t-test, McNemar paired binary-outcome test, and cluster-randomised-trial power planning. Their proposed specifications are in `docs/planned_method_specifications.md`.
+Not implemented: cluster-randomized-trial power planning.
 
 The generic design-effect control has been removed from the active calculators. Clustered designs are not currently supported.
 
@@ -44,13 +44,13 @@ For each implemented method, please assess:
 - Regularized incomplete beta and log-gamma functions.
 - Bisection root solver and integer sample-size verification.
 
-Please pay particular attention to tail accuracy, integration truncation, convergence behaviour, and error propagation.
+Please pay particular attention to tail accuracy, integration truncation, convergence behavior, and error propagation.
 
 ## 4. Adjustment and interpretation boundary
 
 - Attrition inflation is a separate recruitment adjustment.
 - Clustered designs are excluded from the active methods. The generic DEFF utility is not presented as a cluster-trial power method.
-- The proportion method is an arcsine/Cohen's h normal approximation without continuity correction; it is not an exact binomial method.
+- The two-proportion method is a z-test with pooled variance under the null, separate variances under the alternative and no continuity correction; it is not an exact binomial method.
 - The one-way ANOVA calculation is balanced and omnibus only.
 - The independent t-test is pooled-variance, not Welch.
 - The paired t-test counts complete pairs.

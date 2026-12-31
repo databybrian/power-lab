@@ -2,6 +2,9 @@ import { ceilSafe } from '../round.js';
 import { assertAlternative, assertFinitePositive, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
 import { noncentralTCdf, solveMonotoneRoot, tQuantile } from '../math/special.js';
 
+// Independent t-test, pooled variance: noncentral t, df = n1 + n2 - 2.
+// Foundational: Student (1908). Calculation: Cohen (1988).
+
 export function ttIndPower({n1,n2,d,alpha=0.05,alternative='two-sided'}) {
   if(!Number.isInteger(n1)||n1<2||!Number.isInteger(n2)||n2<2) throw new PowerLabError('DOMAIN_ERROR','n1 and n2 must be integers >= 2.',{n1,n2});
   assertFinitePositive(d,'d'); assertProbabilityOpen01(alpha,'alpha'); assertAlternative(alternative);

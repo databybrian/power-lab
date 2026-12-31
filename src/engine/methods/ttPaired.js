@@ -1,6 +1,9 @@
 import { assertAlternative, assertFinitePositive, assertProbabilityOpen01, assertPowerAboveAlpha, PowerLabError } from '../errors.js';
 import { noncentralTCdf, solveMonotoneRoot, tQuantile } from '../math/special.js';
 
+// Paired t-test on within-pair differences: noncentral t, df = pairs - 1.
+// Foundational: Student (1908). Calculation: Cohen (1988).
+
 export function ttPairedPower({n,dz,alpha=0.05,alternative='two-sided'}) {
   if(!Number.isInteger(n)||n<2) throw new PowerLabError('DOMAIN_ERROR','n must be an integer >= 2.',{n});
   assertFinitePositive(dz,'dz');assertProbabilityOpen01(alpha,'alpha');assertAlternative(alternative);

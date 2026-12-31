@@ -1,6 +1,6 @@
-# Power Lab — Statistical Methods Register
+# Power Lab: Statistical Methods Register
 
-**Current status:** Seven methods implemented; the one-sample t-test has passed selected pinned checks; broader review is ongoing. Selected R/Python reference checks and browser smoke tests have passed. Stage 5 numerical-boundary and assumption remediation is in progress. No method has independent statistical sign-off.
+**Current status:** Seven methods implemented. Selected R and Python reference checks, generated-code checks and browser smoke tests have passed. Broader numerical-boundary and assumption review is ongoing. No method has independent statistical sign-off.
 
 ## 1. Current method inventory
 
@@ -12,11 +12,33 @@
 | `PL-TT-IND-01` | Independent two-sample t-test | Pooled-variance noncentral t | Independent observations, equal population variances, common SD, specified allocation |
 | `PL-TT-PAIRED-01` | Paired t-test | Noncentral t on within-pair differences | Correct pairing; independent pairs; inference based on distribution of differences |
 | `PL-ANOVA-1W-01` | One-way fixed-effects ANOVA | Noncentral F, balanced groups | Independent observations, common within-group variance, equal group sizes; omnibus test only |
-| `PL-PROP-2-01` | Two independent proportions | Pooled-variance z-test (Fleiss, Tytun & Ury, 1980) | Independent groups; no continuity correction; approximation, not exact binomial inference |
+| `PL-PROP-2-01` | Two independent proportions | Pooled-variance z-test | Independent groups; no continuity correction; approximation, not exact binomial inference |
 
-Planned but not implemented: none of the three currently prioritised additions remains unimplemented; the methods still require their own validation and independent review.
-- `PL-PROP-PAIRED-01`: McNemar paired binary-outcome test.
-- A separate cluster-randomised-trial method, after its design and inference assumptions are specified.
+Not implemented: a cluster-randomized-trial method, which needs its own design and inference assumptions first.
+
+### 1.1 References by method
+
+| Method | Calculation reference | Foundational test reference | Software verification |
+|---|---|---|---|
+| One-sample t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
+| Independent t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
+| Paired t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
+| Welch | Satterthwaite (1946), degrees of freedom | Welch (1947) | R powerSurvEpi 0.1.5; independently verified numerical implementation |
+| One-way ANOVA | Cohen (1988) | Fisher (1925) | R pwr 1.3-0; Python statsmodels |
+| Two independent proportions | Fleiss, Levin & Paik (2003), subject to formula confirmation | No separate foundational reference listed | R stats; Python statsmodels |
+| McNemar | No published source has been identified for this exact conditional power and sample-size calculation. | McNemar (1947) | R exact calculation (Exact 3.3); independent Python verification |
+
+The independent Python calculations (`scripts/validate_statsmodels.py` for Welch, `scripts/validate_mcnemar.py`) were written for this project. They are verification evidence, not external methodological citations.
+
+Full citations for the references above:
+
+- Student (1908). The probable error of a mean. *Biometrika*, 6(1), 1–25. https://doi.org/10.1093/biomet/6.1.1
+- Welch, B. L. (1947). The generalization of "Student's" problem when several different population variances are involved. *Biometrika*, 34(1–2), 28–35. https://doi.org/10.1093/biomet/34.1-2.28
+- Satterthwaite, F. E. (1946). An approximate distribution of estimates of variance components. *Biometrics Bulletin*, 2(6), 110–114. https://doi.org/10.2307/3002019
+- Fisher, R. A. (1925). *Statistical methods for research workers*. Oliver and Boyd. https://www.yorku.ca/pclassic/Fisher/Methods/index.htm
+- Cohen, J. (1988). *Statistical power analysis for the behavioral sciences* (2nd ed.). Lawrence Erlbaum. https://doi.org/10.4324/9780203771587
+- Fleiss, J. L., Levin, B., & Paik, M. C. (2003). *Statistical methods for rates and proportions* (3rd ed.). Wiley. https://doi.org/10.1002/0471445428
+- McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. *Psychometrika*, 12(2), 153–157. https://doi.org/10.1007/BF02295996
 
 ## 2. Method specifications
 
@@ -47,7 +69,7 @@ Planned but not implemented: none of the three currently prioritised additions r
 - Effect size: `d = (mean1 - mean2) / common within-group SD`.
 - Allocation ratio: `k = n2 / n1`.
 - One-sided direction: positive d represents `mean1 > mean2`; this direction must be visible to users.
-- Excludes unequal variances, Welch inference, paired observations and cluster-randomised inference.
+- Excludes unequal variances, Welch inference, paired observations and cluster-randomized inference.
 
 ### 2.4 PL-TT-PAIRED-01 — Paired t-test
 
@@ -68,23 +90,46 @@ Planned but not implemented: none of the three currently prioritised additions r
 - Sampling distribution under the alternative: noncentral F.
 - Degrees of freedom: `df1 = groups - 1`, `df2 = groups * (n_per_group - 1)`.
 - Noncentrality: `lambda = N * f^2`, where `N = groups * n_per_group`.
-- Effect size: Cohen's f under the common within-group variance parameterisation.
+- Effect size: Cohen's f under the common within-group variance parameterization.
 - Balanced group sizes only.
 - Omnibus power does not establish power for pairwise contrasts or multiplicity-adjusted comparisons.
 
-### 2.6 PL-PROP-PAIRED-01 — Conditional exact McNemar test
+### 2.6 PL-PROP-PAIRED-01: Conditional exact McNemar test
 
-- Test: conditional exact McNemar test for paired binary outcomes.
-- Inputs: discordant joint probabilities p12 and p21, with p12 + p21 <= 1.
-- Conditions on the number of discordant pairs; the conditional success probability under the alternative is p12 / (p12 + p21).
-- Two-sided p-value uses the square / two-tail convention; one-sided alternatives greater and less are supported with direction checks.
-- Sample-size unit: complete pairs. Power is discrete and the exact test may be conservative.
-- Marginal pre/post proportions alone are insufficient; the discordance structure is required.
+**References.** McNemar (1947) is the foundational reference for the test. It is not the source of the conditional power calculation below. No published source has been identified for this exact conditional power and sample-size calculation.
+
+**Inputs.** Discordant joint probabilities p12 (first condition success, second failure) and p21 (the reverse), with p12 + p21 <= 1; number of pairs n; alpha; alternative. Marginal pre/post proportions alone are not enough.
+
+**Derivation.**
+
+1. The number of discordant pairs D follows Binomial(n, p12 + p21).
+2. Given D, the number of pairs of the first discordant type, X, follows Binomial(D, q), where q = p12 / (p12 + p21).
+3. The test conditions on D. Under the null hypothesis, X follows Binomial(D, 0.5).
+4. Conditional power is the probability, under q, that X falls in the rejection region for that D.
+5. Power = sum over D = 1 to n of P(D) × conditional power(D). D = 0 contributes nothing.
+
+**Two-sided convention.** The p-value is twice the smaller tail ("square" or "two-tail"). With lower critical value c, the largest value with 2 × P(X <= c) <= alpha under the null, the test rejects when X <= c or X >= D - c. If no such c exists, conditional power is 0.
+
+**One-sided alternatives.** "greater" (p12 > p21) rejects in the upper tail at alpha; "less" (p12 < p21) rejects in the lower tail at alpha. The direction of the inputs must match.
+
+**Handling of discordant pairs.** Concordant pairs do not enter the test statistic. They matter only through n, which sets the distribution of D.
+
+**Numerical treatment.** Terms with P(D) below 1e-17 are skipped. Power is not monotone in n because the test is discrete. The search returns the first n that reaches the target, starting at 2 pairs, or at about 95% of a normal approximation when that approximation exceeds 1,000 pairs (stepping down first if the start already reaches the target). It stops at 50,000 pairs. The test may be conservative.
+
+**Numerical verification.** Two pinned cases, each at alpha 0.05 and target power 0.80, compared with `Exact::power.paired.test` (version 3.3, `method="CM"`, `tsmethod="square"`) and with an independent SciPy calculation (tolerance 1e-8 in the Python script):
+
+| p12 | p21 | Alternative | Pairs | Achieved power | One pair fewer |
+|---|---|---|---|---|---|
+| 0.15 | 0.45 | two-sided | 56 | 0.805395 | 55 |
+| 0.45 | 0.15 | greater | 44 | 0.800963 | 43 |
+
+These two cases do not cover the whole input domain.
 
 ### 2.7 PL-PROP-2-01: Two independent proportions
 
 - Method: two-sample z-test, pooled variance under the null, separate variances under the alternative, no continuity correction.
-- Source: Fleiss, J. L., Tytun, A., & Ury, H. K. (1980). Biometrics, 36, 343-346; Fleiss, Levin & Paik (2003), Statistical Methods for Rates and Proportions, 3rd ed. Formula confirmed from secondary descriptions; the originals still need to be read.
+- Calculation reference: Fleiss, Levin & Paik (2003), subject to formula confirmation. The formula has been checked against secondary descriptions; the original has not been read.
+- Additional source: Fleiss, J. L., Tytun, A., & Ury, H. K. (1980). A simple approximation for calculating sample sizes for comparing independent proportions. *Biometrics*, 36(2), 343–346.
 - References: R `stats::power.prop.test(strict=TRUE)` (equal groups); statsmodels `power_proportions_2indep` (equal and unequal groups).
 - Allocation ratio `k = n2 / n1`. One-sided tests run in the direction of the proportions entered.
 - Warning when any expected event or non-event count is below 5.
@@ -96,14 +141,14 @@ Planned but not implemented: none of the three currently prioritised additions r
 - Sample-size outputs are rounded conservatively to admissible whole analysis units, then achieved power is recalculated.
 - For allocation ratios, report the actual integer group sizes and actual achieved power after allocation rounding.
 - Attrition inflation is `ceil(n / (1-r))`, for `0 <= r < 1`.
-- The generic DEFF `1 + (m - 1) * ICC` is only a simplified equal-cluster-size recruitment inflation. It is not a cluster-randomised-trial power method and does not handle few-cluster degrees of freedom, arm-specific cluster allocation, unequal cluster sizes or complex hierarchies.
+- The generic DEFF `1 + (m - 1) * ICC` is only a simplified equal-cluster-size recruitment inflation. It is not a cluster-randomized-trial power method and does not handle few-cluster degrees of freedom, arm-specific cluster allocation, unequal cluster sizes or complex hierarchies.
 - A cluster-adjusted recruitment target must not be described as a recalculated clustered-test power result.
 
-## 4. Source attribution policy
+## 4. Source attribution policy and additional sources
 
-Sources must be method-specific and cited only for claims they support.
+Sources must be method-specific and cited only for claims they support. The list below holds background sources beyond the references in section 1.1.
 
-- Cohen, J. (1988). *Statistical Power Analysis for the Behavioral Sciences* (2nd ed.). Lawrence Erlbaum Associates. Conventional effect-size definitions; contextual labels are not universal substantive thresholds.
+- Cohen (1988), section 1.1: conventional effect-size labels are not universal substantive thresholds.
 - Chow, S.-C., Shao, J., & Wang, H. (2008). *Sample Size Calculations in Clinical Research* (2nd ed.). Chapman & Hall/CRC.
 - Lakens, D. (2022). Sample size justification. *Collabra: Psychology*, 8(1), 33267. https://doi.org/10.1525/collabra.33267
 - Faul, F., Erdfelder, E., Lang, A.-G., & Buchner, A. (2007). G*Power 3. *Behavior Research Methods*, 39, 175–191. https://doi.org/10.3758/BF03193146
@@ -116,7 +161,7 @@ Sources must be method-specific and cited only for claims they support.
 A method is not “Validated” until:
 1. Its specification and supported domain are approved.
 2. Numerical boundary, monotonicity, rounding and invalid-input tests pass.
-3. Independent reference comparisons pass under equivalent parameterisations.
+3. Independent reference comparisons pass under equivalent parameterizations.
 4. Generated code and report outputs are consistent.
 5. Assumptions, warnings and exclusions are documented.
 6. An independent statistical reviewer has reviewed the method and any discrepancies.

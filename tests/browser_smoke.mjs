@@ -62,7 +62,23 @@ try {
 
   await page.locator('#method-select').selectOption('PL-TT-WELCH-01');
   if (!(await page.locator('#caveat-flags').innerText()).includes('Welch approximation')) throw new Error('Welch approximation warning missing.');
-  if (!(await page.locator('#report-preview').innerText()).includes('noncentral-t approximation')) throw new Error('Welch approximation is not explained in the report.');
+  if (!(await page.locator('#report-preview').innerText()).includes('approximated with a noncentral t distribution')) throw new Error('Welch approximation is not explained in the report.');
+
+  for (const id of ['PL-TT-ONE-01', 'PL-TT-IND-01', 'PL-TT-WELCH-01', 'PL-TT-PAIRED-01', 'PL-ANOVA-1W-01', 'PL-PROP-2-01', 'PL-PROP-PAIRED-01']) {
+    await page.locator('#method-select').selectOption(id);
+    const text = await page.locator('#report-preview').innerText();
+    for (const heading of ['Formulation:', '## References', '### Calculation reference', '### Foundational test reference', '### Software verification']) {
+      if (!text.includes(heading)) throw new Error(`Report for ${id} is missing: ${heading}`);
+    }
+    if ((await page.locator('#method-status-badge').innerText()).includes('pending')) throw new Error('Outdated pending status for ' + id);
+  }
+  await page.locator('#tab-start').click();
+  await page.locator('[data-method-id="PL-PROP-PAIRED-01"]').click();
+  await page.locator('#mp-references-details summary').click();
+  const references = await page.locator('#mp-references').innerText();
+  if (!references.includes('No published source has been identified for this exact conditional power and sample-size calculation.')) throw new Error('McNemar calculation reference wording is missing.');
+  if ((await page.locator('#mp-references a[href="https://doi.org/10.1007/BF02295996"]').count()) !== 1) throw new Error('McNemar foundational link is missing.');
+  await page.locator('#tab-calculator').click();
 
   await page.locator('#method-select').selectOption('PL-TT-ONE-01');
   const oneEffect = page.locator('label.field').filter({ hasText: 'Signed standardized difference' }).locator('input');
