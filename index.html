@@ -486,6 +486,14 @@
       <div id="single" class="card" hidden>
         <label class="field"><span>Calculation</span><select id="single-method"></select></label>
         <div id="single-inputs" class="input-stack"></div>
+        <details class="tool" id="design"><summary>Sampling design: clusters, population, strata</summary>
+          <label class="field"><span>People sampled per cluster (average)</span><input type="number" id="d-m" min="1" step="1"><small class="help">Choice. Leave blank if you are not sampling through clusters such as schools or villages.</small></label>
+          <label class="field"><span>Intracluster correlation (ICC)</span><input type="number" id="d-icc" min="0" max="1" step="0.01"><small class="help">Evidence. How alike people in one cluster are, from a pilot or a similar study. No default.</small></label>
+          <label class="field"><span>Variation in cluster size (CV)</span><input type="number" id="d-cv" min="0" step="0.1"><small class="help">Evidence. SD of cluster sizes divided by their mean. Blank means equal sizes.</small></label>
+          <label class="field" id="d-pop"><span>Population size</span><input type="number" id="d-n" min="2" step="1"><small class="help">Evidence. Enter only if the population is small enough that the sample is a sizable share of it.</small></label>
+          <label class="field"><span>Strata</span><textarea id="d-strata" rows="4"></textarea><small class="help" id="d-format"></small></label>
+          <label class="field" id="d-method-field"><span>Allocation across strata</span><select id="d-method"><option value="proportional">Proportional to size</option><option value="neyman">Neyman: size and spread</option></select></label>
+        </details>
         <div id="single-out" aria-live="polite"></div>
         <div id="single-chart"><div id="single-curve"></div><p class="help" id="single-curve-note"></p><details class="tool" id="single-table"></details></div>
         <details class="tool"><summary>I already know my sample size</summary><label class="field"><span>Participants</span><input type="number" id="single-n" min="2" step="1"></label><p id="single-known" aria-live="polite"></p></details>

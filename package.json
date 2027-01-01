@@ -4,6 +4,6 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test:engine": "node --check src/ui/app.js && node --check src/ui/reporting.js && node --check src/math/special.js && node tests/stage3_engine_checks.js && node tests/stage4_validation_matrix.js && node tests/stage5_boundary_tests.js && node tests/stage6_one_sample_tests.js && node tests/stage6_welch_tests.js && node tests/stage6_mcnemar_tests.js && node tests/stage6_adjustment_allocation_tests.js && node tests/single_group_tests.js"
+    "test:engine": "node --check src/ui/app.js && node --check src/ui/reporting.js && node --check src/math/special.js && node tests/stage3_engine_checks.js && node tests/stage4_validation_matrix.js && node tests/stage5_boundary_tests.js && node tests/stage6_one_sample_tests.js && node tests/stage6_welch_tests.js && node tests/stage6_mcnemar_tests.js && node tests/stage6_adjustment_allocation_tests.js && node tests/single_group_tests.js && node tests/sampling_tests.js"
   }
 }

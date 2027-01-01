@@ -2,6 +2,8 @@
 import { singleSampleSize, singleFixed, singleCurve } from '../engine/methods/single.js';
 import { singleCode } from './single-code.js';
 import { setSlug } from './report.js';
+import { planDesign, effectiveSize } from '../engine/sampling/design.js';
+import { readDesign, resetDesign, stepsHtml, stepLines, designNotes, strataHtml, strataLines, DESIGN_REFS } from './design.js';
 
 const COMMON = { alpha: ['Alpha', 0.05, 'Choice. 0.05 gives 95% confidence.'], r: ['Non-response', 0, 'Evidence. Share you expect not to respond, from 0 to less than 1.'] };
 const M = {
@@ -23,8 +25,10 @@ const pct = v => (v * 100).toFixed(1) + '%';
 const values = Object.fromEntries(Object.entries(M).map(([id, m]) => [id, Object.fromEntries(Object.entries({ ...m.fields, ...COMMON }).map(([k, f]) => [k, f[1]]))]));
 let id = 'mean';
 
-function drawSingle(x, n) {
-  const box = $('single-curve'), points = singleCurve(id, x, n), power = id === 'bench';
+function drawSingle(x, base, d, n) {
+  const box = $('single-curve'), power = id === 'bench';
+  const moved = k => k === base ? n : planDesign(k, { cluster: d.cluster, N: d.N }).analyze;
+  const points = [...new Map(singleCurve(id, x, base).map(v => [moved(v.n), { n: moved(v.n), y: v.y }])).values()].sort((a, b) => a.n - b.n);
   const show = v => power ? pct(v) : id === 'prop' ? '± ' + (v * 100).toFixed(2) + ' points' : '± ' + v.toFixed(3);
   const tick = v => power ? Math.round(v * 100) + '%' : id === 'prop' ? (v * 100).toFixed(1) : v.toFixed(2);
   const w = Math.max(280, box.clientWidth || 600), h = 260, L = 48, R = 14, T = 14, B = 44;
@@ -46,30 +50,41 @@ function drawSingle(x, n) {
   $('single-chart').hidden = false;
 }
 
+function singleFixedValue(x, n, deff, N) {
+  const f = singleFixed(id, x, Math.floor(effectiveSize(n, { deff, N }) + 1e-9));
+  return id === 'bench' ? f.power : f.margin;
+}
+
 function render() {
   const x = values[id], m = M[id], out = $('single-out');
   try {
     if (Object.values(x).some(Number.isNaN)) throw new Error('Fill in every input with a number.');
     if (!(x.r >= 0 && x.r < 1)) throw new Error('Enter non-response as a decimal below 1, for example 0.10.');
-    const res = singleSampleSize(id, x), recruit = Math.ceil(res.n / (1 - x.r) - 1e-9);
-    const got = id === 'bench' ? ['Achieved power', pct(res.achieved)] : ['Margin of error', id === 'prop' ? '± ' + (res.achieved * 100).toFixed(2) + ' points' : '± ' + res.achieved.toFixed(4)];
-    const cards = [['Participants needed', num(res.n)], got, ['Number to approach', num(recruit)]];
+    const res = singleSampleSize(id, x), d = readDesign(id);
+    const plan = planDesign(res.n, { ...d, r: x.r }), recruit = plan.approach;
+    const achieved = d.on ? singleFixedValue(x, plan.analyze, plan.deff, d.N) : res.achieved;
+    const got = id === 'bench' ? ['Achieved power', pct(achieved)] : ['Margin of error', id === 'prop' ? '± ' + (achieved * 100).toFixed(2) + ' points' : '± ' + achieved.toFixed(4)];
+    const cards = [['Participants needed', num(plan.analyze)], got, ['Number to approach', num(recruit)]];
+    if (d.cluster) cards.push(['Clusters', num(plan.clusters)]);
     const warn = (id === 'prop' && Math.min(res.n * x.p, res.n * (1 - x.p)) <= 5) || (id === 'bench' && Math.min(res.n * x.p0, res.n * (1 - x.p0)) <= 5) ? 'Expected counts are 5 or fewer, so the normal approximation is unreliable here.' : '';
     let known = '';
     const n = $('single-n').value;
     if (n) {
-      const f = singleFixed(id, x, Number(n));
-      known = id === 'bench' ? `Power with this sample: ${pct(f.power)}. Smallest effect detectable at your target power: ${f.detectable === null ? 'not reachable' : 'a proportion of ' + f.detectable.toFixed(4)}.`
-        : `Margin of error with this sample: ± ${id === 'prop' ? (f.margin * 100).toFixed(2) + ' points' : f.margin.toFixed(4)}.`;
+      const worth = d.on ? Math.floor(effectiveSize(Number(n), { deff: plan.deff, N: d.N }) + 1e-9) : Number(n);
+      if (d.on && !(worth >= 2)) throw new Error('This sample is too small for the design entered.');
+      const f = singleFixed(id, x, worth);
+      known = (d.on ? `Worth ${num(worth)} simple-random-sample participants. ` : '') + (id === 'bench' ? `Power with this sample: ${pct(f.power)}. Smallest effect detectable at your target power: ${f.detectable === null ? 'not reachable' : 'a proportion of ' + f.detectable.toFixed(4)}.`
+        : `Margin of error with this sample: ± ${id === 'prop' ? (f.margin * 100).toFixed(2) + ' points' : f.margin.toFixed(4)}.`);
     }
-    out.innerHTML = `<div class="single-cards">${cards.map(c => `<div class="kpi"><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div><p class="help">${warn}</p><p class="help">${SAMPLING}</p>`;
+    out.innerHTML = `<div class="single-cards">${cards.map(c => `<div class="kpi"><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div>${d.on ? stepsHtml(plan, d, x.r) : ''}${strataHtml(plan)}<p class="help">${warn}</p>${designNotes(plan, d, x.r).map(t => `<p class="help">${t}</p>`).join('')}`;
     $('single-known').textContent = known;
-    const result = `You need ${num(res.n)} participants in the analysis. ${got[0]}: ${got[1]}.${x.r > 0 ? ` Allowing for ${+(x.r * 100).toFixed(1)}% non-response, approach ${num(recruit)}.` : ''}`;
-    const inputs = Object.entries({ ...m.fields, ...COMMON }).map(([k, f]) => `- ${f[0]}: ${x[k]}`);
-    $('interpretation-content').innerHTML = `<h3>What the result means</h3><p>${result}</p><h3>Assumptions and why they matter</h3><ul>${[...m.assume, SAMPLING].map(a => `<li>${a}</li>`).join('')}</ul>`;
-    $('report-preview').textContent = ['# Power Lab planning report', '## Study and method', m.name, m.formula, '## Inputs and assumptions', inputs.join('\n'), m.assume.map(a => `- ${a}`).join('\n'), '## Results', result, known, '## Limitations', SAMPLING, warn, 'Bias and measurement error are not corrected by a larger sample.', '## References and software', m.ref, 'Calculation checked with SciPy 1.17.0.', `Validation status: ${STATUS}`].filter(Boolean).join('\n\n');
-    const files = singleCode(id, m.name, x);
-    drawSingle(x, res.n);
+    const result = `You need ${num(plan.analyze)} participants in the analysis. ${got[0]}: ${got[1]}.${x.r > 0 ? ` Allowing for ${+(x.r * 100).toFixed(1)}% non-response, approach ${num(recruit)}.` : ''}${d.cluster ? ` Sample ${num(plan.clusters)} clusters of ${d.cluster.m}, ${num(plan.planned)} people in total.` : ''}`;
+    const notes = designNotes(plan, d, x.r);
+    const inputs = [...Object.entries({ ...m.fields, ...COMMON }).map(([k, f]) => `- ${f[0]}: ${x[k]}`), ...d.lines];
+    $('interpretation-content').innerHTML = `<h3>What the result means</h3><p>${result}</p><h3>Assumptions and why they matter</h3><ul>${[...m.assume, ...notes].map(a => `<li>${a}</li>`).join('')}</ul>`;
+    $('report-preview').textContent = ['# Power Lab planning report', '## Study and method', m.name, m.formula, '## Inputs and assumptions', inputs.join('\n'), m.assume.map(a => `- ${a}`).join('\n'), '## Results', result, known, d.on ? '## How the number was built' : '', d.on ? stepLines(plan, d, x.r).join('\n') : '', plan.rows ? strataLines(plan).join('\n') : '', '## Limitations', notes.join('\n'), warn, 'Bias and measurement error are not corrected by a larger sample.', '## References and software', m.ref, d.on ? DESIGN_REFS(d).join('\n') : '', 'Calculation checked with SciPy 1.17.0.', `Validation status: ${STATUS}`].filter(Boolean).join('\n\n');
+    const files = singleCode(id, m.name, x, d.on ? { ...d, r: x.r } : null);
+    drawSingle(x, res.n, d, plan.analyze);
     for (const l of ['r', 'py']) {
       $(`code-${l}`).textContent = files[l];
       $(`explain-${l}`).textContent = m.formula;
@@ -90,6 +105,8 @@ function inputs() {
 $('single-method').innerHTML = Object.entries(M).map(([k, m]) => `<option value="${k}">${m.name}</option>`).join('');
 $('single-method').addEventListener('change', e => { id = e.target.value; $('single-n').value = ''; inputs(); render(); });
 $('single-n').addEventListener('input', render);
+$('design').addEventListener('input', render);
+$('design').addEventListener('change', render);
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
   const on = b.dataset.mode === 'one';
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
@@ -105,7 +122,7 @@ inputs();
 export const SINGLE_NAMES = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m.name]));
 export function openSingle(method, example) {
   id = method;
-  if (example) values[id] = { ...values[id], ...example, r: 0 };
+  if (example) { values[id] = { ...values[id], ...example, r: 0 }; resetDesign(); }
   $('single-method').value = id;
   $('single-n').value = '';
   inputs();
