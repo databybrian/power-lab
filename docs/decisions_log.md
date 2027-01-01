@@ -29,3 +29,4 @@
 | All rights reserved | See LICENSE |
 | Development warning sits in the README | Review status stays on About and in reports |
 | planned_method_specifications.md archived | Superseded by expansion_architecture.md |
+| Batch 03 design effect applies to the three One group calculations only | Group comparisons need per-group worked values first |

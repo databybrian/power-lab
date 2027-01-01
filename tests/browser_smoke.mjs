@@ -179,6 +179,37 @@ try {
     if (!(await page.locator('#single-out').innerText()).includes(n)) throw new Error(`${id} example did not load.`);
     if (await page.locator('#single-curve svg').count() !== 1 || await page.locator('#single-table tr.is-required').count() !== 1) throw new Error(`${id} curve is missing.`);
   }
+  // Sampling design: agreed worked values, strata, errors.
+  await page.locator('#tab-start').click();
+  await page.locator('[data-method-id="prop"]').click();
+  await page.locator('#mp-try-example').click();
+  await page.locator('#design summary').click();
+  await page.locator('#d-m').fill('20');
+  if (!(await page.locator('#single-out').innerText()).includes('both people per cluster and the ICC')) throw new Error('Cluster size without ICC was not rejected.');
+  await page.locator('#d-icc').fill('0.05');
+  await page.locator('[data-k="r"]').fill('0.1');
+  const cards = async () => (await page.locator('.single-cards b').allInnerTexts()).join(' ');
+  const clustered = await cards();
+  if (!/^751 .* 835 42$/.test(clustered)) throw new Error('Clustered worked value is wrong: ' + clustered);
+  await page.locator('#d-n').fill('2000');
+  if (!/^547 .* 608 31$/.test(await cards())) throw new Error('Finite population worked value is wrong: ' + await cards());
+  await page.locator('#d-n').fill('');
+  await page.locator('#d-strata').fill('North, 4000, 0.5\nSouth, 3000, 0.2\n<b>East, 2000, 0.3');
+  await page.locator('#d-method').selectOption('neyman');
+  if (await page.locator('#single-out .curve-scroll tbody tr').count() !== 3 || await page.locator('#single-out tbody b').count()) throw new Error('Strata table is wrong.');
+  const shown = await page.locator('.single-cards b').first().innerText();
+  if (!(await page.locator('#single-curve-note').innerText()).startsWith(`n = ${shown}:`)) throw new Error('Curve marker and card disagree with strata.');
+  await page.setViewportSize({ width: 360, height: 800 });
+  if (await page.locator('#single-out .curve-scroll').evaluate(e => e.scrollWidth > e.clientWidth + 1)) throw new Error('Strata table is clipped at 360px.');
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.locator('#tab-report').click();
+  const planned = await page.locator('#report-preview').innerText();
+  for (const want of ['How the number was built', 'Stratum North', 'Eldridge', 'STAT 506']) if (!planned.includes(want)) throw new Error('Report is missing ' + want);
+  if (!(await page.evaluate(() => document.getElementById('code-py').textContent)).includes('PLAN')) throw new Error('Design steps are missing from the code.');
+  await page.locator('#tab-calculator').click();
+  await page.locator('#single-method').selectOption('bench');
+  if (await page.locator('#d-pop').isVisible() || await page.locator('#d-method-field').isVisible()) throw new Error('Target test must not offer population size or Neyman.');
+
   await page.locator('#tab-report').click();
   const [oneFile] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-download-md').click()]);
   if (oneFile.suggestedFilename() !== 'power-lab-proportion-against-target.md') throw new Error('Wrong one-group report file name: ' + oneFile.suggestedFilename());

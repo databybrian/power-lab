@@ -91,4 +91,5 @@ main.on-about>:not(#about),.about-off{display:none!important}
 
 /* One-group mode */
 .calc-grid[hidden]{display:none!important}#single{max-width:640px;margin:0 auto}#single .field{display:block;margin-bottom:12px}#single input,#single select{width:100%;min-height:44px;box-sizing:border-box}
+#single textarea{width:100%;box-sizing:border-box;font:inherit;background:#0b1113;color:inherit;border:1px solid #1f2d32;border-radius:8px;padding:10px}.steps,#single-out table{width:100%;border-collapse:collapse;font-family:inherit}#single-out .curve-scroll th,#single-out .curve-scroll td{padding:6px 4px;font-family:inherit;font-size:.85rem;text-align:left}.steps th,.steps td{font-family:inherit!important}.steps th{text-align:left;font-weight:400}.steps th,.steps td{padding:4px 0;border-bottom:1px solid #1f2d32}.steps td{text-align:right}
 .single-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin:14px 0}.single-cards .kpi small{display:block}.single-cards .kpi b{font-size:1.35rem}

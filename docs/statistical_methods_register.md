@@ -178,3 +178,14 @@ src/engine/methods/single.js. Selected checks passed (pinned values matched SciP
 | Proportion against a target | two-sided normal approximation | NIST e-Handbook 7.2.4.2 | 0.5 vs 0.6, 80% power: 194 |
 
 January 1, 2027: curves and Start here profiles added for these three. Generated R and Python are compared with the calculator by tests/single_codegen.mjs.
+
+## Batch 03: sampling design for One group calculations (January 1, 2027)
+src/engine/sampling/design.js. Order: n, design effect, finite population correction, allocation, non-response, whole clusters. Not reviewed by a statistician.
+| Step | Formula | Source | Pinned value |
+|---|---|---|---|
+| Design effect | 1 + ((CV^2 + 1)m - 1) x ICC | Eldridge, Ashby and Kerry 2006 (original still to be read) | n 385, ICC 0.05, m 20, 10% non-response: analyze 751, approach 835, 42 clusters |
+| Finite population (estimates only) | n / (1 + (n - 1)/N) | Penn State STAT 415, 6.3 | same with N 2000: 547, 608, 31 |
+| Proportional allocation | n x Nh / N | Penn State STAT 506, lesson 6 | 400 over 4000/3000/2000/1000: 160, 120, 80, 40 |
+| Neyman allocation | n x Nh Sh / sum(Nk Sk) | Penn State STAT 506, lesson 6 (optimal, equal cost) | SD .5/.4/.45/.3: 182, 110, 82, 28 |
+
+Conventions: m is people sampled per cluster; each stratum is rounded up; no minimum number of clusters is set (needs a source). Group comparisons have no design effect.
