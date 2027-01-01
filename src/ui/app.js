@@ -1,6 +1,7 @@
+import { interpretationHtml } from './interpret.js';
 import { HELP, friendlyError, drawCurve, renderHelper, updateFixed } from './calc.js';
 import { renderBrowser } from './profiles.js';
-import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
+import { buildReferenceCode, buildReportText, evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
 
@@ -152,7 +153,7 @@ function renderOutputs() {
   const warnings = evaluateWarnings({ methodId: id, params: p, ss, adjustments: state.adjustments, adj });
   $('method-status-badge').textContent = METHOD_BADGE;
   $('caveat-flags').innerHTML = warnings.map(v => '<div class="caveat"><strong>' + v.label + '</strong>: ' + v.message + '</div>').join('');
-  $('interpretation-content').innerHTML = buildInterpretationHtml({ methodId: id, methodLabel: META[id].label, params: ep, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments });
+  $('interpretation-content').innerHTML = interpretationHtml({ methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r });
   $('report-preview').textContent = buildReportText({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) });
   $('code-preview').textContent = buildReferenceCode({ methodId: id, params: ep, ss, adjustments: state.adjustments });
   const pairs = id.includes('PAIRED');

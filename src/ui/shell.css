@@ -72,3 +72,11 @@ main.on-about>:not(#about),.about-off{display:none!important}
 .tool[open]{padding-bottom:10px}.tool .field{margin-bottom:8px}
 .tool-btn{min-height:44px;padding:0 16px;border-radius:8px;border:0;background:#0d9488;color:#041012;font-weight:600}.tool-btn:disabled{opacity:.45}
 .ab-kofi{margin:24px 0 8px;padding:16px;border:1px solid #1f2d32;border-radius:10px;background:#0b1113}
+
+/* Motto and Interpretation */
+.hl-motto{margin-left:auto;font-size:15px;font-weight:600;letter-spacing:.06em;color:#c9bdf0;white-space:nowrap}
+.hl-motto+.about-link{margin-left:16px}
+@media(max-width:720px){.hbar .hin{flex-wrap:wrap}.hl-motto{order:3;flex-basis:100%;margin:0;font-size:13px}.hl-motto+.about-link{margin-left:auto}}
+#interpretation-content h3{margin:22px 0 6px;font-size:1.05rem}#interpretation-content h3:first-child{margin-top:0}
+.checks label{display:flex;gap:10px;align-items:center;min-height:44px}.checks input{width:20px;height:20px;flex:none}
+.reading{overflow-wrap:anywhere}.reading a{color:#2dd4bf}
