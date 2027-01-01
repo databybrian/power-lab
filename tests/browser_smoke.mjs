@@ -140,7 +140,7 @@ try {
   await page.locator('#tab-report').click();
   const report = await page.locator('#report-preview').innerText();
   if (!report.includes('Base analyzable sample') || !report.includes('Recruitment target') || !report.includes('Achieved power at rounded base sample')) throw new Error('Report is missing sample-size, power or recruitment information.');
-  const generatedCode = await page.locator('#code-preview').innerText();
+  const generatedCode = await page.evaluate(() => document.getElementById('code-r').textContent + document.getElementById('code-py').textContent);
   if (!generatedCode.includes('power_at') || !generatedCode.includes('power_proportions_2indep') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
     page.waitForEvent('download'),

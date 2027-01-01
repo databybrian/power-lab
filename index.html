@@ -558,18 +558,33 @@
     <section id="panel-report" class="tab-panel" role="tabpanel" aria-labelledby="tab-report" hidden>
       <div class="card">
         <div class="card-header">
-          <h2>Methods Report &amp; Reproducible Code</h2>
+          <h2>Report and code</h2>
+        </div>
+        <div class="subtabs"><button type="button" data-sub="report" aria-pressed="true">Report</button><button type="button" data-sub="r" aria-pressed="false">R code</button><button type="button" data-sub="py" aria-pressed="false">Python code</button></div>
+        <p class="muted-sm">
+          Status notice: selected reference checks have passed for all seven methods. No statistician outside the build has reviewed them. Review assumptions and limitations before using results in a study.
+        </p>
+        <div data-pane="report">
           <div class="btn-row">
             <button type="button" id="btn-copy-report" class="btn-secondary">Copy report</button>
             <button type="button" id="btn-download-md" class="btn-secondary">Export .md</button>
           </div>
+          <pre id="report-preview" class="code-block"></pre>
         </div>
-        <p class="muted-sm">
-          Status notice: selected reference checks have passed for all seven methods. No statistician outside the build has reviewed them. Review assumptions and limitations before using results in a study.
-        </p>
-        <pre id="report-preview" class="code-block"></pre>
-        <h3>Executable R / Python Reference Code</h3>
-        <pre id="code-preview" class="code-block"></pre>
+        <div data-pane="r" hidden>
+          <p class="code-note">Reference code: use it to check the calculation with published software. It is not the code the browser runs.</p>
+          <p id="explain-r"></p>
+          <p class="muted-sm" id="versions-r"></p>
+          <div class="btn-row"><button type="button" class="tool-btn" data-copy="r">Copy code</button><button type="button" class="tool-btn" data-save="r">Download .R</button></div>
+          <pre id="code-r" class="code-block" aria-label="R code"></pre>
+        </div>
+        <div data-pane="py" hidden>
+          <p class="code-note">Reference code: use it to check the calculation with published software. It is not the code the browser runs.</p>
+          <p id="explain-py"></p>
+          <p class="muted-sm" id="versions-py"></p>
+          <div class="btn-row"><button type="button" class="tool-btn" data-copy="py">Copy code</button><button type="button" class="tool-btn" data-save="py">Download .py</button></div>
+          <pre id="code-py" class="code-block" aria-label="Python code"></pre>
+        </div>
       </div>
     </section>
   <section id="about" hidden>

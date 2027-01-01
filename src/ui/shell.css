@@ -80,3 +80,9 @@ main.on-about>:not(#about),.about-off{display:none!important}
 #interpretation-content h3{margin:22px 0 6px;font-size:1.05rem}#interpretation-content h3:first-child{margin-top:0}
 .checks label{display:flex;gap:10px;align-items:center;min-height:44px}.checks input{width:20px;height:20px;flex:none}
 .reading{overflow-wrap:anywhere}.reading a{color:#2dd4bf}
+
+/* Report and code subtabs */
+.subtabs{display:flex;gap:6px;margin:8px 0}.subtabs button{flex:1;min-height:44px;border:1px solid #3b2f5e;border-radius:8px;background:transparent;color:#c9bdf0;cursor:pointer}
+.subtabs button[aria-pressed="true"]{background:#4c3a78;color:#fff}
+#panel-report .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#panel-report .btn-row button{min-height:44px}
+#panel-report pre{white-space:pre-wrap;overflow-wrap:anywhere}

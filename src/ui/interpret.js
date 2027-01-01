@@ -3,7 +3,7 @@ import { referencesHtml } from './references.js';
 
 const IND = 'Observations or pairs must be independent.';
 const NORMAL = 'Roughly normal data is assumed, which matters most in small samples.';
-const ASSUME = {
+export const ASSUME = {
   'PL-TT-ONE-01': ['The reference value is treated as fixed. If it is itself an estimate, this sample may be too small.', IND, NORMAL],
   'PL-TT-IND-01': ['Equal population variances are assumed. If spreads differ a lot, consider Welch.', IND, NORMAL],
   'PL-TT-WELCH-01': ['Power is an approximation. Poor SD estimates can change the sample size considerably.', IND, NORMAL],
@@ -21,7 +21,7 @@ const CHECKS = [
   'Have you considered clustering, repeated measurements or other design features?',
   'Does the planned analysis match the assumptions used in the calculation?'
 ];
-const LIMITS = [
+export const LIMITS = [
   'Power does not guarantee a statistically significant result.',
   'Power does not represent the probability that a conclusion is correct.',
   'Increasing sample size does not correct selection bias, confounding or poor measurement.',

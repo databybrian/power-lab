@@ -1,7 +1,8 @@
 import { interpretationHtml } from './interpret.js';
+import { renderReport } from './report.js';
 import { HELP, friendlyError, drawCurve, renderHelper, updateFixed } from './calc.js';
 import { renderBrowser } from './profiles.js';
-import { buildReferenceCode, buildReportText, evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
+import { evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
 
@@ -34,7 +35,7 @@ function showError(e) {
 }
 
 function clearResults() {
-  ['kpi-grid', 'caveat-flags', 'curve-container', 'interpretation-content', 'report-preview', 'code-preview']
+  ['kpi-grid', 'caveat-flags', 'curve-container', 'interpretation-content', 'report-preview', 'code-r', 'code-py']
     .forEach(id => $(id).replaceChildren());
   $('curve-table').querySelector('tbody').replaceChildren();
   $('method-status-badge').textContent = METHOD_BADGE;
@@ -46,6 +47,7 @@ function clearResults() {
 function setExport(on) {
   $('btn-copy-report').disabled = !on;
   $('btn-download-md').disabled = !on;
+  document.querySelectorAll('[data-copy], [data-save]').forEach(b => { b.disabled = !on; });
   $('btn-copy-report').textContent = 'Copy report';
 }
 
@@ -154,8 +156,7 @@ function renderOutputs() {
   $('method-status-badge').textContent = METHOD_BADGE;
   $('caveat-flags').innerHTML = warnings.map(v => '<div class="caveat"><strong>' + v.label + '</strong>: ' + v.message + '</div>').join('');
   $('interpretation-content').innerHTML = interpretationHtml({ methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r });
-  $('report-preview').textContent = buildReportText({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) });
-  $('code-preview').textContent = buildReferenceCode({ methodId: id, params: ep, ss, adjustments: state.adjustments });
+  renderReport({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) }, { methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
   const pairs = id.includes('PAIRED');
   const cards = [[pairs ? 'Complete pairs needed' : 'Participants needed', nTotal]];
   if (id === 'PL-ANOVA-1W-01') cards.push(['Participants per group', ss.nPerGroup + ' × ' + p.groups + ' groups']);
