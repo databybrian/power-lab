@@ -30,7 +30,7 @@ const temp = await mkdtemp(resolve(tmpdir(), 'power-lab-browser-'));
 try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   if (!response?.ok()) throw new Error('Application did not load successfully.');
-  if ((await page.locator('.method-item-btn').count()) !== 7) throw new Error('Start here must list seven methods.');
+  if ((await page.locator('.method-item-btn').count()) !== 10) throw new Error('Start here must list ten methods.');
   await page.locator('[data-method-id="PL-TT-IND-01"]').click();
   await page.locator('#mp-try-example').click();
   if (!(await page.locator('#kpi-grid').innerText()).includes('128')) throw new Error('Example did not load into the calculator.');
@@ -167,6 +167,24 @@ try {
       .slice(0, 20));
     throw new Error('Mobile layout overflows horizontally: ' + JSON.stringify({ layout, offenders }));
   }
+
+  // One group: profiles, curves, report and file name.
+  await page.setViewportSize({ width: 1365, height: 900 });
+  await page.locator('#tab-start').click();
+  for (const [id, n] of [['mean', '64'], ['prop', '385'], ['bench', '194']]) {
+    await page.locator('#tab-start').click();
+    await page.locator(`[data-method-id="${id}"]`).click();
+    if (!(await page.locator('#mp-example-facts').innerText()).includes(`${n} participants`)) throw new Error(`${id} profile example is wrong.`);
+    await page.locator('#mp-try-example').click();
+    if (!(await page.locator('#single-out').innerText()).includes(n)) throw new Error(`${id} example did not load.`);
+    if (await page.locator('#single-curve svg').count() !== 1 || await page.locator('#single-table tr.is-required').count() !== 1) throw new Error(`${id} curve is missing.`);
+  }
+  await page.locator('#tab-report').click();
+  const [oneFile] = await Promise.all([page.waitForEvent('download'), page.locator('#btn-download-md').click()]);
+  if (oneFile.suggestedFilename() !== 'power-lab-proportion-against-target.md') throw new Error('Wrong one-group report file name: ' + oneFile.suggestedFilename());
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.locator('#tab-calculator').click();
+  if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) throw new Error('One-group mode overflows at 360px.');
 
   const visible = await page.evaluate(() => [document.title, document.body.textContent, ...[...document.querySelectorAll('option, optgroup')].map((o) => o.label)].join(' '));
   if (/\u2014|PL-[A-Z]|\bW-[A-Z]|DOMAIN_ERROR/.test(visible.replace(/import [^;]+;/g, ''))) throw new Error('Method codes or long dashes are visible on the page.');

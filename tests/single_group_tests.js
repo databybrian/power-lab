@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import { singleSampleSize, singleFixed } from '../src/engine/methods/single.js';
+const a = { alpha: 0.05 };
+assert.equal(singleSampleSize('mean', { ...a, sd: 2, margin: 0.5 }).n, 64);
+assert.equal(singleSampleSize('prop', { ...a, p: 0.5, margin: 0.05 }).n, 385);
+assert.equal(singleSampleSize('prop', { ...a, p: 0.3, margin: 0.05 }).n, 323);
+const b = { ...a, p0: 0.5, p1: 0.6, power: 0.8 };
+assert.equal(singleSampleSize('bench', b).n, 194);
+assert.ok(Math.abs(singleFixed('bench', b, 200).detectable - 0.5985) < 1e-4);
+assert.throws(() => singleSampleSize('bench', { ...b, p1: 0.5 }), /must be different/);
+console.log('single group checks passed');
