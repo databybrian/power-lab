@@ -54,3 +54,14 @@ summary { line-height: 44px; }
 .example .btn-secondary { margin-top: 10px; }
 .method > .use-method { border-color: #7c5cbf; margin-top: 4px; }
 @media (max-width: 720px) { .method .use-method { width: 100%; } }
+
+/* About page, same pattern as Benchmark Lab */
+.about-link{margin-left:auto;margin-right:8px;border:1px solid #7c5cbf;border-radius:8px;color:#f1f5f9;text-decoration:none;font-size:.85rem;display:inline-flex;align-items:center;min-height:44px;padding:0 14px}
+main.on-about>:not(#about),.about-off{display:none!important}
+#about{max-width:760px;margin:0 auto;line-height:1.6;color:#e2e8f0}
+#about h2{font:700 1.7rem/1.15 Archivo,sans-serif;margin:4px 0}#about h3{margin:28px 0 8px;font-size:1.1rem}
+#about a{color:#2dd4bf}#about .about-back{display:inline-block;padding:10px 0}
+.ab-hero{background:linear-gradient(135deg,#2b1b4d,#140d26);border:1px solid #3b2f5e;border-radius:14px;padding:18px;margin-bottom:16px}
+.ab-eye{font-size:.8rem;font-weight:600;color:#c9bdf0;margin:0}.ab-meta{font-size:.82rem;color:#94a3b8}
+.ab-methods{list-style:none;padding:0}.ab-methods button{width:100%;text-align:left;margin:4px 0;padding:10px 14px;background:#0b1113;color:#e2e8f0;border:1px solid #1f2d32;border-radius:10px;cursor:pointer;font:inherit}
+.ab-methods b{display:block;color:#2dd4bf}

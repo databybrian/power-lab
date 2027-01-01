@@ -27,7 +27,7 @@ export const METHOD_SOURCES = Object.freeze({
   'PL-TT-WELCH-01': {
     formulation: 'Welch unequal-variances t-test, two-sided. Power is approximated with a noncentral t distribution and Welch-Satterthwaite degrees of freedom.',
     calculation: SATTERTHWAITE, foundational: WELCH,
-    software: [{ text: 'R powerSurvEpi', url: 'https://CRAN.R-project.org/package=powerSurvEpi' }, { text: 'Independently verified numerical implementation' }],
+    software: [{ text: 'R powerSurvEpi', url: 'https://CRAN.R-project.org/package=powerSurvEpi' }, { text: 'Independent Python verification (our own script)' }],
   },
   'PL-TT-PAIRED-01': {
     formulation: 'Paired t-test on within-pair differences. Power uses the noncentral t distribution with n − 1 degrees of freedom, where n is the number of pairs.',

@@ -11,7 +11,7 @@ Power Lab is a browser-based planning tool in development for researchers, monit
 | Method | Calculation |
 |---|---|
 | One group against a target value | One-sample t-test, noncentral t |
-| Two separate groups, similar spread | Independent t-test with pooled variance, noncentral t |
+| Two separate groups, equal variances | Independent t-test with pooled variance, noncentral t |
 | Two separate groups, different spread | Welch t-test, two-sided, noncentral t approximation with Welch-Satterthwaite degrees of freedom |
 | Same people measured twice | Paired t-test on within-pair differences, noncentral t |
 | Three or more groups | Balanced one-way ANOVA omnibus F-test, noncentral F |

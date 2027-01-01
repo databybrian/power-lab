@@ -292,6 +292,7 @@
         <span class="hl-sep"></span>
         <a class="hl-by" href="https://axorient.co.ke/"><img src="./assets/axorient/axorient-mark.svg" width="22" height="22" alt="" /><span>An Axorient<br />product</span></a>
       </div>
+      <a class="about-link" href="#about">About</a>
       <span class="status-badge status-pending" id="global-status-badge">In development: validation ongoing</span>
     </div>
   </header>
@@ -345,7 +346,7 @@
                 </li>
                 <li>
                   <button type="button" class="method-item-btn" role="option" data-method-id="PL-TT-IND-01" data-design="means" aria-selected="false">
-                    <span class="method-item-title">Two separate groups, similar spread</span>
+                    <span class="method-item-title">Two separate groups, equal variances</span>
                     <span class="method-item-sub">Independent t-test</span>
                   </button>
                 </li>
@@ -477,7 +478,7 @@
             <select id="method-select">
               <optgroup label="Means">
                 <option value="PL-TT-ONE-01">One group against a target value (one-sample t-test)</option>
-                <option value="PL-TT-IND-01">Two separate groups, similar spread (independent t-test)</option>
+                <option value="PL-TT-IND-01">Two separate groups, equal variances (independent t-test)</option>
                 <option value="PL-TT-WELCH-01">Two separate groups, different spread (Welch t-test)</option>
                 <option value="PL-TT-PAIRED-01">Same people measured twice (paired t-test)</option>
                 <option value="PL-ANOVA-1W-01">Three or more groups (one-way ANOVA)</option>
@@ -562,17 +563,51 @@
           </div>
         </div>
         <p class="muted-sm">
-          Status notice: Some methods have passed selected independent reference checks; the Welch and McNemar checks are still pending. This is not exhaustive validation; review assumptions and limitations before using results in a study.
+          Status notice: selected reference checks have passed for all seven methods. No statistician outside the build has reviewed them. Review assumptions and limitations before using results in a study.
         </p>
         <pre id="report-preview" class="code-block"></pre>
         <h3>Executable R / Python Reference Code</h3>
         <pre id="code-preview" class="code-block"></pre>
       </div>
     </section>
+  <section id="about" hidden>
+<p><a class="about-back" href="#">‹ Back</a></p>
+<header class="ab-hero"><p class="ab-eye">About Power Lab</p><h2>Planning with statistical clarity</h2></header>
+<p>Power Lab helps researchers, program teams, monitoring and evaluation practitioners, and students estimate the sample sizes needed for different statistical comparisons. It brings together commonly used statistical methods in one accessible interface, allowing users to specify a research scenario, explore the assumptions behind a calculation, and understand what the resulting sample size and statistical power mean.</p>
+<h3>Why Power Lab?</h3>
+<p>Sample-size calculations are an important part of research planning, but the numbers are only meaningful when the method matches the research question and study design.</p>
+<p>Different comparisons require different statistical approaches. Comparing the mean of one group with a reference value is not the same as comparing two independent groups, measuring change in the same participants, or comparing proportions.</p>
+<p>Power Lab was developed to make these distinctions easier to navigate, while making the underlying assumptions and limitations more visible.</p>
+<h3>What it helps you do</h3>
+<ul><li>Estimate the sample size required for a specified statistical power.</li><li>Explore how effect size, significance level and allocation influence sample requirements.</li><li>Account for expected attrition when estimating recruitment targets.</li><li>Examine achieved power after sample-size rounding.</li><li>Understand the assumptions and limitations associated with each method.</li><li>Generate calculation reports and corresponding R and Python code for further use and verification.</li></ul>
+<h3>Statistical methods</h3>
+<p>Power Lab currently covers seven methods:</p>
+<ul class="ab-methods"><li><button type="button" data-about-method="PL-TT-ONE-01"><b>One-sample t-test</b><span>One group compared with a reference mean</span></button></li><li><button type="button" data-about-method="PL-TT-IND-01"><b>Independent-samples t-test</b><span>Means of two independent groups, assuming equal variances</span></button></li><li><button type="button" data-about-method="PL-TT-WELCH-01"><b>Welch’s t-test</b><span>Means of two independent groups without assuming equal variances</span></button></li><li><button type="button" data-about-method="PL-TT-PAIRED-01"><b>Paired t-test</b><span>Mean differences in paired or repeated measurements</span></button></li><li><button type="button" data-about-method="PL-ANOVA-1W-01"><b>One-way ANOVA</b><span>Means across three or more independent groups</span></button></li><li><button type="button" data-about-method="PL-PROP-2-01"><b>Two independent proportions</b><span>Comparison of binary outcome proportions between two independent groups</span></button></li><li><button type="button" data-about-method="PL-PROP-PAIRED-01"><b>McNemar’s test</b><span>Paired binary outcomes, using an exact conditional approach</span></button></li></ul>
+<p>These methods are not interchangeable. The appropriate choice depends on the outcome being measured, the structure of the data and the research question.</p>
+<h3>How to use the results</h3>
+<p>A sample-size estimate is a planning input, not a guarantee of study quality or a successful result.</p>
+<p>Statistical power describes the probability of detecting an effect of a specified size under the assumptions used in the calculation, when that effect is present. It does not represent the probability that a research conclusion is correct.</p>
+<p>Results should therefore be considered alongside the study design, the plausibility of the assumed effect size, the quality of measurement, the analysis plan and the practical realities of recruitment and follow-up.</p>
+<h3>Important limitations</h3>
+<p>Power Lab provides calculations for specified statistical models and assumptions. It does not replace a complete statistical analysis plan or specialist methodological review.</p>
+<p>In particular:</p>
+<ul><li>Incorrect or unrealistic effect-size assumptions can produce misleading sample estimates.</li><li>Bias, confounding, measurement error and non-representative sampling are not corrected by increasing sample size.</li><li>Inflating recruitment targets for expected attrition does not eliminate attrition bias.</li><li>More complex designs, including cluster-randomized studies and complex survey designs, require additional considerations beyond the methods currently available.</li><li>Calculations should be checked against the intended analysis and the requirements of the study.</li></ul>
+<h3>Transparency and reproducibility</h3>
+<p>Power Lab is designed to make its calculations easier to inspect and reproduce.</p>
+<p>Where available, the application presents the statistical method, input assumptions, calculation results, achieved power after rounding, recruitment adjustments, and generated R and Python code.</p>
+<p>Its numerical methods and outputs are subject to ongoing validation against established statistical software and reference implementations. The presence of a method in the application should not, by itself, be interpreted as independent validation or endorsement for every possible study scenario.</p>
+<h3>Developed by AXORIENT</h3>
+<p>Power Lab is part of AXORIENT’s work to develop practical digital tools that make analytical methods and structured information more accessible and useful.</p>
+<p>AXORIENT brings together data, technology, research and analytical thinking to build solutions that help people understand problems, make informed decisions and put evidence to practical use.</p>
+<p><b>Structure. Direction. Practical solutions.</b></p>
+<p class="ab-meta">AXORIENT · Practical digital tools</p>
+<p class="ab-meta">In development, January 2027 · <a href="https://github.com/databybrian/power-lab/blob/main/docs/statistical_methods_register.md" target="_blank" rel="noopener">Validation status</a></p>
+</section>
   </main>
 
   <footer class="axf"><img src="./assets/power-lab-mark.svg" width="28" height="28" alt="" /><span>Power Lab is an <a href="https://axorient.co.ke/">Axorient</a> product • Practical solutions • © 2026</span></footer>
 
   <script type="module" src="./src/ui/app.js"></script>
+<script type="module" src="./src/ui/about.js"></script>
 </body>
 </html>
