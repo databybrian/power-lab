@@ -1,5 +1,5 @@
 import { interpretationHtml } from './interpret.js';
-import { renderReport } from './report.js';
+import { renderReport, getSlug } from './report.js';
 import { HELP, friendlyError, drawCurve, renderHelper, updateFixed } from './calc.js';
 import { renderBrowser } from './profiles.js';
 import { evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
@@ -223,7 +223,7 @@ $('btn-download-md').addEventListener('click', () => {
   const url = URL.createObjectURL(new Blob([$('report-preview').textContent], { type: 'text/markdown;charset=utf-8' }));
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'power-lab-' + META[state.methodId].label.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + '.md';
+  a.download = 'power-lab-' + getSlug().replace(/[^a-z0-9]+/g, '-').replace(/-$/, '') + '.md';
   a.click();
   URL.revokeObjectURL(url);
 });

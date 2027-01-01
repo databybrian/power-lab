@@ -176,3 +176,5 @@ src/engine/methods/single.js. Selected checks passed (pinned values matched SciP
 | Estimate an average | smallest n with t × SD / √n ≤ margin | Penn State STAT 800, 4.6.4 | SD 2, margin 0.5: 64 |
 | Estimate a percentage | ceil(z² p(1−p) / margin²) | Penn State STAT 500, lesson 5 | p 0.5, margin 0.05: 385 |
 | Proportion against a target | two-sided normal approximation | NIST e-Handbook 7.2.4.2 | 0.5 vs 0.6, 80% power: 194 |
+
+January 1, 2027: curves and Start here profiles added for these three. Generated R and Python are compared with the calculator by tests/single_codegen.mjs.

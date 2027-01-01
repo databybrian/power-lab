@@ -325,7 +325,7 @@
         <div class="design-guide" role="group" aria-label="Filter by study design">
           <span class="design-guide-label">What are you comparing?</span>
           <button type="button" class="design-chip" data-design-filter="all" aria-pressed="true">All methods</button>
-          <button type="button" class="design-chip" data-design-filter="one" aria-pressed="false">One group against a target</button>
+          <button type="button" class="design-chip" data-design-filter="one" aria-pressed="false">One group</button>
           <button type="button" class="design-chip" data-design-filter="two" aria-pressed="false">Two separate groups</button>
           <button type="button" class="design-chip" data-design-filter="paired" aria-pressed="false">Same people measured twice</button>
           <button type="button" class="design-chip" data-design-filter="three" aria-pressed="false">Three or more groups</button>
@@ -368,6 +368,12 @@
                     <span class="method-item-sub">One-way ANOVA</span>
                   </button>
                 </li>
+                <li>
+                  <button type="button" class="method-item-btn" role="option" data-method-id="mean" aria-selected="false">
+                    <span class="method-item-title">Estimate an average</span>
+                    <span class="method-item-sub">One group, margin of error</span>
+                  </button>
+                </li>
               </ul>
             </div>
 
@@ -384,6 +390,18 @@
                   <button type="button" class="method-item-btn" role="option" data-method-id="PL-PROP-PAIRED-01" data-design="proportions" aria-selected="false">
                     <span class="method-item-title">Same people measured twice</span>
                     <span class="method-item-sub">McNemar test</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="method-item-btn" role="option" data-method-id="prop" aria-selected="false">
+                    <span class="method-item-title">Estimate a percentage</span>
+                    <span class="method-item-sub">One group, margin of error</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="method-item-btn" role="option" data-method-id="bench" aria-selected="false">
+                    <span class="method-item-title">One proportion against a target</span>
+                    <span class="method-item-sub">One group, normal approximation</span>
                   </button>
                 </li>
               </ul>
@@ -469,6 +487,7 @@
         <label class="field"><span>Calculation</span><select id="single-method"></select></label>
         <div id="single-inputs" class="input-stack"></div>
         <div id="single-out" aria-live="polite"></div>
+        <div id="single-chart"><div id="single-curve"></div><p class="help" id="single-curve-note"></p><details class="tool" id="single-table"></details></div>
         <details class="tool"><summary>I already know my sample size</summary><label class="field"><span>Participants</span><input type="number" id="single-n" min="2" step="1"></label><p id="single-known" aria-live="polite"></p></details>
       </div>
       <div class="calc-grid">
@@ -631,6 +650,5 @@
 
   <script type="module" src="./src/ui/app.js"></script>
 <script type="module" src="./src/ui/about.js"></script>
-<script type="module" src="./src/ui/single.js"></script>
 </body>
 </html>

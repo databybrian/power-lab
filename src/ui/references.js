@@ -48,6 +48,15 @@ export const METHOD_SOURCES = Object.freeze({
     foundational: MCNEMAR,
     software: [{ text: 'R exact calculation', url: 'https://search.r-project.org/CRAN/refmans/Exact/html/power.paired.test.html' }, { text: 'Independent Python verification' }],
   },
+  mean: { formulation: 'Smallest n where the t confidence interval half-width, t × SD / √n, is no more than the margin of error.',
+    calculation: { text: 'Penn State STAT 800, lesson 4.6.4, sample size computation.', url: 'https://online.stat.psu.edu/stat800/lesson/4/4.6/4.6.4' },
+    foundational: { text: 'No separate foundational reference listed.' }, software: [{ text: 'Python SciPy' }] },
+  prop: { formulation: 'Normal approximation: n = z² p(1 − p) / margin², rounded up.',
+    calculation: { text: 'Penn State STAT 500, lesson 5, confidence intervals.', url: 'https://online.stat.psu.edu/stat500/Lesson05' },
+    foundational: { text: 'No separate foundational reference listed.' }, software: [{ text: 'Python SciPy' }] },
+  bench: { formulation: 'Two-sided normal approximation with the target variance under the null and the expected variance under the alternative.',
+    calculation: { text: 'NIST/SEMATECH e-Handbook of Statistical Methods, 7.2.4.2.', url: 'https://itl.nist.gov/div898/handbook/prc/section2/prc242.htm' },
+    foundational: { text: 'No separate foundational reference listed.' }, software: [{ text: 'Python SciPy' }] },
 });
 
 const HEADINGS = [['calculation', 'Calculation reference'], ['foundational', 'Foundational test reference'], ['software', 'Software verification']];

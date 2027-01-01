@@ -1,5 +1,6 @@
 // "One group" mode of the Calculator. Writes its own results, interpretation, report and code.
-import { singleSampleSize, singleFixed } from '../engine/methods/single.js';
+import { singleSampleSize, singleFixed, singleCurve } from '../engine/methods/single.js';
+import { singleCode } from './single-code.js';
 import { setSlug } from './report.js';
 
 const COMMON = { alpha: ['Alpha', 0.05, 'Choice. 0.05 gives 95% confidence.'], r: ['Non-response', 0, 'Evidence. Share you expect not to respond, from 0 to less than 1.'] };
@@ -22,19 +23,27 @@ const pct = v => (v * 100).toFixed(1) + '%';
 const values = Object.fromEntries(Object.entries(M).map(([id, m]) => [id, Object.fromEntries(Object.entries({ ...m.fields, ...COMMON }).map(([k, f]) => [k, f[1]]))]));
 let id = 'mean';
 
-function code(x) {
-  const head = `# Power Lab | Plan with evidence | An Axorient product.\n\n# Method: ${M[id].name}\n# Reference code. It is not the code the browser runs.\n`;
-  const R = {
-    mean: `n <- 2\nwhile (qt(1 - ${x.alpha}/2, n - 1) * ${x.sd} / sqrt(n) > ${x.margin}) n <- n + 1\nprint(n)`,
-    prop: `n <- max(2, ceiling(qnorm(1 - ${x.alpha}/2)^2 * ${x.p} * (1 - ${x.p}) / ${x.margin}^2))\nprint(n)`,
-    bench: `power_at <- function(n) {\n  a <- qnorm(1 - ${x.alpha}/2) * sqrt(${x.p0} * (1 - ${x.p0}))\n  d <- (${x.p1} - ${x.p0}) * sqrt(n)\n  q <- sqrt(${x.p1} * (1 - ${x.p1}))\n  pnorm((d - a) / q) + pnorm((-d - a) / q)\n}\nn <- 2\nwhile (power_at(n) < ${x.power}) n <- n + 1\nprint(c(n, power_at(n)))`
-  }[id];
-  const py = {
-    mean: `from math import sqrt\nfrom scipy.stats import t\n\nn = 2\nwhile t.ppf(1 - ${x.alpha}/2, n - 1) * ${x.sd} / sqrt(n) > ${x.margin}:\n    n += 1\nprint("RESULT", n)`,
-    prop: `from math import ceil\nfrom scipy.stats import norm\n\nn = max(2, ceil(norm.ppf(1 - ${x.alpha}/2)**2 * ${x.p} * (1 - ${x.p}) / ${x.margin}**2))\nprint("RESULT", n)`,
-    bench: `from math import sqrt\nfrom scipy.stats import norm\n\ndef power_at(n):\n    a = norm.ppf(1 - ${x.alpha}/2) * sqrt(${x.p0} * (1 - ${x.p0}))\n    d = (${x.p1} - ${x.p0}) * sqrt(n)\n    q = sqrt(${x.p1} * (1 - ${x.p1}))\n    return norm.cdf((d - a) / q) + norm.cdf((-d - a) / q)\n\nn = 2\nwhile power_at(n) < ${x.power}:\n    n += 1\nprint("RESULT", n)`
-  }[id];
-  return { r: `${head}\n${R}\n`, py: `${head}\n${py}\n` };
+function drawSingle(x, n) {
+  const box = $('single-curve'), points = singleCurve(id, x, n), power = id === 'bench';
+  const show = v => power ? pct(v) : id === 'prop' ? '± ' + (v * 100).toFixed(2) + ' points' : '± ' + v.toFixed(3);
+  const tick = v => power ? Math.round(v * 100) + '%' : id === 'prop' ? (v * 100).toFixed(1) : v.toFixed(2);
+  const w = Math.max(280, box.clientWidth || 600), h = 260, L = 48, R = 14, T = 14, B = 44;
+  const lo = points[0].n, hi = points.at(-1).n, top = power ? 1 : Math.max(...points.map(v => v.y), x.margin) * 1.05;
+  const X = v => L + (v - lo) / Math.max(1, hi - lo) * (w - L - R), Y = v => T + (1 - v / top) * (h - T - B);
+  const text = (a, b, c, anchor = 'middle', extra = '') => `<text x="${a}" y="${b}" text-anchor="${anchor}" fill="#cbd5e1" font-size="11" ${extra}>${c}</text>`;
+  const line = (x1, y1, x2, y2, c, dash = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-dasharray="${dash}"/>`;
+  const target = power ? x.power : x.margin, at = points.find(v => v.n === n).y;
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const v = top * i / 4; g += line(L, Y(v), w - R, Y(v), '#1f2d32') + text(L - 6, Y(v) + 4, tick(v), 'end'); }
+  for (let i = 0; i < 5; i++) { const v = Math.round(lo + i * (hi - lo) / 4); g += text(X(v), h - B + 16, v, i === 4 ? 'end' : 'middle'); }
+  g += line(L, Y(target), w - R, Y(target), '#f59e0b', '6 4') + line(X(n), Y(0), X(n), Y(at), '#c9bdf0', '3 3');
+  g += `<polyline fill="none" stroke="#2dd4bf" stroke-width="2.5" points="${points.map(v => X(v.n) + ',' + Y(v.y)).join(' ')}"/><circle cx="${X(n)}" cy="${Y(at)}" r="5" fill="#c9bdf0"/>`;
+  const yName = power ? 'Statistical power' : id === 'prop' ? 'Margin of error (points)' : 'Margin of error';
+  g += text((L + w - R) / 2, h - 8, 'Analyzable participants') + text(12, (T + h - B) / 2, yName, 'middle', `transform="rotate(-90 12 ${(T + h - B) / 2})"`);
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${yName} by sample size">${g}</svg>`;
+  $('single-curve-note').textContent = `n = ${n}: ${show(at)}. Dashed line: ${power ? 'target power ' + pct(target) : 'margin you asked for, ' + show(target)}.`;
+  $('single-table').innerHTML = `<summary>Show the ${points.length} curve values</summary><div class="curve-scroll"><table><thead><tr><th>Participants</th><th>${yName}</th></tr></thead><tbody>${points.map(v => `<tr${v.n === n ? ' class="is-required"' : ''}><td>${v.n}</td><td>${show(v.y)}</td></tr>`).join('')}</tbody></table></div>`;
+  $('single-chart').hidden = false;
 }
 
 function render() {
@@ -59,7 +68,8 @@ function render() {
     const inputs = Object.entries({ ...m.fields, ...COMMON }).map(([k, f]) => `- ${f[0]}: ${x[k]}`);
     $('interpretation-content').innerHTML = `<h3>What the result means</h3><p>${result}</p><h3>Assumptions and why they matter</h3><ul>${[...m.assume, SAMPLING].map(a => `<li>${a}</li>`).join('')}</ul>`;
     $('report-preview').textContent = ['# Power Lab planning report', '## Study and method', m.name, m.formula, '## Inputs and assumptions', inputs.join('\n'), m.assume.map(a => `- ${a}`).join('\n'), '## Results', result, known, '## Limitations', SAMPLING, warn, 'Bias and measurement error are not corrected by a larger sample.', '## References and software', m.ref, 'Calculation checked with SciPy 1.17.0.', `Validation status: ${STATUS}`].filter(Boolean).join('\n\n');
-    const files = code(x);
+    const files = singleCode(id, m.name, x);
+    drawSingle(x, res.n);
     for (const l of ['r', 'py']) {
       $(`code-${l}`).textContent = files[l];
       $(`explain-${l}`).textContent = m.formula;
@@ -68,6 +78,7 @@ function render() {
     setSlug(m.slug);
   } catch (e) {
     out.innerHTML = `<p role="alert">${e.message}</p>`;
+    $('single-chart').hidden = true;
     $('single-known').textContent = '';
     for (const i of ['interpretation-content', 'report-preview', 'code-r', 'code-py']) $(i).textContent = 'Correct the inputs on the Calculator tab.';
   }
@@ -83,7 +94,23 @@ document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click'
   const on = b.dataset.mode === 'one';
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
   $('single').hidden = !on;
+  $('error-banner').hidden = true;
   document.querySelector('#panel-calculator .calc-grid').hidden = on;
-  if (on) render(); else $('tab-calculator').click();
+  $('btn-copy-report').textContent = 'Copy report';
+  if (on) { document.querySelectorAll('#btn-copy-report, #btn-download-md, [data-copy], [data-save]').forEach(e => { e.disabled = false; }); render(); } else $('tab-calculator').click();
 }));
 inputs();
+
+// Used by the method profiles on Start here.
+export const SINGLE_NAMES = Object.fromEntries(Object.entries(M).map(([k, m]) => [k, m.name]));
+export function openSingle(method, example) {
+  id = method;
+  if (example) values[id] = { ...values[id], ...example, r: 0 };
+  $('single-method').value = id;
+  $('single-n').value = '';
+  inputs();
+  document.querySelector('[data-mode="one"]').click();
+  $('tab-calculator').click();
+  render();
+  window.scrollTo(0, 0);
+}

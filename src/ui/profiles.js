@@ -1,5 +1,7 @@
 import { ENGINE_REGISTRY } from '../engine/index.js';
 import { METHOD_SOURCES, referencesHtml } from './references.js';
+import { singleSampleSize } from '../engine/methods/single.js';
+import { openSingle, SINGLE_NAMES } from './single.js';
 
 const P = {
  "PL-TT-ONE-01": {
@@ -135,13 +137,62 @@ const P = {
   "unit": "Complete household pair",
   "note": "The two proportions are households changing in opposite directions. Only these discordant pairs carry information.",
   "calc": "Discordant share = 0.08 + 0.20 = 0.28; net change = 0.12"
+ },
+ "mean": {
+  "question": "What is the average value in one population, and how precisely do you need to know it?",
+  "whenUse": "One group, a numeric outcome and a goal of estimating the average to a chosen margin of error.",
+  "whenNot": "When you are comparing groups or testing against a target, or when the outcome is yes or no.",
+  "inputs": "The expected standard deviation, the margin of error you can accept and alpha. Assumes a simple random sample and roughly normal data or a large sample.",
+  "limitations": "Clustered sampling is not yet supported. A larger sample does not correct bias or measurement error.",
+  "design": "one",
+  "setting": "Maternal health: antenatal care, rural health centers",
+  "story": "A county health team wants to report the average dietary diversity score of pregnant women attending antenatal visits.",
+  "ask": "What is the average dietary diversity score, within 0.5 food groups?",
+  "example": { "sd": 2, "margin": 0.5 },
+  "shown": "Expected SD 2.0; margin of error 0.5 food groups",
+  "unit": "Individual pregnant woman",
+  "note": "The margin of error is the half-width of the 95% confidence interval.",
+  "calc": "Smallest n where t × 2.0 / √n is no more than 0.5"
+ },
+ "prop": {
+  "question": "What percentage of one population has a characteristic, and how precisely do you need to know it?",
+  "whenUse": "One group, a yes or no outcome and a goal of estimating the percentage to a chosen margin of error.",
+  "whenNot": "When you are comparing groups or testing against a target, or when the outcome is numeric.",
+  "inputs": "The expected proportion, the margin of error you can accept and alpha. Use 0.5 if the proportion is unknown. Assumes a simple random sample from a large population.",
+  "limitations": "A normal approximation that can be unreliable near 0% or 100%. Clustered sampling is not yet supported.",
+  "design": "one",
+  "setting": "Immunization: household coverage survey",
+  "story": "A program team wants to report the percentage of children who completed their vaccination schedule.",
+  "ask": "What percentage of children completed the schedule, within 5 percentage points?",
+  "example": { "p": 0.5, "margin": 0.05 },
+  "shown": "Expected proportion 0.5; margin of error 5 percentage points",
+  "unit": "Individual child",
+  "note": "0.5 gives the largest sample, so it is the cautious choice when no estimate exists.",
+  "calc": "n = 1.96² × 0.5 × 0.5 / 0.05², rounded up"
+ },
+ "bench": {
+  "question": "Does the proportion in one group differ from a fixed target?",
+  "whenUse": "One group, a yes or no outcome and a fixed benchmark set in advance.",
+  "whenNot": "When the comparison figure is itself an estimate from another sample (use two proportions).",
+  "inputs": "The target proportion, the expected proportion, alpha and target power. Two-sided.",
+  "limitations": "A normal approximation that can be unreliable for small samples or rare events. Clustered sampling is not yet supported.",
+  "design": "one",
+  "setting": "Tuberculosis: community screening and referral",
+  "story": "A screening program has a target that 50% of households would seek screening for a persistent cough. The team expects the true figure to be nearer 60%.",
+  "ask": "Does the proportion of households willing to seek screening differ from the 50% target?",
+  "example": { "p0": 0.5, "p1": 0.6, "power": 0.8 },
+  "shown": "Target 50%; expected 60%",
+  "unit": "Individual household",
+  "note": "The target is treated as a fixed value, not a second sample.",
+  "calc": "Difference = 60% − 50% = 10 percentage points"
  }
 };
 const base = { alpha: 0.05, power: 0.8, alternative: 'two-sided' };
 
-export const PROFILES = Object.entries(P).map(([id, p]) => ({ id, ...p, example: { ...base, ...p.example } }));
+export const PROFILES = Object.entries(P).map(([id, p]) => ({ id, ...p, single: id in SINGLE_NAMES, example: { ...(id in SINGLE_NAMES ? { alpha: 0.05 } : base), ...p.example } }));
 
 export function solveExample({ id, example }) {
+  if (id in SINGLE_NAMES) return singleSampleSize(id, example);
   return ENGINE_REGISTRY[id].sampleSize(id === 'PL-TT-PAIRED-01' ? { ...example, dz: example.d } : example);
 }
 
@@ -162,15 +213,19 @@ export function renderBrowser(names, onUse) {
   function show(id) {
     const p = current = PROFILES.find(x => x.id === id);
     const s = solveExample(p);
+    const title = p.single ? SINGLE_NAMES[id] : names[id];
     items.forEach(b => b.setAttribute('aria-selected', String(b.dataset.methodId === id)));
-    $('mp-title').textContent = names[id];
+    $('mp-title').textContent = title;
     $('mp-question').textContent = p.question;
     $('mp-when-use').textContent = p.whenUse;
     $('mp-when-not').textContent = p.whenNot;
     $('mp-method-summary').textContent = METHOD_SOURCES[id].formulation;
-    const rows = [['Setting', p.setting], ['Question', p.ask], ['Inputs', p.shown],
-      ['Assumptions', 'Significance level 0.05, two-sided, 80% power, no attrition'],
-      ['Sample needed', allocation(p, s)], ['Achieved power', `${(s.achievedPower * 100).toFixed(1)}%`], ['Sample unit', p.unit]];
+    const got = !p.single ? ['Achieved power', `${(s.achievedPower * 100).toFixed(1)}%`]
+      : id === 'bench' ? ['Achieved power', `${(s.achieved * 100).toFixed(1)}%`]
+      : ['Margin of error', id === 'prop' ? `± ${(s.achieved * 100).toFixed(2)} points` : `± ${s.achieved.toFixed(3)}`];
+    const assumed = id === 'mean' || id === 'prop' ? '95% confidence, no non-response' : id === 'bench' ? 'Significance level 0.05, two-sided, 80% power, no non-response' : 'Significance level 0.05, two-sided, 80% power, no attrition';
+    const rows = [['Setting', p.setting], ['Question', p.ask], ['Inputs', p.shown], ['Assumptions', assumed],
+      ['Sample needed', p.single ? `${s.n} participants` : allocation(p, s)], got, ['Sample unit', p.unit]];
     $('mp-example-summary').textContent = p.story;
     $('mp-example-facts').innerHTML = rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('');
     $('mp-inputs').textContent = p.inputs;
@@ -193,7 +248,7 @@ export function renderBrowser(names, onUse) {
     const first = items.find(b => !b.parentElement.hidden);
     if (want !== 'all' && first) show(first.dataset.methodId);
   }));
-  $('mp-try-example').addEventListener('click', () => onUse(current.id, current.example));
-  $('mp-use-method').addEventListener('click', () => onUse(current.id, null));
+  $('mp-try-example').addEventListener('click', () => current.single ? openSingle(current.id, current.example) : onUse(current.id, current.example));
+  $('mp-use-method').addEventListener('click', () => current.single ? openSingle(current.id, null) : onUse(current.id, null));
   show(items[0].dataset.methodId);
 }

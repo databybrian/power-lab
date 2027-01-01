@@ -52,3 +52,14 @@ export function singleFixed(id, x, n) {
   }
   return { power: benchmarkPower(x.p0, x.p1, x.alpha, n), detectable };
 }
+
+// Points around n: margin of error for the two estimates, power for the target test.
+export function singleCurve(id, x, n) {
+  const lo = Math.max(2, Math.floor(n * .4)), hi = Math.min(MAX_N, Math.max(lo + 12, Math.ceil(n * 1.6)));
+  const step = Math.max(1, Math.ceil((hi - lo) / 24)), s = new Set([n]);
+  for (let k = lo; k <= hi; k += step) s.add(k);
+  return [...s].sort((a, b) => a - b).map(k => {
+    const f = singleFixed(id, x, k);
+    return { n: k, y: id === 'bench' ? f.power : f.margin };
+  });
+}
