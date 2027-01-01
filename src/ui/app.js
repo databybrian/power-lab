@@ -179,6 +179,7 @@ function selectMethodInCalculator(id, example, { resetAttrition = false } = {}) 
     $('adj-r').value = 0;
   }
   renderInputs();
+  document.querySelector('[data-mode="groups"]').click();
   calculate();
   $('tab-calculator').click();
   window.scrollTo(0, 0);
@@ -209,7 +210,7 @@ $('adj-r').addEventListener('change', () => {
   state.adjustments = { ...state.adjustments, r: Number($('adj-r').value) };
   calculate();
 });
-$('tab-calculator').addEventListener('click', () => setTimeout(calculate));
+$('tab-calculator').addEventListener('click', () => setTimeout(() => { if ($('single').hidden) calculate(); }));
 $('btn-copy-report').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('report-preview').textContent);

@@ -464,6 +464,13 @@
 
     <!-- TAB 2: CALCULATOR -->
     <section id="panel-calculator" class="tab-panel" role="tabpanel" aria-labelledby="tab-calculator" hidden>
+      <div class="subtabs" role="group" aria-label="Calculation type"><button type="button" data-mode="groups" aria-pressed="true">Compare groups</button><button type="button" data-mode="one" aria-pressed="false">One group</button></div>
+      <div id="single" class="card" hidden>
+        <label class="field"><span>Calculation</span><select id="single-method"></select></label>
+        <div id="single-inputs" class="input-stack"></div>
+        <div id="single-out" aria-live="polite"></div>
+        <details class="tool"><summary>I already know my sample size</summary><label class="field"><span>Participants</span><input type="number" id="single-n" min="2" step="1"></label><p id="single-known" aria-live="polite"></p></details>
+      </div>
       <div class="calc-grid">
         <aside class="card controls-card">
           <div class="card-header">
@@ -624,5 +631,6 @@
 
   <script type="module" src="./src/ui/app.js"></script>
 <script type="module" src="./src/ui/about.js"></script>
+<script type="module" src="./src/ui/single.js"></script>
 </body>
 </html>

@@ -168,3 +168,11 @@ A method is not “Validated” until:
 
 ## Planned methods (not implemented)
 See expansion_architecture.md. Nothing listed there is available or validated.
+
+## Batch 02: single-group planning (expansion branch, January 1, 2027)
+src/engine/methods/single.js. Selected checks passed (pinned values matched SciPy; generated Python run). Generated R not yet run. Not reviewed by a statistician.
+| Calculation | Formula | Source | Pinned value (95%) |
+|---|---|---|---|
+| Estimate an average | smallest n with t × SD / √n ≤ margin | Penn State STAT 800, 4.6.4 | SD 2, margin 0.5: 64 |
+| Estimate a percentage | ceil(z² p(1−p) / margin²) | Penn State STAT 500, lesson 5 | p 0.5, margin 0.05: 385 |
+| Proportion against a target | two-sided normal approximation | NIST e-Handbook 7.2.4.2 | 0.5 vs 0.6, 80% power: 194 |

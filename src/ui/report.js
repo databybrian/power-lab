@@ -46,6 +46,7 @@ function codeFiles(id, params, ss, adjustments) {
 }
 
 let slug = '';
+export function setSlug(s) { slug = s; }
 export function renderReport(args, result, codeParams) {
   const id = args.methodId;
   slug = NAME[id].toLowerCase().replaceAll(' ', '-');
