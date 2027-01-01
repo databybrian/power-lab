@@ -107,7 +107,7 @@ try {
   await p2.fill('0.3');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
-  if (!(await page.locator('#error-message').innerText()).includes('p1 and p2 must differ')) throw new Error('Equal proportions did not produce the expected validation error.');
+  if (!(await page.locator('#error-message').innerText()).includes('two proportions must be different')) throw new Error('Equal proportions did not produce the expected validation error.');
   await p2.fill('0.5');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
@@ -122,6 +122,7 @@ try {
 
   if (await page.locator('#adj-m').count() || await page.locator('#adj-icc').count()) throw new Error('Generic cluster adjustment controls must not be exposed in the current methods.');
   if (!(await page.locator('.adjustment-note').innerText()).includes('Clustered designs are not supported')) throw new Error('Cluster design limitation is not visible.');
+  await page.locator('details:has(#adj-r) summary').click();
   await page.locator('#adj-r').fill('0.15');
   await page.locator('#adj-r').dispatchEvent('change');
   if (await page.locator('#error-banner').isVisible()) throw new Error('Attrition adjustment failed.');
@@ -130,7 +131,7 @@ try {
   await page.locator('#adj-r').fill('1');
   await page.locator('#adj-r').dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
-  if (!(await page.locator('#error-message').innerText()).includes('Attrition rate')) throw new Error('Invalid attrition was not rejected.');
+  if (!(await page.locator('#error-message').innerText()).includes('Enter attrition')) throw new Error('Invalid attrition was not rejected.');
 
   await page.locator('#adj-r').fill('0');
   await page.locator('#adj-r').dispatchEvent('change');

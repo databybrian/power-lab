@@ -1,3 +1,4 @@
+import { HELP, friendlyError, drawCurve, renderHelper, updateFixed } from './calc.js';
 import { renderBrowser } from './profiles.js';
 import { buildInterpretationHtml, buildReferenceCode, buildReportText, evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
@@ -85,7 +86,16 @@ function renderInputs() {
       calculate();
     });
     wrap.appendChild(input);
+    const help = document.createElement('small');
+    help.className = 'help';
+    help.textContent = HELP[key === 'd' && state.methodId === 'PL-TT-PAIRED-01' ? 'dz' : key] || '';
+    wrap.appendChild(help);
     host.appendChild(wrap);
+  });
+  renderHelper(state.methodId, (key, value) => {
+    state.params[state.methodId][key] = value;
+    renderInputs();
+    calculate();
   });
   const attritionCaption = $('adj-r')?.previousElementSibling;
   if (attritionCaption) {
@@ -118,17 +128,6 @@ function grid(n) {
   return [...s].sort((a, b) => a - b);
 }
 
-function draw(points, target, n) {
-  const w = 640, h = 260, p = { top: 20, right: 24, bottom: 38, left: 48 };
-  const lo = points[0].n, hi = points[points.length - 1].n;
-  const X = x => p.left + (x - lo) / Math.max(1, hi - lo) * (w - p.left - p.right);
-  const Y = y => p.top + (1 - y) * (h - p.top - p.bottom);
-  const path = points.map((v, i) => (i ? 'L ' : 'M ') + X(v.n).toFixed(2) + ' ' + Y(v.power).toFixed(2)).join(' ');
-  const chosen = points.find(v => v.n === n) || points[points.length - 1];
-  $('curve-container').innerHTML = '<svg viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="Sample size versus power"><line x1="' + p.left + '" y1="' + p.top + '" x2="' + p.left + '" y2="' + (h - p.bottom) + '" stroke="#1e2d33"/><line x1="' + p.left + '" y1="' + (h - p.bottom) + '" x2="' + (w - p.right) + '" y2="' + (h - p.bottom) + '" stroke="#1e2d33"/><line x1="'+ p.left + '" y1="' + Y(target) + '" x2="' + (w - p.right) + '" y2="' + Y(target) + '" stroke="#f59e0b" stroke-dasharray="4 4"/><path d="' + path + '" fill="none" stroke="#0d9488" stroke-width="2.5"/><circle cx="' + X(chosen.n) + '" cy="' + Y(chosen.power) + '" r="5" fill="#0d9488"/><text x="' + (p.left + 6) + '" y="' + (Y(target) - 6) + '" fill="#f59e0b">Target ' + (target * 100).toFixed(0) + '%</text></svg>';
-  $('curve-table').querySelector('tbody').innerHTML = points.map(v => '<tr><td>' + v.n + '</td><td>' + (v.power * 100).toFixed(2) + '%</td></tr>').join('');
-}
-
 function calculate() {
   $('error-banner').hidden = true;
   try {
@@ -142,6 +141,8 @@ function calculate() {
     state.result = null;
     clearResults();
     showError(e);
+    $('error-message').textContent = friendlyError(e, state.params[state.methodId], state.adjustments.r);
+    $('fixed-out').textContent = '';
   }
 }
 
@@ -154,20 +155,14 @@ function renderOutputs() {
   $('interpretation-content').innerHTML = buildInterpretationHtml({ methodId: id, methodLabel: META[id].label, params: ep, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments });
   $('report-preview').textContent = buildReportText({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) });
   $('code-preview').textContent = buildReferenceCode({ methodId: id, params: ep, ss, adjustments: state.adjustments });
-  const allocation = id === 'PL-TT-ONE-01' ? ss.n + ' observations'
-    : id === 'PL-TT-WELCH-01' ? ss.n1 + ' + ' + ss.n2 + ' (Groups 1 + 2)'
-    : id === 'PL-PROP-PAIRED-01' ? ss.nPairs + ' complete pairs'
-    : id === 'PL-ANOVA-1W-01' ? ss.nPerGroup + ' per group × ' + p.groups + ' groups'
-    : id === 'PL-TT-PAIRED-01' ? ss.n + ' pairs'
-    : ss.n1 + ' + ' + ss.n2 + ' (Groups 1 + 2)';
-  const cards = [
-    ['Base analyzable sample', nTotal],
-    ['Allocation', allocation],
-    ['Recruitment target', adj.nRecruit],
-    ['Achieved power after rounding', (ss.achievedPower * 100).toFixed(2) + '%']
-  ];
+  const pairs = id.includes('PAIRED');
+  const cards = [[pairs ? 'Complete pairs needed' : 'Participants needed', nTotal]];
+  if (id === 'PL-ANOVA-1W-01') cards.push(['Participants per group', ss.nPerGroup + ' × ' + p.groups + ' groups']);
+  else if (ss.n1) cards.push(['Participants per group', ss.n1 + ' + ' + ss.n2]);
+  cards.push(['Achieved power', (ss.achievedPower * 100).toFixed(1) + '%'], ['Number to recruit', adj.nRecruit]);
   $('kpi-grid').innerHTML = cards.map(v => '<div class="kpi"><div class="kpi-label">' + v[0] + '</div><div class="kpi-value">' + v[1] + '</div></div>').join('');
-  draw(curve, p.power, n);
+  updateFixed(id, ep);
+  drawCurve(curve, p.power, n, ss.achievedPower);
 }
 
 function selectMethodInCalculator(id, example, { resetAttrition = false } = {}) {
@@ -212,7 +207,7 @@ $('adj-r').addEventListener('change', () => {
   state.adjustments = { ...state.adjustments, r: Number($('adj-r').value) };
   calculate();
 });
-$('btn-calculate').addEventListener('click', calculate);
+$('tab-calculator').addEventListener('click', () => setTimeout(calculate));
 $('btn-copy-report').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('report-preview').textContent);

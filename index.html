@@ -493,18 +493,18 @@
           <p class="method-full" id="method-full"></p>
 
           <div id="dynamic-inputs" class="input-stack"></div>
+          <details class="tool" id="helper"></details>
+          <details class="tool"><summary>I already know my sample size</summary><label class="field"><span id="fixed-label">Participants</span><input type="number" id="fixed-n" min="2" step="1"></label><p id="fixed-out" aria-live="polite"></p></details>
 
           <hr class="divider" />
-          <h3>Recruitment Adjustment</h3>
+          <details class="tool"><summary>Recruitment adjustment</summary>
           <div class="input-stack">
             <label class="field">
               <span>Expected attrition rate <em>r</em> (0 to &lt;1)</span>
               <input type="number" id="adj-r" min="0" max="0.99" step="0.01" value="0" />
             </label>
-          </div>
+          </div></details>
           <p class="adjustment-note">Clustered designs are not supported by the current methods. A simple design-effect multiplier does not account for arm-specific cluster allocation, few-cluster degrees of freedom or unequal cluster sizes. Do not use these calculators for cluster-randomized trials. A separate cluster-design method is planned. Attrition is applied separately to each group or analysis unit using a common rate; differential attrition is not modelled.</p>
-
-          <button type="button" id="btn-calculate" class="btn-primary">Recalculate</button>
         </aside>
 
         <div class="results-col">
@@ -516,7 +516,7 @@
             <div class="kpi-grid" id="kpi-grid"></div>
 
             <!-- Active caveat flags -->
-            <div id="caveat-flags" class="caveat-stack"></div>
+            
           </div>
 
           <div class="card chart-card">
@@ -537,6 +537,7 @@
               </div>
             </details>
           </div>
+          <div id="caveat-flags" class="caveat-stack"></div>
         </div>
       </div>
     </section>
