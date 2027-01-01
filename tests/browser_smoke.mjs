@@ -40,6 +40,8 @@ try {
   if ((await page.locator('#method-select').inputValue()) !== 'PL-ANOVA-1W-01') throw new Error('Use this method did not select the method.');
   await page.locator('#method-select').selectOption('PL-TT-IND-01');
   await page.locator('#kpi-grid .kpi').first().waitFor();
+  const curveRows = await page.locator('#curve-table tbody tr').count();
+  if (curveRows < 2 || await page.locator('#curve-table tr.is-required').count() > 1) throw new Error('Curve table is empty or marks more than one required size.');
   if ((await page.locator('#method-select').inputValue()) !== 'PL-TT-IND-01') throw new Error('Default independent t-test did not calculate.');
 
   const methods = [

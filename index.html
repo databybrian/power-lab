@@ -294,7 +294,6 @@
       </div>
       <span class="hl-motto">Plan with evidence.</span>
       <a class="about-link" href="#about">About</a>
-      <span class="status-badge status-pending" id="global-status-badge">In development: validation ongoing</span>
     </div>
   </header>
 
@@ -505,7 +504,7 @@
               <input type="number" id="adj-r" min="0" max="0.99" step="0.01" value="0" />
             </label>
           </div></details>
-          <p class="adjustment-note">Clustered designs are not supported by the current methods. A simple design-effect multiplier does not account for arm-specific cluster allocation, few-cluster degrees of freedom or unequal cluster sizes. Do not use these calculators for cluster-randomized trials. A separate cluster-design method is planned. Attrition is applied separately to each group or analysis unit using a common rate; differential attrition is not modelled.</p>
+          <p class="adjustment-note">Clustered designs are not supported. Do not multiply these results by a design effect without specialist advice.</p>
         </aside>
 
         <div class="results-col">
@@ -529,12 +528,12 @@
             <details class="table-disclosure">
               <summary>Show the curve as a table</summary>
               <div class="table-wrap">
-                <table id="curve-table">
+                <div class="curve-scroll" tabindex="0"><table id="curve-table">
                   <thead>
                     <tr><th>Sample size (<em>n</em>)</th><th>Achieved power</th></tr>
                   </thead>
                   <tbody></tbody>
-                </table>
+                </table></div>
               </div>
             </details>
           </div>
@@ -548,7 +547,6 @@
       <div class="card">
         <div class="card-header">
           <h2>Understanding your result</h2>
-          <span class="status-badge status-pending">In development: validation ongoing</span>
         </div>
         <div id="interpretation-content" class="prose-block"></div>
       </div>
@@ -562,7 +560,7 @@
         </div>
         <div class="subtabs"><button type="button" data-sub="report" aria-pressed="true">Report</button><button type="button" data-sub="r" aria-pressed="false">R code</button><button type="button" data-sub="py" aria-pressed="false">Python code</button></div>
         <p class="muted-sm">
-          Status notice: selected reference checks have passed for all seven methods. No statistician outside the build has reviewed them. Review assumptions and limitations before using results in a study.
+          Review assumptions and limitations before using results in a study.
         </p>
         <div data-pane="report">
           <div class="btn-row">

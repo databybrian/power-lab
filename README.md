@@ -4,7 +4,7 @@
 
 Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, program designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
 
-> **Development status (January 1, 2027):** in development. Selected reference checks have passed for all seven methods. No statistician outside the build has reviewed the methods.
+> **Development status (January 1, 2027): in development, validation ongoing.** Selected reference checks have passed for all seven methods. No statistician outside the build has reviewed them. Check assumptions and results before using them in a study.
 
 ## Methods
 
@@ -25,9 +25,9 @@ Power Lab is a browser-based planning tool in development for researchers, monit
 | One-sample t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
 | Independent t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
 | Paired t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
-| Welch | Satterthwaite (1946), degrees of freedom | Welch (1947) | R powerSurvEpi; independently verified numerical implementation |
+| Welch | Satterthwaite (1946), degrees of freedom | Welch (1947) | R powerSurvEpi; independent Python verification (our own script) |
 | One-way ANOVA | Cohen (1988) | Fisher (1925) | R pwr 1.3-0; Python statsmodels |
-| Two independent proportions | Fleiss, Levin & Paik (2003), subject to formula confirmation | No separate foundational reference listed | R stats; Python statsmodels |
+| Two independent proportions | SAS/STAT PROC POWER documentation, Pearson chi-square test | No separate foundational reference listed | R stats; Python statsmodels |
 | McNemar | No published source has been identified for this exact conditional power and sample-size calculation. | McNemar (1947) | R exact calculation; independent Python verification |
 
 An independent Python calculation written for this project is verification evidence, not an external methodological citation. Full citations and links are shown in the application and in each report. Details are in the [statistical methods register](docs/statistical_methods_register.md).
@@ -72,7 +72,7 @@ Power Lab is an AXORIENT product. Use the supplied SVG brand artwork rather than
 
 ## Licence and use
 
-This repository is public temporarily for development review and preview. **No licence is granted to copy, modify, redistribute or commercially use its contents. All rights are reserved**, except rights that cannot be excluded by law. Public visibility does not itself grant reuse permission.
+This repository is public temporarily for development review and preview. See [LICENSE](LICENSE). **No licence is granted to copy, modify, redistribute or commercially use its contents. All rights are reserved**, except rights that cannot be excluded by law. Public visibility does not itself grant reuse permission.
 
 ## Disclaimer
 

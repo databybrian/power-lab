@@ -39,7 +39,7 @@ export function interpretationHtml({ methodId, params, ss, nTotal, adj, r }) {
   const target = +(params.power * 100).toFixed(1);
   const achieved = (ss.achievedPower * 100).toFixed(1);
   let result = `To detect the effect you assumed with ${target}% power, you need <b>${num(nTotal)} ${unit}</b>${per} in the analysis. Because sample sizes are rounded up, achieved power is ${achieved}%.`;
-  if (r > 0) result += ` Allowing for ${+(r * 100).toFixed(1)}% attrition, recruit ${num(adj.nRecruit)}${ra?.n1Recruit ? split(ra.n1Recruit, ra.n2Recruit) : ''}.`;
+  if (r > 0) result += ` Allowing for ${+(r * 100).toFixed(1)}% attrition, recruit ${num(adj.nRecruit)}${unit === 'complete pairs' ? ' pairs' : ''}${ra?.n1Recruit ? split(ra.n1Recruit, ra.n2Recruit) : ''}.`;
   return `<h3>What the result means</h3><p>${result}</p>
     <h3>Understanding power</h3><p>Power is the chance that the study detects an effect of the assumed size, if that effect is real. ${target}% power is not ${/^(8|11|18)/.test(String(target)) ? 'an' : 'a'} ${target}% chance that your conclusion is correct. Alpha is the risk you accept of finding a difference when there is none. A smaller effect needs a larger sample.</p>
     <h3>Assumptions and why they matter</h3>${list(ASSUME[methodId])}

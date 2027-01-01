@@ -38,12 +38,12 @@ summary { line-height: 44px; }
 }
 
 /* Method guide */
-.group-title { margin: 20px 0 8px; font-size: .95rem; color: #c9bdf0; }
+
 .method { border: 1px solid var(--border); border-left: 3px solid #7c5cbf; border-radius: 10px; padding: 14px; margin-top: 10px; background: var(--bg-elevated); }
-.method-q { margin: 0; font: 700 1.05rem var(--font-heading); }
-.method-name { margin: 2px 0 0; font: 500 .9rem var(--font-body); color: var(--text-muted); }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-.chips span { font-size: .75rem; padding: 3px 9px; border-radius: 999px; border: 1px solid #3b2f5e; color: #c9bdf0; }
+
+
+
+
 .method summary { cursor: pointer; color: var(--accent-teal); font-weight: 600; }
 .profile { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin: 6px 0 14px; }
 .profile h4 { margin: 0 0 2px; font-size: .8rem; color: #c9bdf0; }
@@ -86,3 +86,5 @@ main.on-about>:not(#about),.about-off{display:none!important}
 .subtabs button[aria-pressed="true"]{background:#4c3a78;color:#fff}
 #panel-report .btn-row{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}#panel-report .btn-row button{min-height:44px}
 #panel-report pre{white-space:pre-wrap;overflow-wrap:anywhere}
+
+.curve-scroll{max-height:260px;overflow:auto;border:1px solid #1f2d32;border-radius:8px}.curve-scroll table{width:100%}.curve-scroll th{position:sticky;top:0;background:#0b1113}tr.is-required{background:#2b1b4d}

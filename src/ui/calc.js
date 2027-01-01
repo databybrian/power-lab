@@ -46,6 +46,10 @@ export function drawCurve(points, target, n, achieved) {
   s += `<circle cx="${X(n)}" cy="${Y(achieved)}" r="5" fill="#c9bdf0"/>`;
   s += text(w - R, Y(.12), `n = ${n}, power ${pct(achieved)}`, 'end') + text(w - R, Y(.04), `Dashed line: target ${pct(target)}`, 'end');
   s += text((L + w - R) / 2, h - 8, 'Analyzable sample: ' + $('fixed-label').textContent.toLowerCase()) + text(12, (T + h - B) / 2, 'Statistical power', 'middle', `transform="rotate(-90 12 ${(T + h - B) / 2})"`);
+  const table = $('curve-table');
+  const rows = points.some(v => v.n === n) ? points : [...points, { n, power: achieved }].sort((x, y) => x.n - y.n);
+  table.querySelector('tbody').innerHTML = rows.map(v => `<tr${v.n === n ? ' class="is-required"' : ''}><td>${v.n}</td><td>${pct(v.power)}</td></tr>`).join('');
+  table.closest('details').querySelector('summary').textContent = `Show the ${rows.length} curve values`;
   box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Power by sample size">${s}</svg>`;
 }
 

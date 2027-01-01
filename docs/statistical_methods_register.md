@@ -23,9 +23,9 @@ Not implemented: a cluster-randomized-trial method, which needs its own design a
 | One-sample t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
 | Independent t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
 | Paired t | Cohen (1988) | Student (1908) | R pwr 1.3-0; Python statsmodels |
-| Welch | Satterthwaite (1946), degrees of freedom | Welch (1947) | R powerSurvEpi 0.1.5; independently verified numerical implementation |
+| Welch | Satterthwaite (1946), degrees of freedom | Welch (1947) | R powerSurvEpi 0.1.5; independent Python verification (our own script) |
 | One-way ANOVA | Cohen (1988) | Fisher (1925) | R pwr 1.3-0; Python statsmodels |
-| Two independent proportions | Fleiss, Levin & Paik (2003), subject to formula confirmation | No separate foundational reference listed | R stats; Python statsmodels |
+| Two independent proportions | SAS/STAT PROC POWER documentation, Pearson chi-square test | No separate foundational reference listed | R stats; Python statsmodels |
 | McNemar | No published source has been identified for this exact conditional power and sample-size calculation. | McNemar (1947) | R exact calculation (Exact 3.3); independent Python verification |
 
 The independent Python calculations (`scripts/validate_statsmodels.py` for Welch, `scripts/validate_mcnemar.py`) were written for this project. They are verification evidence, not external methodological citations.
@@ -128,7 +128,7 @@ These two cases do not cover the whole input domain.
 ### 2.7 PL-PROP-2-01: Two independent proportions
 
 - Method: two-sample z-test, pooled variance under the null, separate variances under the alternative, no continuity correction.
-- Calculation reference: Fleiss, Levin & Paik (2003), subject to formula confirmation. The formula has been checked against secondary descriptions; the original has not been read.
+- Calculation reference: SAS/STAT PROC POWER documentation, Pearson chi-square test (formula matches: pooled variance under the null, separate under the alternative, both tails, no continuity correction). Fleiss, Levin & Paik (2003) has not been read and is not cited for the calculation.
 - Additional source: Fleiss, J. L., Tytun, A., & Ury, H. K. (1980). A simple approximation for calculating sample sizes for comparing independent proportions. *Biometrics*, 36(2), 343–346.
 - References: R `stats::power.prop.test(strict=TRUE)` (equal groups); statsmodels `power_proportions_2indep` (equal and unequal groups).
 - Allocation ratio `k = n2 / n1`. One-sided tests run in the direction of the proportions entered.
@@ -165,3 +165,6 @@ A method is not “Validated” until:
 4. Generated code and report outputs are consistent.
 5. Assumptions, warnings and exclusions are documented.
 6. An independent statistical reviewer has reviewed the method and any discrepancies.
+
+## Planned methods (not implemented)
+See expansion_architecture.md. Nothing listed there is available or validated.

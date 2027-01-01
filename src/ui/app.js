@@ -161,7 +161,7 @@ function renderOutputs() {
   const cards = [[pairs ? 'Complete pairs needed' : 'Participants needed', nTotal]];
   if (id === 'PL-ANOVA-1W-01') cards.push(['Participants per group', ss.nPerGroup + ' × ' + p.groups + ' groups']);
   else if (ss.n1) cards.push(['Participants per group', ss.n1 + ' + ' + ss.n2]);
-  cards.push(['Achieved power', (ss.achievedPower * 100).toFixed(1) + '%'], ['Number to recruit', adj.nRecruit]);
+  cards.push(['Achieved power', (ss.achievedPower * 100).toFixed(1) + '%'], [pairs ? 'Pairs to recruit' : 'Number to recruit', adj.nRecruit]);
   $('kpi-grid').innerHTML = cards.map(v => '<div class="kpi"><div class="kpi-label">' + v[0] + '</div><div class="kpi-value">' + v[1] + '</div></div>').join('');
   updateFixed(id, ep);
   drawCurve(curve, p.power, n, ss.achievedPower);
@@ -227,7 +227,6 @@ $('btn-download-md').addEventListener('click', () => {
   URL.revokeObjectURL(url);
 });
 
-$('global-status-badge').textContent = STATUS_BADGE;
 $('method-select').value = state.methodId;
 renderInputs();
 calculate();

@@ -8,7 +8,7 @@ const COHEN = { text: 'Cohen, J. (1988). Statistical power analysis for the beha
 const WELCH = { text: 'Welch, B. L. (1947). The generalization of “Student’s” problem when several different population variances are involved. Biometrika, 34(1–2), 28–35.', url: doi('10.1093/biomet/34.1-2.28') };
 const SATTERTHWAITE = { text: 'Satterthwaite, F. E. (1946). An approximate distribution of estimates of variance components. Biometrics Bulletin, 2(6), 110–114, degrees of freedom.', url: doi('10.2307/3002019') };
 const FISHER = { text: 'Fisher, R. A. (1925). Statistical methods for research workers. Oliver and Boyd.', url: 'https://www.yorku.ca/pclassic/Fisher/Methods/index.htm' };
-const FLEISS = { text: 'Fleiss, J. L., Levin, B., & Paik, M. C. (2003). Statistical methods for rates and proportions (3rd ed.). Wiley. Subject to formula confirmation.', url: doi('10.1002/0471445428') };
+const SAS_PCHI = { text: 'SAS Institute. SAS/STAT User’s Guide, PROC POWER: Pearson chi-square test for two proportions.', url: 'https://support.sas.com/documentation/cdl/en/statug/66103/HTML/default/statug_power_details65.htm' };
 const MCNEMAR = { text: 'McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika, 12(2), 153–157.', url: doi('10.1007/BF02295996') };
 
 const R_PWR = { text: 'R pwr 1.3-0', url: 'https://CRAN.R-project.org/package=pwr' };
@@ -39,7 +39,7 @@ export const METHOD_SOURCES = Object.freeze({
   },
   'PL-PROP-2-01': {
     formulation: 'Two-sample z-test with pooled variance under the null, separate variances under the alternative and no continuity correction.',
-    calculation: FLEISS, foundational: { text: 'No separate foundational reference listed.' },
+    calculation: SAS_PCHI, foundational: { text: 'No separate foundational reference listed.' },
     software: [{ text: 'R stats', url: 'https://search.r-project.org/CRAN/refmans/stats/html/power.prop.test.html' }, statsmodels('stable/generated/statsmodels.stats.proportion.power_proportions_2indep')],
   },
   'PL-PROP-PAIRED-01': {

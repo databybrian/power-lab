@@ -119,3 +119,16 @@ Use:
 **Implemented — selected reference checks passed; broader numerical, boundary and assumption review in progress.**
 
 Do not use “fully validated”, “validated for all designs”, or “cluster-trial calculator” until the relevant method-specific gates and independent review are complete.
+
+## Dispositions (January 1, 2027)
+| ID | Disposition |
+|---|---|
+| AUD-01 | Open. Noncentral t matched SciPy at 192 points in the December 31 review; df = 1 not retested separately. |
+| AUD-02 | Open. Tail precision to be assessed in statistical review. |
+| AUD-03 | Resolved. Target power at or below alpha is rejected. |
+| AUD-04 | Resolved on the page, which offers no cluster adjustment. The unused code path stays until the sampling engine replaces it. |
+| AUD-05 | Resolved. One-sided means the direction entered; Welch is two-sided only. |
+| AUD-06 | Resolved. Pooled z-test replaces Cohen's h. Sparse counts remain a stated limitation. |
+| AUD-07 | Open. Input checks on the adjustment code to be covered with the sampling engine. |
+| AUD-08 | Resolved in this pass. |
+| AUD-09 | Accepted limitation, stated on the page. |

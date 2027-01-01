@@ -19,3 +19,13 @@
 | 2026-12-30 | Implement `PL-TT-WELCH-01` as a two-sided Welch-Satterthwaite/noncentral-t approximation | Inputs are mean difference and separate group SDs; use powerSurvEpi and SciPy references; explicitly label the noncentral-t distribution as an approximation | Implemented; pinned reference and code-generation checks pending |
 
 | 2026-12-30 | Implement `PL-PROP-PAIRED-01` using conditional exact McNemar inference | Inputs are joint discordance probabilities p12/p21; use Exact 3.3 CM with square two-sided convention and an independent SciPy conditional-binomial enumeration | Implemented; pinned reference and generated-code checks pending |
+
+## January 1, 2027 reconciliation
+| Decision | Note |
+|---|---|
+| Two proportions use the pooled-variance z-test | Supersedes earlier Cohen's h entries |
+| Calculation reference for two proportions is SAS/STAT documentation | Formula checked against it |
+| US spelling; no method codes on the page | |
+| All rights reserved | See LICENSE |
+| Development warning sits in the README | Review status stays on About and in reports |
+| planned_method_specifications.md archived | Superseded by expansion_architecture.md |
