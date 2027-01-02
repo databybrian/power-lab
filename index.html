@@ -327,7 +327,7 @@
           <button type="button" class="design-chip" data-design-filter="all" aria-pressed="true">All methods</button>
           <button type="button" class="design-chip" data-design-filter="one" aria-pressed="false">One group</button>
           <button type="button" class="design-chip" data-design-filter="two" aria-pressed="false">Two separate groups</button>
-          <button type="button" class="design-chip" data-design-filter="paired" aria-pressed="false">Same people measured twice</button>
+          <button type="button" class="design-chip" data-design-filter="paired" aria-pressed="false">Same people or matched pairs</button>
           <button type="button" class="design-chip" data-design-filter="three" aria-pressed="false">Three or more groups</button>
           <button type="button" class="design-chip" data-design-filter="categories" aria-pressed="false">Categories</button>
           <p class="design-hint">Numeric outcome: choose under Means. Yes or no outcome: choose under Proportions. Several categories: choose under Chi-square.</p>
@@ -359,7 +359,7 @@
                 </li>
                 <li>
                   <button type="button" class="method-item-btn" role="option" data-method-id="PL-TT-PAIRED-01" data-design="means" aria-selected="false">
-                    <span class="method-item-title">Same people measured twice</span>
+                    <span class="method-item-title">Same people or matched pairs</span>
                     <span class="method-item-sub">Paired t-test</span>
                   </button>
                 </li>
@@ -389,7 +389,7 @@
                 </li>
                 <li>
                   <button type="button" class="method-item-btn" role="option" data-method-id="PL-PROP-PAIRED-01" data-design="proportions" aria-selected="false">
-                    <span class="method-item-title">Same people measured twice</span>
+                    <span class="method-item-title">Same people or matched pairs</span>
                     <span class="method-item-sub">McNemar test</span>
                   </button>
                 </li>
@@ -551,12 +551,12 @@
                 <option value="PL-TT-ONE-01">One group against a target value (one-sample t-test)</option>
                 <option value="PL-TT-IND-01">Two separate groups, equal variances (independent t-test)</option>
                 <option value="PL-TT-WELCH-01">Two separate groups, different spread (Welch t-test)</option>
-                <option value="PL-TT-PAIRED-01">Same people measured twice (paired t-test)</option>
+                <option value="PL-TT-PAIRED-01">Same people or matched pairs (paired t-test)</option>
                 <option value="PL-ANOVA-1W-01">Three or more groups (one-way ANOVA)</option>
               </optgroup>
               <optgroup label="Proportions">
                 <option value="PL-PROP-2-01">Two separate groups (two proportions)</option>
-                <option value="PL-PROP-PAIRED-01">Same people measured twice (McNemar test)</option>
+                <option value="PL-PROP-PAIRED-01">Same people or matched pairs (McNemar test)</option>
               </optgroup>
               <optgroup label="Chi-square">
                 <option value="PL-CHI-IND-01">Association between two categories (chi-square test of independence)</option>
@@ -566,6 +566,10 @@
           </label>
 
           <p class="method-full" id="method-full"></p>
+
+          <label class="field" id="pairing-field" hidden><span>How are the pairs formed?</span>
+            <select id="pairing"><option value="same">Same person measured twice</option><option value="matched">Two different people, matched one-to-one</option></select></label>
+          <p class="help" id="pairing-help" hidden>Each matched pair consists of two different people, one from each group, matched before outcome measurement. If either person is unavailable, the pair is incomplete.</p>
 
           <div id="dynamic-inputs" class="input-stack"></div>
           <details class="tool" id="helper"></details>
@@ -577,6 +581,7 @@
             <label class="field">
               <span>Expected attrition rate <em>r</em> (0 to &lt;1)</span>
               <input type="number" id="adj-r" min="0" max="0.99" step="0.01" value="0" />
+              <small class="help" id="adj-help"></small>
             </label>
           </div></details>
           <p class="adjustment-note">Clustered designs are not supported. Do not multiply these results by a design effect without specialist advice.</p>

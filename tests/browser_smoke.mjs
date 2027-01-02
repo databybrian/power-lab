@@ -159,7 +159,7 @@ try {
 
   await page.locator('#tab-report').click();
   const report = await page.locator('#report-preview').innerText();
-  for (const want of ['## Sample-size justification', 'power to detect', '## Design adjustments', 'Calculator version 0.5.0']) if (!report.includes(want)) throw new Error('Report is missing ' + want);
+  for (const want of ['## Sample-size justification', 'power to detect', '## Design adjustments', 'Calculator version 0.6.0']) if (!report.includes(want)) throw new Error('Report is missing ' + want);
   const generatedCode = await page.evaluate(() => document.getElementById('code-r').textContent + document.getElementById('code-py').textContent);
   if (!generatedCode.includes('power_at') || !generatedCode.includes('power_proportions_2indep') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
@@ -296,7 +296,7 @@ try {
     const png = await take('png');
     if (png.readUInt32BE(16) !== 1600 || png.readUInt32BE(20) !== 900) throw new Error(`${mode} PNG is not 1600 x 900.`);
     const csv = (await take('csv')).toString('utf8');
-    for (const want of ['Power Lab version,0.5.0', 'Date,', method, 'Mode,', 'Status,Selected checks passed.', 'Inputs', 'Adjustments', 'Planned', ',yes']) {
+    for (const want of ['Power Lab version,0.6.0', 'Date,', method, 'Mode,', 'Status,Selected checks passed.', 'Inputs', 'Adjustments', 'Planned', ',yes']) {
       if (!csv.includes(want)) throw new Error(`${mode} CSV is missing ${want}`);
     }
     await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('blocked')); });
@@ -307,6 +307,28 @@ try {
   const visible = await page.evaluate(() => [document.title, document.body.textContent, ...[...document.querySelectorAll('option, optgroup')].map((o) => o.label)].join(' '));
   if (/\u2014|PL-[A-Z]|\bW-[A-Z]|DOMAIN_ERROR/.test(visible.replace(/import [^;]+;/g, ''))) throw new Error('Method codes or long dashes are visible on the page.');
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
+  // Matched distinct pairs: owner-approved worked values at 10% incomplete pairs.
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.locator('[data-tab="calculator"]').first().click();
+  await page.locator('[data-mode="groups"]').click();
+  for (const [id, params, want] of [['PL-TT-PAIRED-01', { 0: '0.4' }, [52, 58, 116]], ['PL-PROP-PAIRED-01', { 0: '0.08', 1: '0.2' }, [161, 179, 358]]]) {
+    await page.locator('#method-select').selectOption(id);
+    await page.locator('#pairing').selectOption('matched');
+    for (const [i, v] of Object.entries(params)) { const f = page.locator('#dynamic-inputs input').nth(Number(i)); await f.fill(v); await f.dispatchEvent('change'); }
+    await page.locator('#adj-r').evaluate(el => { el.value = '0.1'; el.dispatchEvent(new Event('change')); });
+    const cards = await page.locator('#kpi-grid .kpi').allTextContents();
+    const report = await page.locator('#report-preview').textContent();
+    const code = await page.locator('#code-py').textContent();
+    const ok = cards[0] === `Matched pairs to analyze${want[0]}` && cards[2] === `Matched pairs to recruit${want[1]}` && cards[3] === `People to recruit${want[2]}`
+      && report.includes(`${want[1]} matched pairs (${want[2]} people)`) && report.includes('Matching can improve comparability') && code.includes('Matched pairs:') && !report.includes('\u2014');
+    if (!ok) throw new Error(`matched pairs failed for ${id}: ${cards.join(' | ')}`);
+    await page.locator('#pairing').selectOption('same');
+    if ((await page.locator('#kpi-grid .kpi').allTextContents()).some(t => /Matched|People/.test(t))) throw new Error('same-person labels not restored');
+  }
+  const wide = await page.evaluate(() => document.documentElement.scrollWidth);
+  if (wide > 390) throw new Error(`matched view overflows: ${wide}`);
+  if (pageErrors.length) throw new Error(pageErrors.join('; '));
+  console.log('matched pairs checks passed');
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',

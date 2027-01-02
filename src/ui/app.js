@@ -13,9 +13,9 @@ const STATUS_BADGE = 'In development: validation ongoing';
 const META = {
   'PL-TT-ONE-01': { label: 'One group against a target value (one-sample t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', 'Signed standardized difference d = (mean − reference) / SD'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-TT-WELCH-01': { label: 'Two separate groups, different spread (Welch t-test)', defaults: { meanDiff: 5, sd1: 10, sd2: 15, alpha: .05, power: .8, k: 1, alternative: 'two-sided' }, fields: [['meanDiff', 'Absolute mean difference (Δ)'], ['sd1', 'Group 1 standard deviation'], ['sd2', 'Group 2 standard deviation'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1']] },
-  'PL-PROP-PAIRED-01': { label: 'Same people measured twice (McNemar test)', defaults: { p12: .15, p21: .45, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['p12', 'Discordant probability p12 (first success, second failure)'], ['p21', 'Discordant probability p21 (first failure, second success)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
+  'PL-PROP-PAIRED-01': { label: 'Same people or matched pairs (McNemar test)', defaults: { p12: .15, p21: .45, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['p12', 'Discordant probability p12 (first success, second failure)'], ['p21', 'Discordant probability p21 (first failure, second success)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-TT-IND-01': { label: 'Two separate groups, equal variances (independent t-test)', defaults: { d: .5, alpha: .05, power: .8, k: 1, alternative: 'two-sided' }, fields: [['d', "Cohen's d"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] },
-  'PL-TT-PAIRED-01': { label: 'Same people measured twice (paired t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', "Cohen's dz (standardized paired difference)"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
+  'PL-TT-PAIRED-01': { label: 'Same people or matched pairs (paired t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', "Cohen's dz (standardized paired difference)"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-ANOVA-1W-01': { label: 'Three or more groups (one-way ANOVA)', defaults: { f: .25, groups: 3, alpha: .05, power: .8 }, fields: [['f', "Cohen's f"], ['groups', 'Number of groups (k)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
   'PL-PROP-2-01': { label: 'Two separate groups (two proportions)', defaults: { p1: .3, p2: .5, alpha: .05, power: .8, k: 1.5, alternative: 'two-sided' }, fields: [['p1', 'Proportion p1'], ['p2', 'Proportion p2'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] },
   'PL-CHI-IND-01': { label: 'Association between two categories (chi-square test of independence)', defaults: { rows: 3, cols: 3, w: .3, alpha: .05, power: .8 }, fields: [['rows', 'Rows (categories of the first variable)'], ['cols', 'Columns (categories of the second variable)'], ['w', "Cohen's w"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
@@ -23,6 +23,7 @@ const META = {
 };
 
 const state = {
+  pairing: 'same',
   methodId: 'PL-TT-IND-01',
   params: Object.fromEntries(Object.entries(META).map(([id, m]) => [id, { ...m.defaults }])),
   adjustments: { r: 0 },
@@ -95,7 +96,8 @@ function renderInputs() {
     wrap.appendChild(input);
     const help = document.createElement('small');
     help.className = 'help';
-    help.textContent = HELP[key === 'd' && state.methodId === 'PL-TT-PAIRED-01' ? 'dz' : key] || '';
+    const helpKey = key === 'd' && state.methodId === 'PL-TT-PAIRED-01' ? 'dz' : key;
+    help.textContent = (isMatched(state.methodId) && HELP[helpKey + 'Matched']) || HELP[helpKey] || '';
     wrap.appendChild(help);
     host.appendChild(wrap);
   });
@@ -103,14 +105,21 @@ function renderInputs() {
     state.params[state.methodId][key] = value;
     renderInputs();
     calculate();
-  });
+  }, isMatched(state.methodId));
+  const paired = state.methodId.includes('PAIRED'), matched = isMatched(state.methodId);
+  $('pairing-field').hidden = !paired;
+  $('pairing-help').hidden = !matched;
+  $('pairing').value = state.pairing;
+  $('adj-help').textContent = matched ? 'Enter the expected percentage of recruited pairs in which one or both participants will be unavailable for analysis (0.10 means 10%).' : '';
   const attritionCaption = $('adj-r')?.previousElementSibling;
   if (attritionCaption) {
     attritionCaption.textContent = ['PL-TT-PAIRED-01', 'PL-PROP-PAIRED-01'].includes(state.methodId)
-      ? 'Expected complete-pair loss rate r (0 to <1)'
+      ? (matched ? 'Expected share of incomplete pairs r (0 to <1)' : 'Expected complete-pair loss rate r (0 to <1)')
       : 'Expected participant attrition rate r (0 to <1)';
   }
 }
+
+const isMatched = id => id.includes('PAIRED') && state.pairing === 'matched';
 
 // One rule for every method: a one-sided test runs in the direction of the values entered.
 function engineParams(id, p) {
@@ -160,17 +169,18 @@ function renderOutputs() {
   const warnings = evaluateWarnings({ methodId: id, params: p, ss, adjustments: state.adjustments, adj });
   $('method-status-badge').textContent = METHOD_BADGE;
   $('caveat-flags').innerHTML = warnings.map(v => '<div class="caveat"><strong>' + v.label + '</strong>: ' + v.message + '</div>').join('');
-  $('interpretation-content').innerHTML = interpretationHtml({ methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r });
+  $('interpretation-content').innerHTML = interpretationHtml({ methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r, matched: isMatched(id) });
   const pairs = id.includes('PAIRED');
-  const cards = [[pairs ? 'Complete pairs needed' : 'Participants needed', nTotal]];
+  const cards = [[isMatched(id) ? 'Matched pairs to analyze' : pairs ? 'Participants with complete measurements' : 'Participants needed', nTotal]];
   if (id === 'PL-ANOVA-1W-01') cards.push(['Participants per group', ss.nPerGroup + ' × ' + p.groups + ' groups']);
   else if (ss.df) cards.push(['Degrees of freedom', ss.df]);
   else if (ss.n1) cards.push(['Participants per group', ss.n1 + ' + ' + ss.n2]);
-  cards.push(['Achieved power', (ss.achievedPower * 100).toFixed(1) + '%'], [pairs ? 'Pairs to recruit' : 'Number to recruit', adj.nRecruit]);
+  cards.push(['Achieved power', (ss.achievedPower * 100).toFixed(1) + '%'], [isMatched(id) ? 'Matched pairs to recruit' : pairs ? 'Participants to recruit' : 'Number to recruit', adj.nRecruit]);
+  if (isMatched(id)) cards.push(['People to recruit', 2 * adj.nRecruit]);
   $('kpi-grid').innerHTML = cards.map(v => '<div class="kpi"><div class="kpi-label">' + v[0] + '</div><div class="kpi-value">' + v[1] + '</div></div>').join('');
-  updateFixed(id, ep);
+  updateFixed(id, ep, isMatched(id));
   drawCurve(curve, p.power, n, ss.achievedPower);
-  renderReport({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) }, { methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
+  renderReport({ matched: isMatched(id), methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) }, { matched: isMatched(id), methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
 }
 
 function selectMethodInCalculator(id, example, { resetAttrition = false } = {}) {
@@ -178,6 +188,7 @@ function selectMethodInCalculator(id, example, { resetAttrition = false } = {}) 
   state.methodId = id;
   $('method-select').value = id;
   if (example) {
+    state.pairing = 'same';
     state.params[id] = { ...state.params[id], ...example };
   }
   if (resetAttrition) {
@@ -207,6 +218,11 @@ renderBrowser(
   (id, example) => selectMethodInCalculator(id, example, { resetAttrition: Boolean(example) })
 );
 
+$('pairing').addEventListener('change', e => {
+  state.pairing = e.target.value;
+  renderInputs();
+  calculate();
+});
 $('method-select').addEventListener('change', e => {
   state.methodId = e.target.value;
   renderInputs();

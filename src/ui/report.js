@@ -1,7 +1,7 @@
 // Report and code tab: report in agreed sections, and R / Python files with the product header.
 import { buildReferenceCode } from './reporting.js';
 import { METHOD_SOURCES, referenceLines } from './references.js';
-import { interpretationHtml, ASSUME, LIMITS } from './interpret.js';
+import { interpretationHtml, ASSUME, LIMITS, MATCHING } from './interpret.js';
 import { planningReport } from './planning.js';
 import { PROFILES } from './profiles.js';
 
@@ -22,7 +22,7 @@ function versions(id, ss) {
 
 function reportText(args, result) {
   const { methodId: id, params: p, ss, adj, adjustments, warnings } = args;
-  const paired = id.includes('PAIRED'), chi = id.startsWith('PL-CHI-'), unit = paired ? 'complete pairs' : 'participants';
+  const paired = id.includes('PAIRED'), chi = id.startsWith('PL-CHI-'), matched = args.matched, unit = matched ? 'matched pairs' : paired ? 'participants with complete measurements' : 'participants';
   const text = interpretationHtml(result).match(/<p>.*?<\/p>/gs).slice(0, 2).map(h => h.replace(/<[^>]+>/g, ''));
   const effect = 'p12' in p ? `discordance p12 = ${p.p12}, p21 = ${p.p21}` : 'p1' in p ? `p1 = ${p.p1} against p2 = ${p.p2}` : 'meanDiff' in p ? `a mean difference of ${p.meanDiff}` : 'f' in p ? `f = ${p.f}` : 'w' in p ? `w = ${p.w}` : `d = ${p.d}`;
   const table = id === 'PL-CHI-IND-01' ? ` in a ${p.rows} x ${p.cols} table (degrees of freedom ${ss.df})` : id === 'PL-CHI-GOF-01' ? ` against expected proportions ${p.props} (degrees of freedom ${ss.df})` : '';
@@ -37,22 +37,22 @@ function reportText(args, result) {
     'PL-CHI-IND-01': 'Cross-tabulate the two variables and test association with the Pearson chi-square test. Check expected cell counts first. Report the table and Cohen’s w.',
     'PL-CHI-GOF-01': 'Compare the observed counts with the expected proportions using the Pearson chi-square goodness-of-fit test. Check expected counts first. Report observed and expected proportions.' };
   return planningReport({ mode: 'groups', question: PROFILES.find(x => x.id === id).question,
-    design: id === 'PL-CHI-IND-01' ? 'Two categorical variables' : id === 'PL-CHI-GOF-01' ? 'One categorical variable' : paired ? 'Paired measurements' : id.includes('ONE-01') ? 'One group' : id.includes('ANOVA') ? 'Three or more independent groups' : 'Two independent groups',
+    design: id === 'PL-CHI-IND-01' ? 'Two categorical variables' : id === 'PL-CHI-GOF-01' ? 'One categorical variable' : matched ? 'Two different people, matched one-to-one' : paired ? 'Same person measured twice' : id.includes('ONE-01') ? 'One group' : id.includes('ANOVA') ? 'Three or more independent groups' : 'Two independent groups',
     method: NAME[id], unit, result: text[0],
     sampling: ['This calculation does not include a sampling design. It assumes independent observations or pairs. Clustered sampling will usually need a larger sample.'],
     statement: `A sample of ${args.nTotalBase} ${unit} gives ${(ss.achievedPower * 100).toFixed(1)}% power to detect ${effect}${table} at ${alpha} of ${p.alpha}.`,
     inputs: args.inputs.map(([a, b]) => `${a}: ${b}`), approach: METHOD_SOURCES[id].formulation,
-    adjustments: adjustments.r > 0 ? `- Attrition ${+(adjustments.r * 100).toFixed(1)}%: recruit ${adj.nRecruit} ${unit}.` : '',
-    curve: '#curve-table', paired, compared: !paired && !chi && !id.includes('ONE-01'), analysis: ANALYSIS[id], interpretation: text.join('\n\n'),
-    limitations: [...ASSUME[id], ...warnings.map(w => `${w.label}: ${w.message}`), ...LIMITS],
+    adjustments: matched ? `- ${adjustments.r > 0 ? `Incomplete pairs ${+(adjustments.r * 100).toFixed(1)}%: recruit` : 'Recruit'} ${adj.nRecruit} matched pairs (${2 * adj.nRecruit} people).` : adjustments.r > 0 ? `- Attrition ${+(adjustments.r * 100).toFixed(1)}%: recruit ${adj.nRecruit} ${paired ? 'participants' : unit}.` : '',
+    curve: '#curve-table', paired, matched, compared: !paired && !chi && !id.includes('ONE-01'), analysis: ANALYSIS[id], interpretation: text.join('\n\n'),
+    limitations: [...(matched ? [MATCHING] : []), ...ASSUME[id], ...warnings.map(w => `${w.label}: ${w.message}`), ...LIMITS],
     references: referenceLines(id).join('\n'), software: versions(id, ss) });
 }
 
-function codeFiles(id, params, ss, adjustments) {
+function codeFiles(id, params, ss, adjustments, matched) {
   const code = buildReferenceCode({ methodId: id, params, ss, adjustments });
   const r = code.indexOf('\n## R '), py = code.indexOf('\n## Python ');
   if (r < 0 || py < 0) return { r: code, py: code };
-  const head = `# Power Lab | Plan with evidence | An Axorient product.\n\n# Method: ${NAME[id]}\n# Reference code. It is not the code the browser runs.\n`;
+  const head = `# Power Lab | Plan with evidence | An Axorient product.\n\n# Method: ${NAME[id]}\n# Reference code. It is not the code the browser runs.\n${matched ? '# Matched pairs: n and n_recruit count pairs. People to recruit = 2 x n_recruit.\n' : ''}`;
   const notes = code.slice(0, r).replace('# Power Lab reference code\n', '').trim();
   const file = part => `${head}\n${notes}\n\n${part.trim()}\n`;
   return { r: file(code.slice(r, py)), py: file(code.slice(py)) };
@@ -65,7 +65,7 @@ export function renderReport(args, result, codeParams) {
   const id = args.methodId;
   slug = NAME[id].toLowerCase().replaceAll(' ', '-');
   $('report-preview').textContent = reportText(args, result);
-  const files = codeFiles(id, codeParams, args.ss, args.adjustments);
+  const files = codeFiles(id, codeParams, args.ss, args.adjustments, args.matched);
   for (const lang of ['r', 'py']) {
     $(`code-${lang}`).textContent = files[lang];
     $(`explain-${lang}`).textContent = EXPLAIN[id] || POWER;

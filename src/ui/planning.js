@@ -23,7 +23,7 @@ export function planningReport(o) {
     'Record the numbers approached, responding and usable, and compare them with the plan.',
     o.clustered && 'Record cluster identifiers (such as school and class) for every participant.',
     o.strata && 'Record each participant’s stratum.',
-    o.paired && 'Link the two measurements with a study code, not a name.',
+    o.paired && (o.matched ? 'Link the two members of each pair with a study code, not a name.' : 'Link the two measurements with a study code, not a name.'),
     o.compared && 'Use the same definitions, tools and procedures for each group or round.',
     'Obtain the required ethics approval and consent.'];
   return ['# Power Lab planning report', `Generated ${new Date().toISOString().slice(0, 10)}. Calculator version ${VERSION}.`,
