@@ -1,6 +1,8 @@
 // Report and code tab: report in agreed sections, and R / Python files with the product header.
-import { buildReferenceCode, buildReportText } from './reporting.js';
+import { buildReferenceCode } from './reporting.js';
+import { METHOD_SOURCES, referenceLines } from './references.js';
 import { interpretationHtml, ASSUME, LIMITS } from './interpret.js';
+import { planningReport } from './planning.js';
 import { PROFILES } from './profiles.js';
 
 const NAME = { 'PL-TT-ONE-01': 'One-sample t-test', 'PL-TT-IND-01': 'Independent t-test', 'PL-TT-WELCH-01': 'Welch t-test', 'PL-TT-PAIRED-01': 'Paired t-test', 'PL-ANOVA-1W-01': 'One-way ANOVA', 'PL-PROP-2-01': 'Two proportions', 'PL-PROP-PAIRED-01': 'McNemar test' };
@@ -19,20 +21,28 @@ function versions(id, ss) {
 }
 
 function reportText(args, result) {
-  const id = args.methodId;
-  const [head, ...parts] = buildReportText(args).split('\n## ');
-  const body = title => (parts.find(p => p.startsWith(title)) || '').split('\n').slice(1).join('\n').trim();
-  const refs = parts.slice(parts.findIndex(p => p.startsWith('References'))).join('\n## ').split('\n').slice(1).join('\n').trim();
-  const plain = html => html.replace(/<[^>]+>/g, '');
-  const interp = interpretationHtml(result).match(/<p>.*?<\/p>/gs).slice(0, 2).map(plain);
-  const bullets = items => items.map(i => `- ${i}`).join('\n');
-  return [head.trim(),
-    '## Study and method', `Research question: ${PROFILES.find(p => p.id === id).question}`,
-    '## Inputs and assumptions', body('Inputs'), bullets(ASSUME[id]),
-    '## Results', body('Sample Size Summary'), body('Power Curve Summary'),
-    '## Interpretation', ...interp,
-    '## Limitations', bullets(LIMITS), body('Notes and caveats'),
-    '## References and software', refs, versions(id, args.ss)].join('\n\n');
+  const { methodId: id, params: p, ss, adj, adjustments, warnings } = args;
+  const paired = id.includes('PAIRED'), unit = paired ? 'complete pairs' : 'participants';
+  const text = interpretationHtml(result).match(/<p>.*?<\/p>/gs).slice(0, 2).map(h => h.replace(/<[^>]+>/g, ''));
+  const effect = 'p12' in p ? `discordance p12 = ${p.p12}, p21 = ${p.p21}` : 'p1' in p ? `p1 = ${p.p1} against p2 = ${p.p2}` : 'meanDiff' in p ? `a mean difference of ${p.meanDiff}` : 'f' in p ? `f = ${p.f}` : `d = ${p.d}`;
+  const alpha = id === 'PL-ANOVA-1W-01' ? 'an alpha' : `a ${p.alternative === 'one-sided' ? 'one-sided' : 'two-sided'} alpha`;
+  const ANALYSIS = { 'PL-TT-ONE-01': 'Compare the average with the reference value using a one-sample t-test. Report the difference with a confidence interval.',
+    'PL-TT-IND-01': 'Compare the two averages using a pooled-variance t-test. Report the difference with a confidence interval.',
+    'PL-TT-WELCH-01': 'Compare the two averages using Welch’s t-test. Report the difference with a confidence interval.',
+    'PL-TT-PAIRED-01': 'Analyze within-pair differences using a paired t-test. Report the mean difference with a confidence interval.',
+    'PL-ANOVA-1W-01': 'Test for differences between group averages using a one-way ANOVA F-test. Specify pairwise comparisons and multiplicity handling in advance; this sample is not sized for them.',
+    'PL-PROP-2-01': 'Compare the proportions using a two-proportion z-test. Report the difference with a confidence interval.',
+    'PL-PROP-PAIRED-01': 'Test the discordant pairs using the exact McNemar test. Report both discordant proportions.' };
+  return planningReport({ mode: 'groups', question: PROFILES.find(x => x.id === id).question,
+    design: paired ? 'Paired measurements' : id.includes('ONE-01') ? 'One group' : id.includes('ANOVA') ? 'Three or more independent groups' : 'Two independent groups',
+    method: NAME[id], unit, result: text[0],
+    sampling: ['This calculation does not include a sampling design. It assumes independent observations or pairs. Clustered sampling will usually need a larger sample.'],
+    statement: `A sample of ${args.nTotalBase} ${unit} gives ${(ss.achievedPower * 100).toFixed(1)}% power to detect ${effect} at ${alpha} of ${p.alpha}.`,
+    inputs: args.inputs.map(([a, b]) => `${a}: ${b}`), approach: METHOD_SOURCES[id].formulation,
+    adjustments: adjustments.r > 0 ? `- Attrition ${+(adjustments.r * 100).toFixed(1)}%: recruit ${adj.nRecruit} ${unit}.` : '',
+    curve: '#curve-table', paired, compared: !paired && !id.includes('ONE-01'), analysis: ANALYSIS[id], interpretation: text.join('\n\n'),
+    limitations: [...ASSUME[id], ...warnings.map(w => `${w.label}: ${w.message}`), ...LIMITS],
+    references: referenceLines(id).join('\n'), software: versions(id, ss) });
 }
 
 function codeFiles(id, params, ss, adjustments) {

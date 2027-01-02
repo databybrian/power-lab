@@ -1,6 +1,7 @@
 // "Two rounds" mode of the Calculator: a repeated cross-sectional design. Writes its own report and code.
 import { roundsPlan, roundsPowerAt, roundsSensitivity } from '../engine/methods/rounds.js';
 import { roundsCode } from './rounds-code.js';
+import { planningReport } from './planning.js';
 import { setSlug } from './report.js';
 
 const $ = id => document.getElementById(id);
@@ -214,9 +215,17 @@ function render() {
       ...(x.two ? ['Heo, M., & Leon, A. C. (2008). Statistical power and sample size requirements for three level hierarchical cluster randomized trials. Biometrics, 64(4), 1256-1262.', 'Teerenstra, S., Lu, B., Preisser, J. S., van Achterberg, T., & Borm, G. F. (2010). Sample size considerations for GEE analyses of three-level cluster randomized trials. Biometrics, 66(4), 1230-1237.'] : []),
       ...(x.cluster ? ['Eldridge, S. M., Ashby, D., & Kerry, S. (2006). International Journal of Epidemiology, 35(5), 1292-1300. https://doi.org/10.1093/ije/dyl129'] : [])];
     $('interpretation-content').innerHTML = `<h3>What the result means</h3><p>${res.text}</p><h3>Assumptions and why they matter</h3><ul>${warn.map(t => `<li>${t}</li>`).join('')}</ul><h3>Analysis plan</h3><p>${analysisPlan}</p>`;
-    $('report-preview').textContent = ['# Power Lab planning report', '## Study and method', `Repeated cross-sectional design. ${name}.`, formula, '## Approach', approach(x, plan).join('\n\n'), '## Inputs and assumptions', inputs.join('\n'), '## Results', res.text, res.steps.map(([a, b]) => `- ${a}: ${b}`).join('\n'), tables.length ? '## Sensitivity analysis' : '', tables.map(tableText).join('\n\n'), clustered(x) && x.sameClusters !== 'no' ? '## Repeated-cluster adjustment' : '', clustered(x) && x.sameClusters !== 'no' ? REPEATED : '', '## Analysis plan', analysisPlan, '## Limitations', warn.map(t => `- ${t}`).join('\n'), 'Bias and measurement error are not corrected by a larger sample.', '## References and software', refs.join('\n'), `Validation status: ${STATUS}`].filter(Boolean).join('\n\n');
-    $('rounds-chart').hidden = false; // before drawing, so the width can be measured
+    $('rounds-chart').hidden = false;
     draw(x, plan);
+    $('report-preview').textContent = planningReport({ mode: 'rounds', question: MODES[x.mode], design: 'Repeated cross-sectional, two independent rounds', method: name, result: res.text,
+      sampling: [x.two ? (x.mode === 'size' ? `Schools are sampled first, then ${x.two.k} classes per school and ${x.two.m} students per class. Assumed ICC: ${x.two.icc1} (same class), ${x.two.icc2} (same school, different class).` : x.counts.map((c, i) => `Round ${i + 1}: ${num(c.schools)} schools, ${num(c.classes)} classes, ${num(c.students)} students.`).join(' ')) : x.cluster ? `Clusters are sampled, then about ${x.cluster.m} people in each. Assumed ICC: ${x.cluster.icc}. Variation in cluster size (CV): ${x.cluster.cv}.` : 'This plan assumes a simple random sample. No clustering, strata or finite population correction is applied.',
+        `Different people are sampled in each round. Same clusters: ${$('w-same').selectedOptions[0].text}. Same population: ${$('w-pop').selectedOptions[0].text}.`],
+      statement: res.text, inputs: inputs.map(t => t.slice(2)), approach: [formula, ...approach(x, plan)].join('\n\n'),
+      adjustments: res.steps.map(([a, b]) => `- ${a}: ${b}`).join('\n'),
+      repeated: clustered(x) && x.sameClusters !== 'no' ? REPEATED : '', sensitivity: tables.map(tableText).join('\n\n'),
+      curve: '#rounds-table table', clustered: clustered(x), compared: true, analysis: analysisPlan,
+      interpretation: `${res.text}\n\nPower is the chance that the study detects an effect of the assumed size, if that effect is real.`,
+      limitations: [...warn, 'Bias and measurement error are not corrected by a larger sample.'], references: refs.join('\n') });
     const files = roundsCode(name, x);
     for (const l of ['r', 'py']) {
       $(`code-${l}`).textContent = files[l];
