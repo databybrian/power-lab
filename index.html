@@ -329,7 +329,8 @@
           <button type="button" class="design-chip" data-design-filter="two" aria-pressed="false">Two separate groups</button>
           <button type="button" class="design-chip" data-design-filter="paired" aria-pressed="false">Same people measured twice</button>
           <button type="button" class="design-chip" data-design-filter="three" aria-pressed="false">Three or more groups</button>
-          <p class="design-hint">Numeric outcome: choose under Means. Yes or no outcome: choose under Proportions.</p>
+          <button type="button" class="design-chip" data-design-filter="categories" aria-pressed="false">Categories</button>
+          <p class="design-hint">Numeric outcome: choose under Means. Yes or no outcome: choose under Proportions. Several categories: choose under Chi-square.</p>
         </div>
 
         <!-- Two-column desktop browser / mobile master-detail -->
@@ -402,6 +403,24 @@
                   <button type="button" class="method-item-btn" role="option" data-method-id="bench" aria-selected="false">
                     <span class="method-item-title">One proportion against a target</span>
                     <span class="method-item-sub">One group, normal approximation</span>
+                  </button>
+                </li>
+              </ul>
+            </div>
+
+            <div data-group-wrap="chisquare">
+              <p class="method-group-label">Chi-square</p>
+              <ul class="method-list" role="listbox" aria-label="Chi-square methods">
+                <li>
+                  <button type="button" class="method-item-btn" role="option" data-method-id="PL-CHI-IND-01" data-design="categories" aria-selected="false">
+                    <span class="method-item-title">Association between two categories</span>
+                    <span class="method-item-sub">Test of independence</span>
+                  </button>
+                </li>
+                <li>
+                  <button type="button" class="method-item-btn" role="option" data-method-id="PL-CHI-GOF-01" data-design="categories" aria-selected="false">
+                    <span class="method-item-title">One category against expected shares</span>
+                    <span class="method-item-sub">Goodness of fit</span>
                   </button>
                 </li>
               </ul>
@@ -539,6 +558,10 @@
                 <option value="PL-PROP-2-01">Two separate groups (two proportions)</option>
                 <option value="PL-PROP-PAIRED-01">Same people measured twice (McNemar test)</option>
               </optgroup>
+              <optgroup label="Chi-square">
+                <option value="PL-CHI-IND-01">Association between two categories (chi-square test of independence)</option>
+                <option value="PL-CHI-GOF-01">One category against expected shares (chi-square goodness of fit)</option>
+              </optgroup>
             </select>
           </label>
 
@@ -650,8 +673,8 @@
 <h3>What it helps you do</h3>
 <ul><li>Estimate the sample size required for a specified statistical power.</li><li>Explore how effect size, significance level and allocation influence sample requirements.</li><li>Account for expected attrition when estimating recruitment targets.</li><li>Examine achieved power after sample-size rounding.</li><li>Understand the assumptions and limitations associated with each method.</li><li>Generate calculation reports and corresponding R and Python code for further use and verification.</li></ul>
 <h3>Statistical methods</h3>
-<p>Power Lab currently covers seven methods:</p>
-<ul class="ab-methods"><li><button type="button" data-about-method="PL-TT-ONE-01"><b>One-sample t-test</b><span>One group compared with a reference mean</span></button></li><li><button type="button" data-about-method="PL-TT-IND-01"><b>Independent-samples t-test</b><span>Means of two independent groups, assuming equal variances</span></button></li><li><button type="button" data-about-method="PL-TT-WELCH-01"><b>Welch’s t-test</b><span>Means of two independent groups without assuming equal variances</span></button></li><li><button type="button" data-about-method="PL-TT-PAIRED-01"><b>Paired t-test</b><span>Mean differences in paired or repeated measurements</span></button></li><li><button type="button" data-about-method="PL-ANOVA-1W-01"><b>One-way ANOVA</b><span>Means across three or more independent groups</span></button></li><li><button type="button" data-about-method="PL-PROP-2-01"><b>Two independent proportions</b><span>Comparison of binary outcome proportions between two independent groups</span></button></li><li><button type="button" data-about-method="PL-PROP-PAIRED-01"><b>McNemar’s test</b><span>Paired binary outcomes, using an exact conditional approach</span></button></li></ul>
+<p>Power Lab currently covers nine methods:</p>
+<ul class="ab-methods"><li><button type="button" data-about-method="PL-TT-ONE-01"><b>One-sample t-test</b><span>One group compared with a reference mean</span></button></li><li><button type="button" data-about-method="PL-TT-IND-01"><b>Independent-samples t-test</b><span>Means of two independent groups, assuming equal variances</span></button></li><li><button type="button" data-about-method="PL-TT-WELCH-01"><b>Welch’s t-test</b><span>Means of two independent groups without assuming equal variances</span></button></li><li><button type="button" data-about-method="PL-TT-PAIRED-01"><b>Paired t-test</b><span>Mean differences in paired or repeated measurements</span></button></li><li><button type="button" data-about-method="PL-ANOVA-1W-01"><b>One-way ANOVA</b><span>Means across three or more independent groups</span></button></li><li><button type="button" data-about-method="PL-PROP-2-01"><b>Two independent proportions</b><span>Comparison of binary outcome proportions between two independent groups</span></button></li><li><button type="button" data-about-method="PL-PROP-PAIRED-01"><b>McNemar’s test</b><span>Paired binary outcomes, using an exact conditional approach</span></button></li><li><button type="button" data-about-method="PL-CHI-IND-01"><b>Chi-square test of independence</b><span>Association between two categorical variables</span></button></li><li><button type="button" data-about-method="PL-CHI-GOF-01"><b>Chi-square goodness of fit</b><span>One categorical variable against expected proportions</span></button></li></ul>
 <p>These methods are not interchangeable. The appropriate choice depends on the outcome being measured, the structure of the data and the research question.</p>
 <h3>How to use the results</h3>
 <p>A sample-size estimate is a planning input, not a guarantee of study quality or a successful result.</p>

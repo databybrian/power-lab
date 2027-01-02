@@ -6,8 +6,8 @@ import { getSlug } from './report.js';
 import { VERSION } from '../version.js';
 
 // The built-in PDF fonts lack these characters.
-const SAFE = { '−': '-', '√': 'sqrt ', 'α': 'alpha', 'ρ': 'rho', '≤': '<=', '≥': '>=' };
-const safe = t => t.replace(/[−√αρ≤≥]/g, c => SAFE[c]);
+const SAFE = { '−': '-', '√': 'sqrt ', 'α': 'alpha', 'β': 'beta', 'Δ': 'Delta', 'Σ': 'sum ', 'ρ': 'rho', '≤': '<=', '≥': '>=' };
+const safe = t => t.replace(/[−√αβΔΣρ≤≥]/g, c => SAFE[c]);
 const L = 18, W = 174, BOTTOM = 276;
 
 const load = (tag, attrs) => new Promise((ok, fail) => {

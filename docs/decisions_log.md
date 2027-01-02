@@ -31,3 +31,4 @@
 | planned_method_specifications.md archived | Superseded by expansion_architecture.md |
 | Batch 03 design effect applies to the three One group calculations only | Group comparisons need per-group worked values first |
 | Batch 04 takes no precision credit for repeating the same clusters | Cluster autocorrelation is rarely known at planning time |
+| 2027-01-02 | Chi-square: two separate methods, independence and goodness of fit; w entered directly | Different questions, inputs and degrees of freedom (owner) |

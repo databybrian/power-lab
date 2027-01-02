@@ -6,6 +6,8 @@ import { evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
 
+import { parseProportions } from '../engine/methods/chisq.js';
+
 const STATUS_BADGE = 'In development: validation ongoing';
 
 const META = {
@@ -15,7 +17,9 @@ const META = {
   'PL-TT-IND-01': { label: 'Two separate groups, equal variances (independent t-test)', defaults: { d: .5, alpha: .05, power: .8, k: 1, alternative: 'two-sided' }, fields: [['d', "Cohen's d"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] },
   'PL-TT-PAIRED-01': { label: 'Same people measured twice (paired t-test)', defaults: { d: .5, alpha: .05, power: .8, alternative: 'two-sided' }, fields: [['d', "Cohen's dz (standardized paired difference)"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['alternative', 'Alternative']] },
   'PL-ANOVA-1W-01': { label: 'Three or more groups (one-way ANOVA)', defaults: { f: .25, groups: 3, alpha: .05, power: .8 }, fields: [['f', "Cohen's f"], ['groups', 'Number of groups (k)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
-  'PL-PROP-2-01': { label: 'Two separate groups (two proportions)', defaults: { p1: .3, p2: .5, alpha: .05, power: .8, k: 1.5, alternative: 'two-sided' }, fields: [['p1', 'Proportion p1'], ['p2', 'Proportion p2'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] }
+  'PL-PROP-2-01': { label: 'Two separate groups (two proportions)', defaults: { p1: .3, p2: .5, alpha: .05, power: .8, k: 1.5, alternative: 'two-sided' }, fields: [['p1', 'Proportion p1'], ['p2', 'Proportion p2'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] },
+  'PL-CHI-IND-01': { label: 'Association between two categories (chi-square test of independence)', defaults: { rows: 3, cols: 3, w: .3, alpha: .05, power: .8 }, fields: [['rows', 'Rows (categories of the first variable)'], ['cols', 'Columns (categories of the second variable)'], ['w', "Cohen's w"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
+  'PL-CHI-GOF-01': { label: 'One category against expected shares (chi-square goodness of fit)', defaults: { props: '0.3, 0.4, 0.3', w: .3, alpha: .05, power: .8 }, fields: [['props', 'Expected proportions, separated by commas'], ['w', "Cohen's w"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] }
 };
 
 const state = {
@@ -72,10 +76,10 @@ function renderInputs() {
       });
     } else {
       input = document.createElement('input');
-      input.type = 'number';
-      input.step = key === 'groups' ? '1' : key === 'k' ? '0.1' : '0.01';
-      if (key !== 'd') {
-        input.min = key === 'groups' ? '2' : key === 'p1' || key === 'p2' ? '0' : key === 'alpha' ? '0.001' : key === 'power' ? '0.05' : '0.001';
+      input.type = key === 'props' ? 'text' : 'number';
+      if (key !== 'props') input.step = ['groups', 'rows', 'cols'].includes(key) ? '1' : key === 'k' ? '0.1' : '0.01';
+      if (key !== 'd' && key !== 'props') {
+        input.min = ['groups', 'rows', 'cols'].includes(key) ? '2' : key === 'p1' || key === 'p2' ? '0' : key === 'alpha' ? '0.001' : key === 'power' ? '0.05' : '0.001';
       }
       if (key === 'p1' || key === 'p2') input.max = '1';
       if (key === 'alpha') input.max = '.99';
@@ -83,7 +87,7 @@ function renderInputs() {
     }
     input.value = state.params[state.methodId][key];
     input.addEventListener('change', () => {
-      state.params[state.methodId][key] = key === 'alternative'
+      state.params[state.methodId][key] = key === 'alternative' || key === 'props'
         ? input.value
         : (input.value === '' ? NaN : Number(input.value));
       calculate();
@@ -115,6 +119,7 @@ function engineParams(id, p) {
   if (id === 'PL-TT-PAIRED-01') { e.d = Math.abs(p.d); e.dz = e.d; }
   if (id === 'PL-TT-ONE-01' && p.alternative === 'one-sided') e.alternative = p.d < 0 ? 'less' : 'greater';
   if (id === 'PL-PROP-PAIRED-01' && p.alternative === 'one-sided') e.alternative = p.p12 < p.p21 ? 'less' : 'greater';
+  if (id === 'PL-CHI-GOF-01') e.categories = parseProportions(p.props).length;
   return e;
 }
 
@@ -159,6 +164,7 @@ function renderOutputs() {
   const pairs = id.includes('PAIRED');
   const cards = [[pairs ? 'Complete pairs needed' : 'Participants needed', nTotal]];
   if (id === 'PL-ANOVA-1W-01') cards.push(['Participants per group', ss.nPerGroup + ' × ' + p.groups + ' groups']);
+  else if (ss.df) cards.push(['Degrees of freedom', ss.df]);
   else if (ss.n1) cards.push(['Participants per group', ss.n1 + ' + ' + ss.n2]);
   cards.push(['Achieved power', (ss.achievedPower * 100).toFixed(1) + '%'], [pairs ? 'Pairs to recruit' : 'Number to recruit', adj.nRecruit]);
   $('kpi-grid').innerHTML = cards.map(v => '<div class="kpi"><div class="kpi-label">' + v[0] + '</div><div class="kpi-value">' + v[1] + '</div></div>').join('');

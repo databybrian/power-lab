@@ -8,6 +8,7 @@ import { ttOnePower, ttOneSampleSize } from './methods/ttOne.js';
 import { ttWelchPower, ttWelchSampleSize } from './methods/ttWelch.js';
 import { mcnemarPower, mcnemarSampleSize } from './methods/propPaired.js';
 import { ttPairedPower, ttPairedSampleSize } from './methods/ttPaired.js';
+import { chiIndPower, chiIndSampleSize, chiGofPower, chiGofSampleSize } from './methods/chisq.js';
 export const ENGINE_REGISTRY=Object.freeze({
 'PL-TT-ONE-01':{power:ttOnePower,sampleSize:ttOneSampleSize},
 'PL-TT-WELCH-01':{power:ttWelchPower,sampleSize:ttWelchSampleSize},
@@ -15,7 +16,9 @@ export const ENGINE_REGISTRY=Object.freeze({
 'PL-TT-IND-01':{power:ttIndPower,sampleSize:ttIndSampleSize},
 'PL-TT-PAIRED-01':{power:ttPairedPower,sampleSize:ttPairedSampleSize},
 'PL-ANOVA-1W-01':{power:anova1wPower,sampleSize:anova1wSampleSize},
-'PL-PROP-2-01':{power:prop2Power,sampleSize:prop2SampleSize}
+'PL-PROP-2-01':{power:prop2Power,sampleSize:prop2SampleSize},
+'PL-CHI-IND-01':{power:chiIndPower,sampleSize:chiIndSampleSize},
+'PL-CHI-GOF-01':{power:chiGofPower,sampleSize:chiGofSampleSize}
 });
 export function buildPowerCurve({methodId,params,sampleSizes}){
  const entry=ENGINE_REGISTRY[methodId];

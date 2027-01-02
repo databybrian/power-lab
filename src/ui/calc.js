@@ -12,6 +12,10 @@ export const HELP = {
   p12: 'Evidence. Share of pairs changing yes to no.',
   p21: 'Evidence. Share of pairs changing no to yes.',
   groups: 'Choice. Groups you will compare.',
+  rows: 'Choice. At least 2.',
+  cols: 'Choice. At least 2.',
+  props: 'Choice. Fixed in advance, summing to 1. They are recorded in the report and do not change the sample size when you enter w.',
+  w: 'Evidence. Size of the departure you want to detect, from prior data or the smallest difference that matters.',
   alpha: 'Choice. Accepted risk of finding a difference when there is none.',
   power: 'Choice. Chance of detecting the assumed effect if it is real.',
   k: 'Choice. Size of group 2 divided by group 1.',
@@ -27,7 +31,7 @@ export function friendlyError(e, p, r) {
   if (!(p.alpha > 0 && p.alpha < 1)) return 'Enter alpha as a decimal, for example 0.05.';
   if ('p1' in p && p.p1 === p.p2) return 'The two proportions must be different.';
   if ('p12' in p && p.p12 === p.p21) return 'p12 and p21 must be different.';
-  if (p.d === 0 || p.f === 0 || p.meanDiff === 0) return 'The effect size cannot be zero.';
+  if (p.d === 0 || p.f === 0 || p.w === 0 || p.meanDiff === 0) return 'The effect size cannot be zero.';
   return e.message.replace(/PL-[A-Z0-9-]+ /g, 'The calculation ').replace('en-GB', 'en-US');
 }
 
@@ -81,7 +85,7 @@ export function renderHelper(id, apply) {
 const powerAt = (id, params, n) => buildPowerCurve({ methodId: id, params, sampleSizes: [n] })[0].power;
 // Smallest effect (in the direction entered) that reaches the target power at this n.
 function smallest(id, p, n) {
-  if (id === 'PL-PROP-PAIRED-01') return null;
+  if (id === 'PL-PROP-PAIRED-01' || 'w' in p) return null; // chi-square: sample size and power only
   const key = 'p1' in p ? 'p2' : 'f' in p ? 'f' : 'meanDiff' in p ? 'meanDiff' : 'd';
   const sign = key !== 'p2' && p[key] < 0 ? -1 : 1;
   const at = x => powerAt(id, { ...p, [key]: sign * x, ...('dz' in p ? { dz: x } : {}) }, n);

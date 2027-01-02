@@ -4,7 +4,7 @@
 
 Power Lab is a browser-based planning tool in development for researchers, monitoring, evaluation and learning (MEL) practitioners, program designers and analysts. It is intended to make statistical planning more transparent by showing the method, assumptions, sample-size allocation, adjustments and interpretation behind a result.
 
-> **Development status (January 1, 2027): in development, validation ongoing.** Selected reference checks have passed for all seven methods. No statistician outside the build has reviewed them. Check assumptions and results before using them in a study.
+> **Development status (January 1, 2027): in development, validation ongoing.** Selected reference checks have passed for all nine methods. No statistician outside the build has reviewed them. Check assumptions and results before using them in a study.
 
 ## Methods
 
@@ -62,7 +62,7 @@ For a browser preview, serve the repository root with a static HTTP server and o
 
 ## Validation status
 
-The verification workflow compares all seven methods with pinned R and Python references and runs the generated R and Python code: R 4.4.2 (`pwr 1.3-0`, `powerSurvEpi 0.1.5`, `Exact 3.3`) and Python 3.12 (`statsmodels 0.14.6`, `SciPy 1.17.0`). The exact McNemar comparison covers two pinned cases. Browser smoke tests run in Chromium at desktop and mobile widths. See the [Stage 4 verification report](docs/stage4_verification_report.md) and [one-sample t-test verification](docs/stage6_one_sample_validation.md) for earlier records.
+The verification workflow compares the methods with R and Python references and runs the generated R and Python code: R 4.4.2 (`pwr 1.3-0`, `powerSurvEpi 0.1.5`, `Exact 3.3`) and Python 3.12 (`statsmodels 0.14.6`, `SciPy 1.17.0`). The exact McNemar comparison covers two pinned cases. Browser smoke tests run in Chromium at desktop and mobile widths. See the [Stage 4 verification report](docs/stage4_verification_report.md) and [one-sample t-test verification](docs/stage6_one_sample_validation.md) for earlier records.
 
 These results establish agreement for the documented test cases, not every possible parameter combination or design. Do not mark the methods fully validated until broader boundary and assumption review and an independent statistical review are complete.
 

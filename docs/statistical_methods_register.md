@@ -1,6 +1,6 @@
 # Power Lab: Statistical Methods Register
 
-**Current status:** Seven methods implemented. Selected R and Python reference checks, generated-code checks and browser smoke tests have passed. Broader numerical-boundary and assumption review is ongoing. No method has independent statistical sign-off.
+**Current status:** Nine group-comparison and categorical methods implemented. Selected R and Python reference checks, generated-code checks and browser smoke tests have passed. Broader numerical-boundary and assumption review is ongoing. No method has independent statistical sign-off.
 
 ## 1. Current method inventory
 
@@ -133,6 +133,16 @@ These two cases do not cover the whole input domain.
 - References: R `stats::power.prop.test(strict=TRUE)` (equal groups); statsmodels `power_proportions_2indep` (equal and unequal groups).
 - Allocation ratio `k = n2 / n1`. One-sided tests run in the direction of the proportions entered.
 - Warning when any expected event or non-event count is below 5.
+
+### 2.8 PL-CHI-IND-01 and PL-CHI-GOF-01: Pearson chi-square tests
+
+- Two separate methods: independence (rows x columns, from 2 x 2) and goodness of fit (2 or more categories).
+- Large-sample noncentral chi-square: noncentrality N x w^2; df = (rows - 1)(columns - 1) or categories - 1.
+- Cohen's w is entered directly. Goodness-of-fit expected proportions are fixed in advance, each between 0 and 1, summing to 1 within 0.001. They are recorded and do not change the sample size.
+- Not covered: expected proportions or model parameters estimated from the data, exact tests, sparse-cell checks, clustering.
+- Calculation reference: Cohen (1988). Foundational: Pearson (1900). Neither original has been read for this implementation.
+- Software checks: R pwr::pwr.chisq.test and statsmodels GofChisquarePower (generated code).
+- Pinned (assumed, alpha 0.05, power 0.80): w 0.3: 2 x 2 88, 2 x 3 108, 3 x 3 133, 3 categories 108; w 0.258, 3 categories 145.
 
 ## 3. Shared planning conventions
 
