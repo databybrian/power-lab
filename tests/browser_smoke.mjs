@@ -69,7 +69,7 @@ try {
   for (const id of ['PL-TT-ONE-01', 'PL-TT-IND-01', 'PL-TT-WELCH-01', 'PL-TT-PAIRED-01', 'PL-ANOVA-1W-01', 'PL-PROP-2-01', 'PL-PROP-PAIRED-01']) {
     await page.locator('#method-select').selectOption(id);
     const text = await page.locator('#report-preview').innerText();
-    for (const heading of ['Formulation:', '## References', '### Calculation reference', '### Foundational test reference', '### Software verification']) {
+    for (const heading of ['### Approach', '## References', '### Calculation reference', '### Foundational test reference', '### Software verification']) {
       if (!text.includes(heading)) throw new Error(`Report for ${id} is missing: ${heading}`);
     }
     if ((await page.locator('#method-status-badge').innerText()).includes('pending')) throw new Error('Outdated pending status for ' + id);
@@ -141,7 +141,7 @@ try {
 
   await page.locator('#tab-report').click();
   const report = await page.locator('#report-preview').innerText();
-  if (!report.includes('Base analyzable sample') || !report.includes('Recruitment target') || !report.includes('Achieved power at rounded base sample')) throw new Error('Report is missing sample-size, power or recruitment information.');
+  for (const want of ['## Sample-size justification', 'power to detect', '## Design adjustments', 'Calculator version 0.5.0']) if (!report.includes(want)) throw new Error('Report is missing ' + want);
   const generatedCode = await page.evaluate(() => document.getElementById('code-r').textContent + document.getElementById('code-py').textContent);
   if (!generatedCode.includes('power_at') || !generatedCode.includes('power_proportions_2indep') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
@@ -204,7 +204,7 @@ try {
   await page.setViewportSize({ width: 1365, height: 900 });
   await page.locator('#tab-report').click();
   const planned = await page.locator('#report-preview').innerText();
-  for (const want of ['How the number was built', 'Stratum North', 'Eldridge', 'STAT 506']) if (!planned.includes(want)) throw new Error('Report is missing ' + want);
+  for (const want of ['## Design adjustments', 'Stratum North', 'Eldridge', 'STAT 506']) if (!planned.includes(want)) throw new Error('Report is missing ' + want);
   if (!(await page.evaluate(() => document.getElementById('code-py').textContent)).includes('PLAN')) throw new Error('Design steps are missing from the code.');
   await page.locator('#tab-calculator').click();
   await page.locator('#single-method').selectOption('bench');

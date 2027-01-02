@@ -156,7 +156,6 @@ function renderOutputs() {
   $('method-status-badge').textContent = METHOD_BADGE;
   $('caveat-flags').innerHTML = warnings.map(v => '<div class="caveat"><strong>' + v.label + '</strong>: ' + v.message + '</div>').join('');
   $('interpretation-content').innerHTML = interpretationHtml({ methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r });
-  renderReport({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) }, { methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
   const pairs = id.includes('PAIRED');
   const cards = [[pairs ? 'Complete pairs needed' : 'Participants needed', nTotal]];
   if (id === 'PL-ANOVA-1W-01') cards.push(['Participants per group', ss.nPerGroup + ' × ' + p.groups + ' groups']);
@@ -165,6 +164,7 @@ function renderOutputs() {
   $('kpi-grid').innerHTML = cards.map(v => '<div class="kpi"><div class="kpi-label">' + v[0] + '</div><div class="kpi-value">' + v[1] + '</div></div>').join('');
   updateFixed(id, ep);
   drawCurve(curve, p.power, n, ss.achievedPower);
+  renderReport({ methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) }, { methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
 }
 
 function selectMethodInCalculator(id, example, { resetAttrition = false } = {}) {

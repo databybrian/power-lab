@@ -618,8 +618,9 @@
           <div class="btn-row">
             <button type="button" id="btn-copy-report" class="btn-secondary">Copy report</button>
             <button type="button" id="btn-download-md" class="btn-secondary">Export .md</button>
+            <button type="button" id="btn-download-pdf" class="btn-secondary">Download PDF</button>
           </div>
-          <pre id="report-preview" class="code-block"></pre>
+          <pre id="report-preview" class="code-block" tabindex="0" aria-label="Report preview"></pre>
         </div>
         <div data-pane="r" hidden>
           <p class="code-note">Reference code: use it to check the calculation with published software. It is not the code the browser runs.</p>
@@ -677,5 +678,6 @@
   <script type="module" src="./src/ui/app.js"></script>
 <script type="module" src="./src/ui/rounds.js"></script>
 <script type="module" src="./src/ui/about.js"></script>
+  <script type="module" src="./src/ui/pdf.js"></script>
 </body>
 </html>

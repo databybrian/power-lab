@@ -1,6 +1,7 @@
 // "One group" mode of the Calculator. Writes its own results, interpretation, report and code.
 import { singleSampleSize, singleFixed, singleCurve } from '../engine/methods/single.js';
 import { singleCode } from './single-code.js';
+import { planningReport } from './planning.js';
 import { setSlug } from './report.js';
 import { planDesign, effectiveSize } from '../engine/sampling/design.js';
 import { readDesign, resetDesign, stepsHtml, stepLines, designNotes, strataHtml, strataLines, DESIGN_REFS } from './design.js';
@@ -82,9 +83,20 @@ function render() {
     const notes = designNotes(plan, d, x.r);
     const inputs = [...Object.entries({ ...m.fields, ...COMMON }).map(([k, f]) => `- ${f[0]}: ${x[k]}`), ...d.lines];
     $('interpretation-content').innerHTML = `<h3>What the result means</h3><p>${result}</p><h3>Assumptions and why they matter</h3><ul>${[...m.assume, ...notes].map(a => `<li>${a}</li>`).join('')}</ul>`;
-    $('report-preview').textContent = ['# Power Lab planning report', '## Study and method', m.name, m.formula, '## Inputs and assumptions', inputs.join('\n'), m.assume.map(a => `- ${a}`).join('\n'), '## Results', result, known, d.on ? '## How the number was built' : '', d.on ? stepLines(plan, d, x.r).join('\n') : '', plan.rows ? strataLines(plan).join('\n') : '', '## Limitations', notes.join('\n'), warn, 'Bias and measurement error are not corrected by a larger sample.', '## References and software', m.ref, d.on ? DESIGN_REFS(d).join('\n') : '', 'Calculation checked with SciPy 1.17.0.', `Validation status: ${STATUS}`].filter(Boolean).join('\n\n');
     const files = singleCode(id, m.name, x, d.on ? { ...d, r: x.r } : null);
     drawSingle(x, res.n, d, plan.analyze);
+    const est = id !== 'bench', level = +((1 - x.alpha) * 100).toFixed(1) + '%';
+    $('report-preview').textContent = planningReport({ mode: 'one', question: m.name, design: 'One group', method: m.name, result,
+      sampling: [d.cluster ? `Clusters are sampled, then about ${d.cluster.m} people in each. Assumed ICC: ${d.cluster.icc}. Variation in cluster size (CV): ${d.cluster.cv}.` : !d.strata && d.N === null && 'This plan assumes a simple random sample. No clustering, strata or finite population correction is applied.',
+        d.strata && `The sample is split across ${d.strata.length} strata using ${d.method === 'neyman' ? 'Neyman' : 'proportional'} allocation.`, d.N !== null && `Population size: ${d.N}. A finite population correction is applied.`],
+      statement: est ? `A sample of ${num(plan.analyze)} participants gives a margin of error of ${got[1]} at ${level} confidence.` : `A sample of ${num(plan.analyze)} participants gives ${got[1]} power to detect a proportion of ${x.p1} against a target of ${x.p0} at a two-sided alpha of ${x.alpha}.`,
+      inputs: inputs.map(t => t.slice(2)), approach: m.formula,
+      adjustments: d.on || x.r > 0 ? [stepLines(plan, d, x.r).join('\n'), plan.rows ? strataLines(plan).join('\n') : ''].join('\n\n') : '',
+      curve: '#single-table', clustered: Boolean(d.cluster), strata: Boolean(d.strata),
+      analysis: (id === 'bench' ? 'Compare the observed proportion with the target using a z-test. Report the proportion with a confidence interval.' : `Report the estimate with a ${level} confidence interval.`) + (d.cluster || d.strata ? ' Account for clustering and strata in the analysis. Use sampling weights where selection probabilities differ.' : ''),
+      interpretation: [result, known, est ? 'The margin of error reflects sampling error only. It does not cover bias or measurement error.' : 'Power is the chance that the study detects an effect of the assumed size, if that effect is real.'].filter(Boolean).join('\n\n'),
+      limitations: [...m.assume, ...notes, warn, 'Bias and measurement error are not corrected by a larger sample.'],
+      references: [m.ref, ...(d.on ? DESIGN_REFS(d) : [])].join('\n'), software: 'Calculation checked with SciPy 1.17.0.' });
     for (const l of ['r', 'py']) {
       $(`code-${l}`).textContent = files[l];
       $(`explain-${l}`).textContent = m.formula;
