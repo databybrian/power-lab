@@ -16,6 +16,7 @@ const PEARSON = { text: 'Pearson, K. (1900). On the criterion that a given syste
 const R_PWR = { text: 'R pwr 1.3-0', url: 'https://CRAN.R-project.org/package=pwr' };
 const statsmodels = (path) => ({ text: 'Python statsmodels', url: `https://statsmodels.org/${path}.html` });
 const CHI_PY = statsmodels('stable/generated/statsmodels.stats.power.GofChisquarePower');
+const SCIPY_NCX2 = { text: 'Python SciPy noncentral chi-square (scipy.stats.ncx2)', url: 'https://docs.scipy.org/doc/scipy/reference/generated/scipy.stats.ncx2.html' };
 const T_ONE = statsmodels('stable/generated/statsmodels.stats.power.TTestPower.power');
 
 export const METHOD_SOURCES = Object.freeze({
@@ -53,7 +54,7 @@ export const METHOD_SOURCES = Object.freeze({
   },
   'PL-CHI-IND-01': {
     formulation: 'Pearson chi-square test of independence, large-sample. Power uses the noncentral chi-square distribution with (rows − 1) × (columns − 1) degrees of freedom and noncentrality N × w².',
-    calculation: COHEN, foundational: PEARSON, software: [R_PWR, CHI_PY],
+    calculation: COHEN, foundational: PEARSON, software: [{ ...R_PWR, text: 'R pwr 1.3-0: pwr.chisq.test' }, SCIPY_NCX2],
   },
   'PL-CHI-GOF-01': {
     formulation: 'Pearson chi-square goodness-of-fit test, large-sample, with expected proportions fixed in advance. Power uses the noncentral chi-square distribution with categories − 1 degrees of freedom and noncentrality N × w².',

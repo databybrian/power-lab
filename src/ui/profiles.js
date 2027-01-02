@@ -141,9 +141,9 @@ const P = {
  "PL-CHI-IND-01": {
   "question": "Are two categorical variables associated?",
   "whenUse": "One sample classified by two categorical variables, such as district and activity level.",
-  "whenNot": "When the same people are measured twice (use McNemar), or when one variable is compared with expected shares (use goodness of fit).",
-  "inputs": "The number of rows and columns, Cohen's w, alpha and target power. Assumes independent observations.",
-  "limitations": "A large-sample approximation that can be unreliable when expected cell counts are small. The calculation does not check your table's cell counts. Clustered designs are not supported.",
+  "whenNot": "When the same people are measured twice on a binary outcome (consider McNemar), or when two different groups are compared against specified expected proportions (use goodness of fit where appropriate). For paired continuous outcomes, use the paired t-test.",
+  "inputs": "The number of rows and columns, Cohen's w, alpha and target power. Assumes independent observations and a Pearson chi-square test using the large-sample approximation. The calculation uses the noncentral chi-square distribution. It does not account for clustering, weighting, stratification or other complex survey-design features.",
+  "limitations": "The calculation does not check expected cell counts under the proposed alternative distribution. Small expected counts can make the large-sample chi-square approximation unreliable.",
   "design": "categories",
   "setting": "Physical activity: school survey",
   "story": "A survey records the district and the activity level (low, moderate or high) of each student.",
@@ -158,13 +158,13 @@ const P = {
   "question": "Does the distribution of one categorical variable differ from the expected proportions?",
   "whenUse": "One group, one categorical variable and expected proportions fixed in advance.",
   "whenNot": "When the expected proportions or model parameters are estimated from the same data, or when two variables are compared (use the test of independence).",
-  "inputs": "The expected proportion in each category, Cohen's w, alpha and target power. Assumes independent observations.",
-  "limitations": "A large-sample approximation that can be unreliable when expected counts are small. The calculation does not check your counts. Clustered designs are not supported.",
+  "inputs": "Expected proportions (the null distribution), alternative proportions (the distribution you want to be able to detect), alpha and target power. Cohen's w measures the overall difference between them and can be entered directly as an advanced option. Assumes independent observations and a Pearson chi-square test using the large-sample approximation. The calculation uses the noncentral chi-square distribution. It does not account for clustering, weighting, stratification or other complex survey-design features.",
+  "limitations": "The calculation does not check expected cell counts under the proposed alternative distribution. Small expected counts can make the large-sample chi-square approximation unreliable.",
   "design": "categories",
   "setting": "Physical activity: school survey",
   "story": "A team expects 30% of students to have low, 40% moderate and 30% high activity levels.",
   "ask": "Do activity levels differ from 30%, 40% and 30%?",
-  "example": { "props": "0.3, 0.4, 0.3", "categories": 3, "w": 0.258 },
+  "example": { "props": "0.3, 0.4, 0.3", "effect": "alt", "alt": "0.4, 0.4, 0.2", "categories": 3, "w": 0.258 },
   "shown": "Expected 30%, 40%, 30%; to detect 40%, 40%, 20%; Cohen’s w 0.258",
   "unit": "Individual student",
   "note": "Two studies with the same w can have different category distributions, so keep the proportions with the result.",
@@ -255,7 +255,7 @@ export function renderBrowser(names, onUse) {
     const got = !p.single ? ['Achieved power', `${(s.achievedPower * 100).toFixed(1)}%`]
       : id === 'bench' ? ['Achieved power', `${(s.achieved * 100).toFixed(1)}%`]
       : ['Margin of error', id === 'prop' ? `± ${(s.achieved * 100).toFixed(2)} points` : `± ${s.achieved.toFixed(3)}`];
-    const assumed = id === 'mean' || id === 'prop' ? '95% confidence, no non-response' : id === 'bench' ? 'Significance level 0.05, two-sided, 80% power, no non-response' : 'Significance level 0.05, two-sided, 80% power, no attrition';
+    const assumed = id === 'mean' || id === 'prop' ? '95% confidence, no non-response' : id === 'bench' ? 'Significance level 0.05, two-sided, 80% power, no non-response' : id.startsWith('PL-CHI-') ? 'Significance level 0.05, non-directional omnibus test, 80% power, no attrition' : 'Significance level 0.05, two-sided, 80% power, no attrition';
     const rows = [['Setting', p.setting], ['Question', p.ask], ['Inputs', p.shown], ['Assumptions', assumed],
       ['Sample needed', p.single ? `${s.n} participants` : allocation(p, s)], got, ['Sample unit', p.unit]];
     $('mp-example-summary').textContent = p.story;

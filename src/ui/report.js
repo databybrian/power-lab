@@ -16,7 +16,7 @@ const $ = id => document.getElementById(id);
 
 function versions(id, ss) {
   const r = { 'PL-TT-WELCH-01': 'powerSurvEpi 0.1.5', 'PL-PROP-2-01': 'stats', 'PL-PROP-PAIRED-01': ss.nPairs > 1000 ? 'base' : 'Exact 3.3' }[id] || 'pwr 1.3-0';
-  const py = ['PL-TT-WELCH-01', 'PL-PROP-PAIRED-01'].includes(id) ? 'SciPy 1.17.0' : 'statsmodels 0.14.6';
+  const py = ['PL-TT-WELCH-01', 'PL-PROP-PAIRED-01', 'PL-CHI-IND-01'].includes(id) ? 'SciPy 1.17.0' : 'statsmodels 0.14.6';
   return `Tested versions: R 4.4.2, ${r} · Python 3.12, ${py}`;
 }
 
@@ -25,7 +25,8 @@ function reportText(args, result) {
   const paired = id.includes('PAIRED'), chi = id.startsWith('PL-CHI-'), matched = args.matched, unit = matched ? 'matched pairs' : paired ? 'participants with complete measurements' : 'participants';
   const text = interpretationHtml(result).match(/<p>.*?<\/p>/gs).slice(0, 2).map(h => h.replace(/<[^>]+>/g, ''));
   const effect = 'p12' in p ? `discordance p12 = ${p.p12}, p21 = ${p.p21}` : 'p1' in p ? `p1 = ${p.p1} against p2 = ${p.p2}` : 'meanDiff' in p ? `a mean difference of ${p.meanDiff}` : 'f' in p ? `f = ${p.f}` : 'w' in p ? `w = ${p.w}` : `d = ${p.d}`;
-  const table = id === 'PL-CHI-IND-01' ? ` in a ${p.rows} x ${p.cols} table (degrees of freedom ${ss.df})` : id === 'PL-CHI-GOF-01' ? ` against expected proportions ${p.props} (degrees of freedom ${ss.df})` : '';
+  const gofAlt = id === 'PL-CHI-GOF-01' && p.effect !== 'w';
+  const table = id === 'PL-CHI-IND-01' ? ` in a ${p.rows} x ${p.cols} table (degrees of freedom ${ss.df})` : id === 'PL-CHI-GOF-01' ? ` against expected proportions ${p.props} (degrees of freedom ${ss.df}; ${gofAlt ? `alternative proportions ${p.alt}` : 'the alternative distribution was not specified'})` : '';
   const alpha = id === 'PL-ANOVA-1W-01' || chi ? 'an alpha' : `a ${p.alternative === 'one-sided' ? 'one-sided' : 'two-sided'} alpha`;
   const ANALYSIS = { 'PL-TT-ONE-01': 'Compare the average with the reference value using a one-sample t-test. Report the difference with a confidence interval.',
     'PL-TT-IND-01': 'Compare the two averages using a pooled-variance t-test. Report the difference with a confidence interval.',
@@ -40,11 +41,11 @@ function reportText(args, result) {
     design: id === 'PL-CHI-IND-01' ? 'Two categorical variables' : id === 'PL-CHI-GOF-01' ? 'One categorical variable' : matched ? 'Two different people, matched one-to-one' : paired ? 'Same person measured twice' : id.includes('ONE-01') ? 'One group' : id.includes('ANOVA') ? 'Three or more independent groups' : 'Two independent groups',
     method: NAME[id], unit, result: text[0],
     sampling: ['This calculation does not include a sampling design. It assumes independent observations or pairs. Clustered sampling will usually need a larger sample.'],
-    statement: `A sample of ${args.nTotalBase} ${unit} gives ${(ss.achievedPower * 100).toFixed(1)}% power to detect ${effect}${table} at ${alpha} of ${p.alpha}.`,
+    statement: `A sample of ${args.nTotalBase} ${unit} gives ${(ss.achievedPower * 100).toFixed(1)}% power to detect ${gofAlt ? `w = ${args.w.toFixed(3)}` : effect}${table} at ${alpha} of ${p.alpha}.`,
     inputs: args.inputs.map(([a, b]) => `${a}: ${b}`), approach: METHOD_SOURCES[id].formulation,
     adjustments: matched ? `- ${adjustments.r > 0 ? `Incomplete pairs ${+(adjustments.r * 100).toFixed(1)}%: recruit` : 'Recruit'} ${adj.nRecruit} matched pairs (${2 * adj.nRecruit} people).` : adjustments.r > 0 ? `- Attrition ${+(adjustments.r * 100).toFixed(1)}%: recruit ${adj.nRecruit} ${paired ? 'participants' : unit}.` : '',
     curve: '#curve-table', paired, matched, compared: !paired && !chi && !id.includes('ONE-01'), analysis: ANALYSIS[id], interpretation: text.join('\n\n'),
-    limitations: [...(matched ? [MATCHING] : []), ...ASSUME[id], ...warnings.map(w => `${w.label}: ${w.message}`), ...LIMITS],
+    limitations: [...(matched ? [MATCHING] : []), ...ASSUME[id], ...warnings.filter(w => !ASSUME[id].includes(w.message)).map(w => `${w.label}: ${w.message}`), ...LIMITS],
     references: referenceLines(id).join('\n'), software: versions(id, ss) });
 }
 

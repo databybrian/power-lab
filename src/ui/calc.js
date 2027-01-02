@@ -18,6 +18,8 @@ export const HELP = {
   rows: 'Choice. At least 2.',
   cols: 'Choice. At least 2.',
   props: 'Choice. Fixed in advance, summing to 1. They are recorded in the report and do not change the sample size when you enter w.',
+  effect: 'Choice. Proportions show which categories rise or fall; w alone does not.',
+  alt: 'Evidence or choice. The distribution you want to be able to detect, summing to 1.',
   w: 'Evidence. Size of the departure you want to detect, from prior data or the smallest difference that matters.',
   alpha: 'Choice. Accepted risk of finding a difference when there is none.',
   power: 'Choice. Chance of detecting the assumed effect if it is real.',

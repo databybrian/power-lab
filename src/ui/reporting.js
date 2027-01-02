@@ -66,7 +66,7 @@ export const WARNING_CATALOG = Object.freeze({
     label: 'Small expected counts',
     evaluate: ({ methodId }) => methodId?.startsWith('PL-CHI-'),
     message:
-      'This uses the large-sample chi-square approximation, which can be unreliable when expected cell counts are small. The calculation does not check your table\u2019s cell counts.',
+      'The calculation does not check expected cell counts under the proposed alternative distribution. Small expected counts can make the large-sample chi-square approximation unreliable.',
   },
   'W-ALPHA-01': {
     code: 'W-ALPHA-01',
@@ -460,7 +460,14 @@ n <- max(2, ceiling(pwr::pwr.chisq.test(w=${w}, df=${df}, sig.level=${alpha}, po
 while (n > 2 && power_at(n - 1) >= ${powerTarget}) n <- n - 1
 while (power_at(n) < ${powerTarget}) n <- n + 1
 rounded_power <- power_at(n)`;
-    pyBody = `from statsmodels.stats.power import GofChisquarePower
+    pyBody = methodId === 'PL-CHI-IND-01' ? `from scipy.stats import chi2, ncx2
+critical = chi2.isf(${alpha}, ${df})
+def power_at(n):
+    return float(ncx2.sf(critical, ${df}, n * ${w} ** 2))
+n = 2
+while power_at(n) < ${powerTarget}:
+    n += 1
+rounded_power = power_at(n)` : `from statsmodels.stats.power import GofChisquarePower
 model = GofChisquarePower()
 def power_at(n):
     return float(model.power(effect_size=${w}, nobs=n, alpha=${alpha}, n_bins=${df + 1}))

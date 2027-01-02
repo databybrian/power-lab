@@ -141,7 +141,7 @@ These two cases do not cover the whole input domain.
 - Cohen's w is entered directly. Goodness-of-fit expected proportions are fixed in advance, each between 0 and 1, summing to 1 within 0.001. They are recorded and do not change the sample size.
 - Not covered: expected proportions or model parameters estimated from the data, exact tests, sparse-cell checks, clustering.
 - Calculation reference: Cohen (1988). Foundational: Pearson (1900). Neither original has been read for this implementation.
-- Software checks: R pwr::pwr.chisq.test and statsmodels GofChisquarePower (generated code).
+- Software checks (generated code): R pwr::pwr.chisq.test; Python SciPy ncx2 for independence and statsmodels GofChisquarePower for goodness of fit.
 - Pinned (assumed, alpha 0.05, power 0.80): w 0.3: 2 x 2 88, 2 x 3 108, 3 x 3 133, 3 categories 108; w 0.258, 3 categories 145.
 
 ## 3. Shared planning conventions
