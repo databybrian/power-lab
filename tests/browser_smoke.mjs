@@ -241,6 +241,24 @@ try {
   await page.waitForTimeout(100);
   const twoReport = await page.evaluate(() => document.getElementById('report-preview').textContent);
   for (const want of ['Repeated cross-sectional', 'Analysis plan', '48.8%']) if (!twoReport.includes(want)) throw new Error('Two-round report lost or missing: ' + want);
+  // Two stages: planning, sensitivity, separate achieved counts, report approach.
+  await page.locator('#rounds-mode').selectOption('size');
+  await page.locator('#w-stages').selectOption('two');
+  for (const [id, v] of [['#w-pm', '30'], ['#w-pk', '2'], ['#w-icc1', '0.05'], ['#w-icc2', '0.03']]) await page.locator(id).fill(v);
+  if (await two() !== '1,300 | 1,445 | 1,445 | 25 | 50 | 1,500 | 25 | 50 | 1,500') throw new Error('Two-stage plan is wrong: ' + await two());
+  await page.locator('#rounds-sens summary').click();
+  if (await page.locator('#rounds-sens-out table').count() !== 2) throw new Error('Planning sensitivity needs two tables.');
+  if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) throw new Error('Two stages overflows at 360px.');
+  await page.locator('#rounds-mode').selectOption('power');
+  for (const [id, v] of [['s1', '18'], ['c1', '36'], ['u1', '1080'], ['s2', '24'], ['c2', '48'], ['u2', '1440']]) await page.locator('#w-' + id).fill(v);
+  if (await page.locator('[data-w="n1"]').count() || await page.locator('#rounds-sens-out table').count() !== 1) throw new Error('Achieved two-stage inputs are wrong.');
+  const staged = await page.evaluate(() => document.getElementById('report-preview').textContent);
+  for (const want of ['## Approach', 'Round 2: 24 schools, 48 classes', 'Heo', '## Sensitivity analysis', '## Repeated-cluster adjustment', 'not an exact calculation']) if (!staged.includes(want)) throw new Error('Two-stage report is missing ' + want);
+  await page.locator('#w-same').selectOption('no');
+  if ((await page.evaluate(() => document.getElementById('report-preview').textContent)).includes('Repeated-cluster')) throw new Error('Repeated-cluster section shown for different clusters.');
+  await page.locator('#w-stages').selectOption('one');
+  await page.locator('#rounds-mode').selectOption('mde');
+
   await page.locator('#rounds-outcome').selectOption('mean');
   if (!(await two()).startsWith('±')) throw new Error('Average outcome failed: ' + await two());
   await page.locator('[data-mode="groups"]').click();

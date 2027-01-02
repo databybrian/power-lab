@@ -196,3 +196,10 @@ src/engine/methods/rounds.js. Two independent rounds. Percentages: existing two-
 - No credit for returning to the same clusters (owner decision). With a non-negative cluster autocorrelation this errs toward a larger sample.
 - Pinned (assumed inputs): 40% to 50%, power 0.80: 388 per round; ICC 0.05, m 30, 10% non-response: 951, 1,057, 36 clusters. Fixed 1,070 and 1,420: power 0.999 without design effect, 0.888 with 2.45; smallest rise from 40% to 45.6% and 48.8%.
 - Not covered: strata, finite population correction, unequal planned rounds.
+
+## Batch 04b: two-stage sampling for two rounds (January 2, 2027)
+- Design effect 1 + (m - 1) x ICC1 + m x (k - 1) x ICC2, ICC2 <= ICC1. Heo and Leon 2008; Teerenstra et al. 2010 (originals still to be read; formula checked against a restatement, PMC9054939). Developed for cluster trials; use for two survey rounds is an adaptation.
+- Planning: m and k entered; analyze, recruit, whole schools. Achieved: schools, classes and students entered per round; m and k are averages; approximate. Unequal sizes are not modeled.
+- Pinned (assumed): m 30, k 2, ICC 0.05 and 0.03: design effect 3.35; 40% to 50%: 1,300 analyze, 1,445 recruit, 25 schools, 50 classes, 1,500 students.
+- Sensitivity grids: ICC1 by ICC2, and m by k (planning only). Defaults are half, same and double for ICCs; illustrative, editable.
+- One group mode still covers one stage only.
