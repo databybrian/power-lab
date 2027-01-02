@@ -83,8 +83,8 @@ try {
   await page.locator('#tab-calculator').click();
 
   await page.locator('#method-select').selectOption('PL-TT-ONE-01');
-  const oneEffect = page.locator('label.field').filter({ hasText: 'Signed standardized difference' }).locator('input');
-  const oneAlternative = page.locator('label.field').filter({ hasText: 'Alternative' }).locator('select');
+  const oneEffect = page.locator('.calc-grid label.field').filter({ hasText: 'Signed standardized difference' }).locator('input');
+  const oneAlternative = page.locator('.calc-grid label.field').filter({ hasText: 'Alternative' }).locator('select');
   await oneEffect.fill('-0.5');
   await oneEffect.dispatchEvent('change');
   await oneAlternative.selectOption('one-sided');
@@ -95,7 +95,7 @@ try {
   if (await page.locator('#error-banner').isVisible()) throw new Error('One-sample two-sided calculation failed.');
 
   await page.locator('#method-select').selectOption('PL-TT-IND-01');
-  const alpha = page.locator('label.field').filter({ hasText: 'Alpha (α)' }).locator('input');
+  const alpha = page.locator('.calc-grid label.field').filter({ hasText: 'Alpha (α)' }).locator('input');
   await alpha.fill('1');
   await alpha.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
@@ -105,7 +105,7 @@ try {
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
 
   await page.locator('#method-select').selectOption('PL-PROP-2-01');
-  const p2 = page.locator('label.field').filter({ hasText: 'Proportion p2' }).locator('input');
+  const p2 = page.locator('.calc-grid label.field').filter({ hasText: 'Proportion p2' }).locator('input');
   await p2.fill('0.3');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
@@ -113,7 +113,7 @@ try {
   await p2.fill('0.5');
   await p2.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'hidden' });
-  const targetPower = page.locator('label.field').filter({ hasText: 'Target power' }).locator('input');
+  const targetPower = page.locator('.calc-grid label.field').filter({ hasText: 'Target power' }).locator('input');
   await targetPower.fill('0.05');
   await targetPower.dispatchEvent('change');
   await page.locator('#error-banner').waitFor({ state: 'visible' });
@@ -216,6 +216,35 @@ try {
   await page.setViewportSize({ width: 360, height: 800 });
   await page.locator('#tab-calculator').click();
   if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) throw new Error('One-group mode overflows at 360px.');
+
+  // Two rounds: agreed worked values, three questions, report and return to groups.
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.locator('#tab-calculator').click();
+  await page.locator('[data-mode="rounds"]').click();
+  await page.locator('#rounds-design summary').click();
+  await page.locator('#w-m').fill('30');
+  await page.locator('#w-icc').fill('0.05');
+  await page.locator('[data-w="r1"]').fill('0.1');
+  await page.locator('[data-w="r2"]').fill('0.1');
+  const two = async () => (await page.locator('#rounds-out .kpi b').allInnerTexts()).join(' | ');
+  if (await two() !== '951 | 1,057 | 1,057 | 36 | 36') throw new Error('Two-round worked value is wrong: ' + await two());
+  await page.locator('#rounds-mode').selectOption('power');
+  await page.locator('[data-w="n1"]').fill('1070');
+  await page.locator('[data-w="n2"]').fill('1420');
+  if (await two() !== '88.8%') throw new Error('Two-round power is wrong: ' + await two());
+  await page.locator('#rounds-mode').selectOption('mde');
+  if (!(await two()).startsWith('to 48.8%')) throw new Error('Smallest detectable change is wrong: ' + await two());
+  if (await page.locator('#rounds-curve svg').count() !== 1) throw new Error('Two-round curve is missing.');
+  if (await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1)) throw new Error('Two rounds overflows at 360px.');
+  await page.locator('#tab-report').click();
+  await page.locator('#tab-calculator').click();
+  await page.waitForTimeout(100);
+  const twoReport = await page.evaluate(() => document.getElementById('report-preview').textContent);
+  for (const want of ['Repeated cross-sectional', 'Analysis plan', '48.8%']) if (!twoReport.includes(want)) throw new Error('Two-round report lost or missing: ' + want);
+  await page.locator('#rounds-outcome').selectOption('mean');
+  if (!(await two()).startsWith('±')) throw new Error('Average outcome failed: ' + await two());
+  await page.locator('[data-mode="groups"]').click();
+  if (await page.locator('#rounds').isVisible() || !(await page.locator('#panel-calculator .calc-grid').isVisible())) throw new Error('Returning to Compare groups failed.');
 
   const visible = await page.evaluate(() => [document.title, document.body.textContent, ...[...document.querySelectorAll('option, optgroup')].map((o) => o.label)].join(' '));
   if (/\u2014|PL-[A-Z]|\bW-[A-Z]|DOMAIN_ERROR/.test(visible.replace(/import [^;]+;/g, ''))) throw new Error('Method codes or long dashes are visible on the page.');

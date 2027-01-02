@@ -26,6 +26,7 @@ const values = Object.fromEntries(Object.entries(M).map(([id, m]) => [id, Object
 let id = 'mean';
 
 function drawSingle(x, base, d, n) {
+  $('single-chart').hidden = false; // before drawing, so the width can be measured
   const box = $('single-curve'), power = id === 'bench';
   const moved = k => k === base ? n : planDesign(k, { cluster: d.cluster, N: d.N }).analyze;
   const points = [...new Map(singleCurve(id, x, base).map(v => [moved(v.n), { n: moved(v.n), y: v.y }])).values()].sort((a, b) => a.n - b.n);
@@ -47,7 +48,6 @@ function drawSingle(x, base, d, n) {
   box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="${yName} by sample size">${g}</svg>`;
   $('single-curve-note').textContent = `n = ${n}: ${show(at)}. Dashed line: ${power ? 'target power ' + pct(target) : 'margin you asked for, ' + show(target)}.`;
   $('single-table').innerHTML = `<summary>Show the ${points.length} curve values</summary><div class="curve-scroll"><table><thead><tr><th>Participants</th><th>${yName}</th></tr></thead><tbody>${points.map(v => `<tr${v.n === n ? ' class="is-required"' : ''}><td>${v.n}</td><td>${show(v.y)}</td></tr>`).join('')}</tbody></table></div>`;
-  $('single-chart').hidden = false;
 }
 
 function singleFixedValue(x, n, deff, N) {
@@ -108,13 +108,14 @@ $('single-n').addEventListener('input', render);
 $('design').addEventListener('input', render);
 $('design').addEventListener('change', render);
 document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
-  const on = b.dataset.mode === 'one';
+  const mode = b.dataset.mode, on = mode === 'one';
   document.querySelectorAll('[data-mode]').forEach(x => x.setAttribute('aria-pressed', x === b));
   $('single').hidden = !on;
   $('error-banner').hidden = true;
-  document.querySelector('#panel-calculator .calc-grid').hidden = on;
+  $('rounds').hidden = mode !== 'rounds';
+  document.querySelector('#panel-calculator .calc-grid').hidden = mode !== 'groups';
   $('btn-copy-report').textContent = 'Copy report';
-  if (on) { document.querySelectorAll('#btn-copy-report, #btn-download-md, [data-copy], [data-save]').forEach(e => { e.disabled = false; }); render(); } else $('tab-calculator').click();
+  if (on) { document.querySelectorAll('#btn-copy-report, #btn-download-md, [data-copy], [data-save]').forEach(e => { e.disabled = false; }); render(); } else if (mode === 'groups') $('tab-calculator').click();
 }));
 inputs();
 

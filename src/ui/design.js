@@ -63,7 +63,7 @@ export const strataLines = plan => [`| ${head(plan).join(' | ')} |`, `|${head(pl
 export function designNotes(plan, d, r) {
   const notes = [];
   if (plan.over) notes.push('Warning: the plan asks for more people than the population or a stratum holds. Consider including everyone or revising the inputs.');
-  if (d.cluster) notes.push('The design effect is an approximation. It depends on the ICC you enter, which should come from a pilot or a similar study. Results with few clusters are unreliable.');
+  if (d.cluster) notes.push('Covers one sampling stage only (for example, schools or classes). Designs that sample schools and then classes are not yet supported, and a single value can understate the sample needed.', 'The design effect is an approximation. It depends on the ICC you enter, which should come from a pilot or a similar study. Results with few clusters are unreliable.');
   else notes.push('No clustering allowance. With clustered sampling, such as students sampled through schools, you will usually need more.');
   if (d.strata) notes.push('Strata split the total sample. The total does not assume any gain in precision from stratification, and each stratum may be too small to report on its own.');
   if (d.N !== null) notes.push('The finite population correction is an approximation when sampling is clustered or stratified.');

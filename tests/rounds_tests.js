@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { roundsPlan } from '../src/engine/methods/rounds.js';
+
+// Agreed worked values (all assumed): 40% to 50%, alpha 0.05, power 0.80, ICC 0.05, 30 per cluster.
+const x = { outcome: 'prop', mode: 'size', p1: 0.4, p2: 0.5, alpha: 0.05, power: 0.8, r1: 0.1, r2: 0.1, cluster: { m: 30, icc: 0.05 } };
+const size = roundsPlan(x);
+assert.equal(size.base, 388);
+assert.ok(Math.abs(size.deff - 2.45) < 1e-9);
+assert.deepEqual(size.rounds.map(r => [r.analyze, r.approach, r.clusters, r.planned]), Array(2).fill([951, 1057, 36, 1080]));
+
+const fixed = { ...x, mode: 'power', n1: 1070, n2: 1420 };
+assert.equal(roundsPlan({ ...fixed, cluster: null }).achieved.toFixed(3), '0.999');
+assert.deepEqual(roundsPlan(fixed).worth, [436, 579]);
+assert.equal(roundsPlan(fixed).achieved.toFixed(3), '0.888');
+assert.equal(roundsPlan({ ...fixed, mode: 'mde', cluster: null }).rise.toFixed(3), '0.456');
+assert.equal(roundsPlan({ ...fixed, mode: 'mde' }).rise.toFixed(3), '0.488');
+
+// Averages: d = 0.25 needs the same n as the independent t-test.
+assert.equal(roundsPlan({ outcome: 'mean', mode: 'size', change: 0.5, sd: 2, alpha: 0.05, power: 0.8, r1: 0, r2: 0, cluster: null }).base, 253);
+assert.ok(roundsPlan({ outcome: 'mean', mode: 'mde', sd: 2, alpha: 0.05, power: 0.8, n1: 253, n2: 253, cluster: null }).change <= 0.5);
+assert.equal(roundsPlan({ ...fixed, mode: 'mde', p1: 0.99, n1: 20, n2: 20, cluster: null }).rise, null);
+assert.throws(() => roundsPlan({ ...x, p2: 0.4 }), /differs/);
+console.log('two-round checks passed');
