@@ -1,6 +1,7 @@
 // PDF export of the planning report. Runs in the browser with jsPDF (lib/, MIT).
 import { authorize } from '../entitlements.js';
 import { reportModel } from './report-model.js';
+import { curveData } from './curve-data.js';
 import { getSlug } from './report.js';
 import { VERSION } from '../version.js';
 
@@ -14,17 +15,6 @@ const load = (tag, attrs) => new Promise((ok, fail) => {
   if (tag === 'script') document.head.append(el);
 });
 
-// All curve values, from the table of the mode on screen.
-function curveData() {
-  const mode = document.querySelector('[data-mode][aria-pressed="true"]')?.dataset.mode || 'groups';
-  const table = document.querySelector({ groups: '#curve-table', one: '#single-table table', rounds: '#rounds-table table' }[mode]);
-  if (!table) return null;
-  const num = c => parseFloat(c.textContent.replace(/[,±]/g, ''));
-  const rows = [...table.querySelectorAll('tbody tr')];
-  const [x, y] = [...table.querySelectorAll('th')].map(c => c.textContent);
-  return { x, y, points: rows.map(r => [num(r.cells[0]), num(r.cells[1])]), mark: rows.findIndex(r => r.classList.contains('is-required')), percent: rows[0]?.cells[1].textContent.includes('%') };
-}
-
 function graph(doc, c, top) {
   const h = 70, left = L + 14, w = W - 18;
   const xs = c.points.map(p => p[0]), lo = Math.min(...xs), hi = Math.max(...xs);
@@ -35,7 +25,7 @@ function graph(doc, c, top) {
     const y = max * i / 4, x = lo + (hi - lo) * i / 4;
     doc.line(left, Y(y), left + w, Y(y));
     doc.text(c.percent ? `${y}%` : String(+y.toFixed(2)), left - 2, Y(y) + 1, { align: 'right' });
-    doc.text(String(hi - lo > 10 ? Math.round(x) : +x.toFixed(2)), X(x), top + h + 5, { align: 'center' });
+    doc.text(c.xPercent ? `${x.toFixed(1)}%` : String(hi - lo > 10 ? Math.round(x) : +x.toFixed(2)), X(x), top + h + 5, { align: 'center' });
   }
   doc.setDrawColor(15, 118, 110).setLineWidth(0.6);
   c.points.slice(1).forEach((p, i) => doc.line(X(c.points[i][0]), Y(c.points[i][1]), X(p[0]), Y(p[1])));
