@@ -60,6 +60,14 @@ export const WARNING_CATALOG = Object.freeze({
     message:
       'An omnibus one-way analysis of variance (ANOVA) F-test power calculation does not automatically power all pairwise post-hoc comparisons or multiplicity adjustments.',
   },
+  'W-CHI-01': {
+    code: 'W-CHI-01',
+    severity: 'advisory',
+    label: 'Small expected counts',
+    evaluate: ({ methodId }) => methodId?.startsWith('PL-CHI-'),
+    message:
+      'This uses the large-sample chi-square approximation, which can be unreliable when expected cell counts are small. The calculation does not check your table\u2019s cell counts.',
+  },
   'W-ALPHA-01': {
     code: 'W-ALPHA-01',
     severity: 'choice',
@@ -260,7 +268,7 @@ export function buildReportText({
  */
 function attritionReferenceCode(methodId, params, rate) {
   const factor = '(1 - ' + rate + ') * (1 - 1e-12)';
-  if (methodId === 'PL-TT-ONE-01') return { r: 'n_recruit <- ceiling(n / ' + factor + ')', py: 'n_recruit = math.ceil(n / ' + factor + ')' };
+  if (methodId === 'PL-TT-ONE-01' || methodId.startsWith('PL-CHI-')) return { r: 'n_recruit <- ceiling(n / ' + factor + ')', py: 'n_recruit = math.ceil(n / ' + factor + ')' };
   if (methodId === 'PL-TT-PAIRED-01' || methodId === 'PL-PROP-PAIRED-01') return { r: 'n_pairs_recruit <- ceiling(n / ' + factor + ')\nn_recruit <- n_pairs_recruit', py: 'n_pairs_recruit = math.ceil(n / ' + factor + ')\nn_recruit = n_pairs_recruit' };
   if (methodId === 'PL-ANOVA-1W-01') return { r: 'n_per_group_recruit <- ceiling(n_per_group / ' + factor + ')\nn_recruit <- n_per_group_recruit * ' + params.groups, py: 'n_per_group_recruit = math.ceil(n_per_group / ' + factor + ')\nn_recruit = n_per_group_recruit * ' + params.groups };
   return { r: 'n1_recruit <- ceiling(n1 / ' + factor + ')\nn2_recruit <- ceiling(n2 / ' + factor + ')\nn_recruit <- n1_recruit + n2_recruit', py: 'n1_recruit = math.ceil(n1 / ' + factor + ')\nn2_recruit = math.ceil(n2 / ' + factor + ')\nn_recruit = n1_recruit + n2_recruit' };
@@ -445,6 +453,23 @@ while power_at(n1) < ${powerTarget}:
     n1 += 1
 n2 = math.ceil(${k} * n1 * (1 - 1e-12))
 rounded_power = power_at(n1)`;
+  } else if (methodId.startsWith('PL-CHI-')) {
+    const w = Number(params.w), alpha = Number(params.alpha), df = ss.df;
+    rBody = `power_at <- function(n) pwr::pwr.chisq.test(w=${w}, N=n, df=${df}, sig.level=${alpha})$power
+n <- max(2, ceiling(pwr::pwr.chisq.test(w=${w}, df=${df}, sig.level=${alpha}, power=${powerTarget})$N))
+while (n > 2 && power_at(n - 1) >= ${powerTarget}) n <- n - 1
+while (power_at(n) < ${powerTarget}) n <- n + 1
+rounded_power <- power_at(n)`;
+    pyBody = `from statsmodels.stats.power import GofChisquarePower
+model = GofChisquarePower()
+def power_at(n):
+    return float(model.power(effect_size=${w}, nobs=n, alpha=${alpha}, n_bins=${df + 1}))
+n = max(2, math.ceil(model.solve_power(effect_size=${w}, nobs=None, alpha=${alpha}, power=${powerTarget}, n_bins=${df + 1})))
+while n > 2 and power_at(n - 1) >= ${powerTarget}:
+    n -= 1
+while power_at(n) < ${powerTarget}:
+    n += 1
+rounded_power = power_at(n)  # n_bins - 1 is the degrees of freedom`;
   } else {
     return 'No executable reference template is available for this method.';
   }

@@ -11,8 +11,11 @@ const FISHER = { text: 'Fisher, R. A. (1925). Statistical methods for research w
 const SAS_PCHI = { text: 'SAS Institute. SAS/STAT User’s Guide, PROC POWER: Pearson chi-square test for two proportions.', url: 'https://support.sas.com/documentation/cdl/en/statug/66103/HTML/default/statug_power_details65.htm' };
 const MCNEMAR = { text: 'McNemar, Q. (1947). Note on the sampling error of the difference between correlated proportions or percentages. Psychometrika, 12(2), 153–157.', url: doi('10.1007/BF02295996') };
 
+const PEARSON = { text: 'Pearson, K. (1900). On the criterion that a given system of deviations from the probable in the case of a correlated system of variables is such that it can be reasonably supposed to have arisen from random sampling. Philosophical Magazine, 50(302), 157–175.', url: doi('10.1080/14786440009463897') };
+
 const R_PWR = { text: 'R pwr 1.3-0', url: 'https://CRAN.R-project.org/package=pwr' };
 const statsmodels = (path) => ({ text: 'Python statsmodels', url: `https://statsmodels.org/${path}.html` });
+const CHI_PY = statsmodels('stable/generated/statsmodels.stats.power.GofChisquarePower');
 const T_ONE = statsmodels('stable/generated/statsmodels.stats.power.TTestPower.power');
 
 export const METHOD_SOURCES = Object.freeze({
@@ -47,6 +50,14 @@ export const METHOD_SOURCES = Object.freeze({
     calculation: { text: 'No published source has been identified for this exact conditional power and sample-size calculation.' },
     foundational: MCNEMAR,
     software: [{ text: 'R exact calculation', url: 'https://search.r-project.org/CRAN/refmans/Exact/html/power.paired.test.html' }, { text: 'Independent Python verification' }],
+  },
+  'PL-CHI-IND-01': {
+    formulation: 'Pearson chi-square test of independence, large-sample. Power uses the noncentral chi-square distribution with (rows − 1) × (columns − 1) degrees of freedom and noncentrality N × w².',
+    calculation: COHEN, foundational: PEARSON, software: [R_PWR, CHI_PY],
+  },
+  'PL-CHI-GOF-01': {
+    formulation: 'Pearson chi-square goodness-of-fit test, large-sample, with expected proportions fixed in advance. Power uses the noncentral chi-square distribution with categories − 1 degrees of freedom and noncentrality N × w².',
+    calculation: COHEN, foundational: PEARSON, software: [R_PWR, CHI_PY],
   },
   mean: { formulation: 'Smallest n where the t confidence interval half-width, t × SD / √n, is no more than the margin of error.',
     calculation: { text: 'Penn State STAT 800, lesson 4.6.4, sample size computation.', url: 'https://online.stat.psu.edu/stat800/lesson/4/4.6/4.6.4' },

@@ -21,6 +21,8 @@ const cases = [
   { id: 'PL-ANOVA-1W-01', params: { f: 0.25, groups: 3, alpha: 0.05, power: 0.8 } },
   { id: 'PL-PROP-2-01', params: { p1: 0.3, p2: 0.5, alpha: 0.05, power: 0.8, k: 1.5, alternative: 'two-sided' } },
   { id: 'PL-PROP-2-01', params: { p1: 0.5, p2: 0.3, alpha: 0.05, power: 0.8, k: 1.5, alternative: 'one-sided' } },
+  { id: 'PL-CHI-IND-01', params: { rows: 3, cols: 3, w: 0.3, alpha: 0.05, power: 0.8 } },
+  { id: 'PL-CHI-GOF-01', params: { categories: 3, w: 0.258, alpha: 0.05, power: 0.8 } },
 ];
 
 function engineParams(id, params) {

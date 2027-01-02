@@ -138,6 +138,38 @@ const P = {
   "note": "The two proportions are households changing in opposite directions. Only these discordant pairs carry information.",
   "calc": "Discordant share = 0.08 + 0.20 = 0.28; net change = 0.12"
  },
+ "PL-CHI-IND-01": {
+  "question": "Are two categorical variables associated?",
+  "whenUse": "One sample classified by two categorical variables, such as district and activity level.",
+  "whenNot": "When the same people are measured twice (use McNemar), or when one variable is compared with expected shares (use goodness of fit).",
+  "inputs": "The number of rows and columns, Cohen's w, alpha and target power. Assumes independent observations.",
+  "limitations": "A large-sample approximation that can be unreliable when expected cell counts are small. The calculation does not check your table's cell counts. Clustered designs are not supported.",
+  "design": "categories",
+  "setting": "Physical activity: school survey",
+  "story": "A survey records the district and the activity level (low, moderate or high) of each student.",
+  "ask": "Is activity level associated with district across three districts?",
+  "example": { "rows": 3, "cols": 3, "w": 0.3 },
+  "shown": "3 districts by 3 activity levels; Cohen’s w 0.30",
+  "unit": "Individual student",
+  "note": "The test looks for any association. It does not say which cells differ.",
+  "calc": "Degrees of freedom = (3 − 1) × (3 − 1) = 4"
+ },
+ "PL-CHI-GOF-01": {
+  "question": "Does the distribution of one categorical variable differ from the expected proportions?",
+  "whenUse": "One group, one categorical variable and expected proportions fixed in advance.",
+  "whenNot": "When the expected proportions or model parameters are estimated from the same data, or when two variables are compared (use the test of independence).",
+  "inputs": "The expected proportion in each category, Cohen's w, alpha and target power. Assumes independent observations.",
+  "limitations": "A large-sample approximation that can be unreliable when expected counts are small. The calculation does not check your counts. Clustered designs are not supported.",
+  "design": "categories",
+  "setting": "Physical activity: school survey",
+  "story": "A team expects 30% of students to have low, 40% moderate and 30% high activity levels.",
+  "ask": "Do activity levels differ from 30%, 40% and 30%?",
+  "example": { "props": "0.3, 0.4, 0.3", "categories": 3, "w": 0.258 },
+  "shown": "Expected 30%, 40%, 30%; to detect 40%, 40%, 20%; Cohen’s w 0.258",
+  "unit": "Individual student",
+  "note": "Two studies with the same w can have different category distributions, so keep the proportions with the result.",
+  "calc": "w = √(0.1²/0.3 + 0²/0.4 + 0.1²/0.3) = 0.258"
+ },
  "mean": {
   "question": "What is the average value in one population, and how precisely do you need to know it?",
   "whenUse": "One group, a numeric outcome and a goal of estimating the average to a chosen margin of error.",
@@ -199,7 +231,7 @@ export function solveExample({ id, example }) {
 function allocation(p, s) {
   if (p.design === 'paired') return `${s.nPairs ?? s.n ?? s.totalAnalyzable} complete pairs`;
   const total = s.totalAnalyzable ?? s.n;
-  if (p.design === 'one') return `${total} participants`;
+  if (p.design === 'one' || p.design === 'categories') return `${total} participants`;
   if (p.design === 'three') return `${total / p.example.groups} participants in each of ${p.example.groups} groups (${total} in total)`;
   return `${s.nPerGroup ?? s.n1} and ${s.nPerGroup ?? s.n2} participants (${total} in total)`;
 }

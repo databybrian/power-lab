@@ -12,6 +12,9 @@ export const ASSUME = {
   'PL-PROP-2-01': ['A z-test approximation is used. It is less reliable for very rare or very common outcomes.', IND],
   'PL-PROP-PAIRED-01': ['Only pairs that change carry information. If fewer change than assumed, power falls.', IND]
 };
+const SPARSE = 'A large-sample chi-square approximation is used. It can be unreliable when expected cell counts are small.';
+ASSUME['PL-CHI-IND-01'] = [SPARSE, 'Each participant is counted once, in one cell of the table.', IND];
+ASSUME['PL-CHI-GOF-01'] = [SPARSE, 'Expected proportions are fixed in advance, not estimated from the same data.', IND];
 const CHECKS = [
   'Have you defined the primary outcome?',
   'Is the proposed statistical method consistent with the study design?',

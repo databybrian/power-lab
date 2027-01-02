@@ -5,7 +5,7 @@ import { interpretationHtml, ASSUME, LIMITS } from './interpret.js';
 import { planningReport } from './planning.js';
 import { PROFILES } from './profiles.js';
 
-const NAME = { 'PL-TT-ONE-01': 'One-sample t-test', 'PL-TT-IND-01': 'Independent t-test', 'PL-TT-WELCH-01': 'Welch t-test', 'PL-TT-PAIRED-01': 'Paired t-test', 'PL-ANOVA-1W-01': 'One-way ANOVA', 'PL-PROP-2-01': 'Two proportions', 'PL-PROP-PAIRED-01': 'McNemar test' };
+const NAME = { 'PL-TT-ONE-01': 'One-sample t-test', 'PL-TT-IND-01': 'Independent t-test', 'PL-TT-WELCH-01': 'Welch t-test', 'PL-TT-PAIRED-01': 'Paired t-test', 'PL-ANOVA-1W-01': 'One-way ANOVA', 'PL-PROP-2-01': 'Two proportions', 'PL-PROP-PAIRED-01': 'McNemar test', 'PL-CHI-IND-01': 'Chi-square test of independence', 'PL-CHI-GOF-01': 'Chi-square goodness of fit' };
 const POWER = 'Finds the sample size with a published power function, rounds up, then reports the achieved power.';
 const EXPLAIN = {
   'PL-TT-WELCH-01': 'Increases the sample until the Welch power function reaches the target.',
@@ -22,25 +22,28 @@ function versions(id, ss) {
 
 function reportText(args, result) {
   const { methodId: id, params: p, ss, adj, adjustments, warnings } = args;
-  const paired = id.includes('PAIRED'), unit = paired ? 'complete pairs' : 'participants';
+  const paired = id.includes('PAIRED'), chi = id.startsWith('PL-CHI-'), unit = paired ? 'complete pairs' : 'participants';
   const text = interpretationHtml(result).match(/<p>.*?<\/p>/gs).slice(0, 2).map(h => h.replace(/<[^>]+>/g, ''));
-  const effect = 'p12' in p ? `discordance p12 = ${p.p12}, p21 = ${p.p21}` : 'p1' in p ? `p1 = ${p.p1} against p2 = ${p.p2}` : 'meanDiff' in p ? `a mean difference of ${p.meanDiff}` : 'f' in p ? `f = ${p.f}` : `d = ${p.d}`;
-  const alpha = id === 'PL-ANOVA-1W-01' ? 'an alpha' : `a ${p.alternative === 'one-sided' ? 'one-sided' : 'two-sided'} alpha`;
+  const effect = 'p12' in p ? `discordance p12 = ${p.p12}, p21 = ${p.p21}` : 'p1' in p ? `p1 = ${p.p1} against p2 = ${p.p2}` : 'meanDiff' in p ? `a mean difference of ${p.meanDiff}` : 'f' in p ? `f = ${p.f}` : 'w' in p ? `w = ${p.w}` : `d = ${p.d}`;
+  const table = id === 'PL-CHI-IND-01' ? ` in a ${p.rows} x ${p.cols} table (degrees of freedom ${ss.df})` : id === 'PL-CHI-GOF-01' ? ` against expected proportions ${p.props} (degrees of freedom ${ss.df})` : '';
+  const alpha = id === 'PL-ANOVA-1W-01' || chi ? 'an alpha' : `a ${p.alternative === 'one-sided' ? 'one-sided' : 'two-sided'} alpha`;
   const ANALYSIS = { 'PL-TT-ONE-01': 'Compare the average with the reference value using a one-sample t-test. Report the difference with a confidence interval.',
     'PL-TT-IND-01': 'Compare the two averages using a pooled-variance t-test. Report the difference with a confidence interval.',
     'PL-TT-WELCH-01': 'Compare the two averages using Welch’s t-test. Report the difference with a confidence interval.',
     'PL-TT-PAIRED-01': 'Analyze within-pair differences using a paired t-test. Report the mean difference with a confidence interval.',
     'PL-ANOVA-1W-01': 'Test for differences between group averages using a one-way ANOVA F-test. Specify pairwise comparisons and multiplicity handling in advance; this sample is not sized for them.',
     'PL-PROP-2-01': 'Compare the proportions using a two-proportion z-test. Report the difference with a confidence interval.',
-    'PL-PROP-PAIRED-01': 'Test the discordant pairs using the exact McNemar test. Report both discordant proportions.' };
+    'PL-PROP-PAIRED-01': 'Test the discordant pairs using the exact McNemar test. Report both discordant proportions.',
+    'PL-CHI-IND-01': 'Cross-tabulate the two variables and test association with the Pearson chi-square test. Check expected cell counts first. Report the table and Cohen’s w.',
+    'PL-CHI-GOF-01': 'Compare the observed counts with the expected proportions using the Pearson chi-square goodness-of-fit test. Check expected counts first. Report observed and expected proportions.' };
   return planningReport({ mode: 'groups', question: PROFILES.find(x => x.id === id).question,
-    design: paired ? 'Paired measurements' : id.includes('ONE-01') ? 'One group' : id.includes('ANOVA') ? 'Three or more independent groups' : 'Two independent groups',
+    design: id === 'PL-CHI-IND-01' ? 'Two categorical variables' : id === 'PL-CHI-GOF-01' ? 'One categorical variable' : paired ? 'Paired measurements' : id.includes('ONE-01') ? 'One group' : id.includes('ANOVA') ? 'Three or more independent groups' : 'Two independent groups',
     method: NAME[id], unit, result: text[0],
     sampling: ['This calculation does not include a sampling design. It assumes independent observations or pairs. Clustered sampling will usually need a larger sample.'],
-    statement: `A sample of ${args.nTotalBase} ${unit} gives ${(ss.achievedPower * 100).toFixed(1)}% power to detect ${effect} at ${alpha} of ${p.alpha}.`,
+    statement: `A sample of ${args.nTotalBase} ${unit} gives ${(ss.achievedPower * 100).toFixed(1)}% power to detect ${effect}${table} at ${alpha} of ${p.alpha}.`,
     inputs: args.inputs.map(([a, b]) => `${a}: ${b}`), approach: METHOD_SOURCES[id].formulation,
     adjustments: adjustments.r > 0 ? `- Attrition ${+(adjustments.r * 100).toFixed(1)}%: recruit ${adj.nRecruit} ${unit}.` : '',
-    curve: '#curve-table', paired, compared: !paired && !id.includes('ONE-01'), analysis: ANALYSIS[id], interpretation: text.join('\n\n'),
+    curve: '#curve-table', paired, compared: !paired && !chi && !id.includes('ONE-01'), analysis: ANALYSIS[id], interpretation: text.join('\n\n'),
     limitations: [...ASSUME[id], ...warnings.map(w => `${w.label}: ${w.message}`), ...LIMITS],
     references: referenceLines(id).join('\n'), software: versions(id, ss) });
 }

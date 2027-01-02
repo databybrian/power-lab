@@ -83,9 +83,9 @@ export function applyAttritionToAllocation({ methodId, sampleSize, attritionRate
   let recruitmentAllocation;
   let recruitmentUnit;
 
-  if (methodId === 'PL-TT-ONE-01') {
+  if (['PL-TT-ONE-01', 'PL-CHI-IND-01', 'PL-CHI-GOF-01'].includes(methodId)) {
     recruitmentAllocation = { nRecruit: inflate(sampleSize.n) };
-    recruitmentUnit = 'observations';
+    recruitmentUnit = methodId === 'PL-TT-ONE-01' ? 'observations' : 'participants';
   } else if (methodId === 'PL-TT-PAIRED-01') {
     recruitmentAllocation = { nPairsRecruit: inflate(sampleSize.n) };
     recruitmentUnit = 'complete pairs';

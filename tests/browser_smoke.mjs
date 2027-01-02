@@ -30,7 +30,7 @@ const temp = await mkdtemp(resolve(tmpdir(), 'power-lab-browser-'));
 try {
   const response = await page.goto('http://127.0.0.1:4173/', { waitUntil: 'networkidle' });
   if (!response?.ok()) throw new Error('Application did not load successfully.');
-  if ((await page.locator('.method-item-btn').count()) !== 10) throw new Error('Start here must list ten methods.');
+  if ((await page.locator('.method-item-btn').count()) !== 12) throw new Error('Start here must list twelve methods.');
   await page.locator('[data-method-id="PL-TT-IND-01"]').click();
   await page.locator('#mp-try-example').click();
   if (!(await page.locator('#kpi-grid').innerText()).includes('128')) throw new Error('Example did not load into the calculator.');
@@ -57,6 +57,24 @@ try {
     if (!(await page.locator('#dynamic-inputs').innerText()).includes(fieldText)) throw new Error('Expected inputs missing for ' + id);
     if (await page.locator('#error-banner').isVisible()) throw new Error('Unexpected calculation error for ' + id);
   }
+
+  // Chi-square: agreed worked values, profiles, validation and report.
+  for (const [id, n] of [['PL-CHI-IND-01', '133'], ['PL-CHI-GOF-01', '145']]) {
+    await page.locator('#tab-start').click();
+    await page.locator(`[data-method-id="${id}"]`).click();
+    await page.locator('#mp-try-example').click();
+    if (!(await page.locator('#kpi-grid').innerText()).includes(n)) throw new Error(`${id} example is wrong.`);
+    if (!(await page.locator('#caveat-flags').innerText()).includes('does not check')) throw new Error(`${id} sparse-count warning is missing.`);
+    const text = await page.evaluate(() => document.getElementById('report-preview').textContent);
+    for (const want of ['degrees of freedom', 'Pearson, K. (1900)', '## Power curve']) if (!text.includes(want)) throw new Error(`${id} report is missing ${want}`);
+  }
+  const shares = page.locator('.calc-grid label.field').filter({ hasText: 'Expected proportions' }).locator('input');
+  await shares.fill('0.5, 0.4');
+  await shares.dispatchEvent('change');
+  if (!(await page.locator('#error-message').innerText()).includes('sum to 1')) throw new Error('Proportions that do not sum to 1 were not rejected.');
+  await shares.fill('0.3, 0.4, 0.3');
+  await shares.dispatchEvent('change');
+  await page.locator('#error-banner').waitFor({ state: 'hidden' });
 
   await page.locator('#method-select').selectOption('PL-PROP-PAIRED-01');
   if (!(await page.locator('#caveat-flags').innerText()).includes('Exact McNemar test')) throw new Error('McNemar exact-test warning missing.');
