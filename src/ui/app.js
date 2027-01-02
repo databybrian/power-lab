@@ -6,7 +6,7 @@ import { evaluateWarnings, STATUS_BADGE as METHOD_BADGE } from './reporting.js';
 import { applyAttritionToAllocation } from '../engine/adjustments.js';
 import { buildPowerCurve, ENGINE_REGISTRY, PowerLabError } from '../engine/index.js';
 
-import { parseProportions } from '../engine/methods/chisq.js';
+import { parseProportions, wFromProportions } from '../engine/methods/chisq.js';
 
 const STATUS_BADGE = 'In development: validation ongoing';
 
@@ -19,7 +19,7 @@ const META = {
   'PL-ANOVA-1W-01': { label: 'Three or more groups (one-way ANOVA)', defaults: { f: .25, groups: 3, alpha: .05, power: .8 }, fields: [['f', "Cohen's f"], ['groups', 'Number of groups (k)'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
   'PL-PROP-2-01': { label: 'Two separate groups (two proportions)', defaults: { p1: .3, p2: .5, alpha: .05, power: .8, k: 1.5, alternative: 'two-sided' }, fields: [['p1', 'Proportion p1'], ['p2', 'Proportion p2'], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)'], ['k', 'Allocation ratio k = n2 / n1'], ['alternative', 'Alternative']] },
   'PL-CHI-IND-01': { label: 'Association between two categories (chi-square test of independence)', defaults: { rows: 3, cols: 3, w: .3, alpha: .05, power: .8 }, fields: [['rows', 'Rows (categories of the first variable)'], ['cols', 'Columns (categories of the second variable)'], ['w', "Cohen's w"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] },
-  'PL-CHI-GOF-01': { label: 'One category against expected shares (chi-square goodness of fit)', defaults: { props: '0.3, 0.4, 0.3', w: .3, alpha: .05, power: .8 }, fields: [['props', 'Expected proportions, separated by commas'], ['w', "Cohen's w"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] }
+  'PL-CHI-GOF-01': { label: 'One category against expected shares (chi-square goodness of fit)', defaults: { props: '0.3, 0.4, 0.3', effect: 'alt', alt: '0.4, 0.4, 0.2', w: .3, alpha: .05, power: .8 }, fields: [['effect', 'How is the effect set?'], ['alt', 'Alternative proportions to detect, separated by commas'], ['props', 'Expected (null) proportions, separated by commas'], ['w', "Cohen's w"], ['alpha', 'Alpha (α)'], ['power', 'Target power (1 − β)']] }
 };
 
 const state = {
@@ -60,14 +60,17 @@ function renderInputs() {
   $('method-full').textContent = META[state.methodId].label;
   const host = $('dynamic-inputs');
   host.replaceChildren();
-  META[state.methodId].fields.forEach(([key, label]) => {
+  fieldsFor(state.methodId).forEach(([key, label]) => {
     const wrap = document.createElement('label');
     wrap.className = 'field';
     const caption = document.createElement('span');
     caption.textContent = label;
     wrap.appendChild(caption);
     let input;
-    if (key === 'alternative') {
+    if (key === 'effect') {
+      input = document.createElement('select');
+      [['alt', 'From alternative proportions'], ['w', 'Advanced: enter Cohen’s w']].forEach(([value, text]) => input.add(new Option(text, value)));
+    } else if (key === 'alternative') {
       input = document.createElement('select');
       ['two-sided', 'one-sided'].forEach(v => {
         const o = document.createElement('option');
@@ -77,9 +80,9 @@ function renderInputs() {
       });
     } else {
       input = document.createElement('input');
-      input.type = key === 'props' ? 'text' : 'number';
-      if (key !== 'props') input.step = ['groups', 'rows', 'cols'].includes(key) ? '1' : key === 'k' ? '0.1' : '0.01';
-      if (key !== 'd' && key !== 'props') {
+      input.type = ['props', 'alt'].includes(key) ? 'text' : 'number';
+      if (!['props', 'alt'].includes(key)) input.step = ['groups', 'rows', 'cols'].includes(key) ? '1' : key === 'k' ? '0.1' : '0.01';
+      if (!['d', 'props', 'alt'].includes(key)) {
         input.min = ['groups', 'rows', 'cols'].includes(key) ? '2' : key === 'p1' || key === 'p2' ? '0' : key === 'alpha' ? '0.001' : key === 'power' ? '0.05' : '0.001';
       }
       if (key === 'p1' || key === 'p2') input.max = '1';
@@ -88,9 +91,10 @@ function renderInputs() {
     }
     input.value = state.params[state.methodId][key];
     input.addEventListener('change', () => {
-      state.params[state.methodId][key] = key === 'alternative' || key === 'props'
+      state.params[state.methodId][key] = ['alternative', 'props', 'alt', 'effect'].includes(key)
         ? input.value
         : (input.value === '' ? NaN : Number(input.value));
+      if (key === 'effect') renderInputs();
       calculate();
     });
     wrap.appendChild(input);
@@ -121,6 +125,14 @@ function renderInputs() {
 
 const isMatched = id => id.includes('PAIRED') && state.pairing === 'matched';
 
+// Goodness of fit shows either the alternative proportions or w, and the expected proportions first.
+function fieldsFor(id) {
+  if (id !== 'PL-CHI-GOF-01') return META[id].fields;
+  const by = Object.fromEntries(META[id].fields.map(f => [f[0], f]));
+  const effect = state.params[id].effect;
+  return ['props', 'effect', effect === 'w' ? 'w' : 'alt', 'alpha', 'power'].map(k => by[k]);
+}
+
 // One rule for every method: a one-sided test runs in the direction of the values entered.
 function engineParams(id, p) {
   const e = { ...p };
@@ -128,7 +140,10 @@ function engineParams(id, p) {
   if (id === 'PL-TT-PAIRED-01') { e.d = Math.abs(p.d); e.dz = e.d; }
   if (id === 'PL-TT-ONE-01' && p.alternative === 'one-sided') e.alternative = p.d < 0 ? 'less' : 'greater';
   if (id === 'PL-PROP-PAIRED-01' && p.alternative === 'one-sided') e.alternative = p.p12 < p.p21 ? 'less' : 'greater';
-  if (id === 'PL-CHI-GOF-01') e.categories = parseProportions(p.props).length;
+  if (id === 'PL-CHI-GOF-01') {
+    e.categories = parseProportions(p.props).length;
+    if (p.effect !== 'w') e.w = wFromProportions(p.props, p.alt);
+  }
   return e;
 }
 
@@ -180,7 +195,7 @@ function renderOutputs() {
   $('kpi-grid').innerHTML = cards.map(v => '<div class="kpi"><div class="kpi-label">' + v[0] + '</div><div class="kpi-value">' + v[1] + '</div></div>').join('');
   updateFixed(id, ep, isMatched(id));
   drawCurve(curve, p.power, n, ss.achievedPower);
-  renderReport({ matched: isMatched(id), methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, inputs: META[id].fields.map(([key, label]) => [label, p[key]]) }, { matched: isMatched(id), methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
+  renderReport({ matched: isMatched(id), methodId: id, methodLabel: META[id].label, params: p, ss, nTotalBase: nTotal, adj, adjustments: state.adjustments, curve, warnings, w: ep.w, inputs: fieldsFor(id).map(([key, label]) => key === 'effect' ? [label, p.effect === 'w' ? 'Cohen’s w entered directly' : `From alternative proportions (Cohen’s w ${ep.w.toFixed(3)})`] : [label, p[key]]) }, { matched: isMatched(id), methodId: id, params: ep, ss, nTotal, adj, r: state.adjustments.r }, ep);
 }
 
 function selectMethodInCalculator(id, example, { resetAttrition = false } = {}) {

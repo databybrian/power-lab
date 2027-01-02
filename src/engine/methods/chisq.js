@@ -85,6 +85,15 @@ export const chiIndSampleSize = p => sampleSize('PL-CHI-IND-01', independenceDf(
 export const chiGofPower = p => power(goodnessDf(p), p);
 export const chiGofSampleSize = p => sampleSize('PL-CHI-GOF-01', goodnessDf(p), p);
 
+// Cohen's w between the expected (null) and alternative proportions.
+export function wFromProportions(nullText, altText) {
+  const p0 = parseProportions(nullText), p1 = parseProportions(altText);
+  if (p0.length !== p1.length) throw new PowerLabError('DOMAIN_ERROR', 'Enter the same number of expected and alternative proportions.', {});
+  const w = Math.sqrt(p0.reduce((sum, v, i) => sum + (p1[i] - v) ** 2 / v, 0));
+  if (!(w > 1e-9)) throw new PowerLabError('DOMAIN_ERROR', 'The alternative proportions must differ from the expected proportions.', {});
+  return w;
+}
+
 // Expected proportions under the null, typed as a list. They do not change the sample size when w is entered.
 export function parseProportions(text) {
   const parts = String(text).split(',').map(s => s.trim()).filter(Boolean);

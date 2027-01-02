@@ -68,7 +68,7 @@ try {
     const text = await page.evaluate(() => document.getElementById('report-preview').textContent);
     for (const want of ['degrees of freedom', 'Pearson, K. (1900)', '## Power curve']) if (!text.includes(want)) throw new Error(`${id} report is missing ${want}`);
   }
-  const shares = page.locator('.calc-grid label.field').filter({ hasText: 'Expected proportions' }).locator('input');
+  const shares = page.locator('.calc-grid label.field').filter({ hasText: 'Expected (null) proportions' }).locator('input');
   await shares.fill('0.5, 0.4');
   await shares.dispatchEvent('change');
   if (!(await page.locator('#error-message').innerText()).includes('sum to 1')) throw new Error('Proportions that do not sum to 1 were not rejected.');
@@ -159,7 +159,7 @@ try {
 
   await page.locator('#tab-report').click();
   const report = await page.locator('#report-preview').innerText();
-  for (const want of ['## Sample-size justification', 'power to detect', '## Design adjustments', 'Calculator version 0.6.0']) if (!report.includes(want)) throw new Error('Report is missing ' + want);
+  for (const want of ['## Sample-size justification', 'power to detect', '## Design adjustments', 'Calculator version 0.6.1']) if (!report.includes(want)) throw new Error('Report is missing ' + want);
   const generatedCode = await page.evaluate(() => document.getElementById('code-r').textContent + document.getElementById('code-py').textContent);
   if (!generatedCode.includes('power_at') || !generatedCode.includes('power_proportions_2indep') || generatedCode.includes('UNVERIFIED REFERENCE TEMPLATE')) throw new Error('Executable R/Python reference code was not generated.');
   const [download] = await Promise.all([
@@ -296,7 +296,7 @@ try {
     const png = await take('png');
     if (png.readUInt32BE(16) !== 1600 || png.readUInt32BE(20) !== 900) throw new Error(`${mode} PNG is not 1600 x 900.`);
     const csv = (await take('csv')).toString('utf8');
-    for (const want of ['Power Lab version,0.6.0', 'Date,', method, 'Mode,', 'Status,Selected checks passed.', 'Inputs', 'Adjustments', 'Planned', ',yes']) {
+    for (const want of ['Power Lab version,0.6.1', 'Date,', method, 'Mode,', 'Status,Selected checks passed.', 'Inputs', 'Adjustments', 'Planned', ',yes']) {
       if (!csv.includes(want)) throw new Error(`${mode} CSV is missing ${want}`);
     }
     await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('blocked')); });
@@ -328,6 +328,23 @@ try {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth);
   if (wide > 390) throw new Error(`matched view overflows: ${wide}`);
   if (pageErrors.length) throw new Error(pageErrors.join('; '));
+  // Chi-square wording and goodness-of-fit effect from proportions.
+  await page.locator('#method-select').selectOption('PL-CHI-GOF-01');
+  await page.locator('#adj-r').evaluate(el => { el.value = '0'; el.dispatchEvent(new Event('change')); });
+  const need = async want => { const t = await page.locator('#kpi-grid .kpi').first().textContent(); if (!t.endsWith(want)) throw new Error(`goodness of fit n: ${t}, wanted ${want}`); };
+  await need('145');
+  let text = await page.locator('#report-preview').textContent();
+  if (!text.includes('alternative proportions 0.4, 0.4, 0.2') || /two-sided/i.test(text)) throw new Error('goodness of fit report (proportions)');
+  await page.locator('#dynamic-inputs select').selectOption('w');
+  const wInput = page.locator('#dynamic-inputs label').filter({ hasText: "Cohen's w" }).locator('input');
+  await wInput.fill('0.3'); await wInput.dispatchEvent('change');
+  await need('108');
+  text = await page.locator('#report-preview').textContent();
+  if (!text.includes('alternative distribution was not specified')) throw new Error('goodness of fit report (w)');
+  await page.locator('#method-select').selectOption('PL-CHI-IND-01');
+  await need('133');
+  const { writeFile } = await import('node:fs/promises');
+  await writeFile('/tmp/chi_ind.py', await page.locator('#code-py').textContent());
   console.log('matched pairs checks passed');
   console.log(JSON.stringify({
     result: 'PASS',
