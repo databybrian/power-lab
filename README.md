@@ -48,7 +48,7 @@ Attrition inflation is available as a separate recruitment adjustment: `ceil(n /
 
 ## Application
 
-The interface has four tabs: Start here, Calculator, Interpretation, and Report & code. The power curve is generated from the same method-specific engine function as the displayed calculation.
+The interface has four tabs: Start here, Calculator, Interpretation, and Report & code. The power curve is generated from the same method-specific engine function as the displayed calculation. Each curve can be copied or downloaded as a 1600 x 900 image, or downloaded as a CSV file with its inputs, adjustments and validation status.
 
 ## Run locally
 

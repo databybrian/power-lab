@@ -499,7 +499,7 @@
         </details>
         <div id="rounds-out" aria-live="polite"></div>
         <details class="tool" id="rounds-sens" hidden><summary>Sensitivity analysis</summary><p class="help">Default values are half and double each ICC, and nearby sizes. They are not recommendations. To try your own, enter numbers separated by commas.</p><label class="field"><span>Students per class or per cluster</span><input type="text" inputmode="decimal" id="s-m"></label><label class="field"><span>Classes per school</span><input type="text" inputmode="decimal" id="s-k"></label><label class="field"><span>ICC</span><input type="text" inputmode="decimal" id="s-icc"></label><label class="field"><span>ICC, same class</span><input type="text" inputmode="decimal" id="s-icc1"></label><label class="field"><span>ICC, same school</span><input type="text" inputmode="decimal" id="s-icc2"></label><div id="rounds-sens-out"></div></details>
-        <div id="rounds-chart"><div id="rounds-curve"></div><p class="help" id="rounds-curve-note"></p><details class="tool" id="rounds-table"></details></div>
+        <div id="rounds-chart"><div id="rounds-curve"></div><p class="help" id="rounds-curve-note"></p><details class="tool" id="rounds-table"></details><div class="curve-export"><button type="button" class="tool-btn" data-export="copy">Copy image</button><button type="button" class="tool-btn" data-export="png">Download PNG</button><button type="button" class="tool-btn" data-export="csv">Download CSV</button><p class="help" role="status"></p></div></div>
       </div>
       <div id="single" class="card" hidden>
         <label class="field"><span>Calculation</span><select id="single-method"></select></label>
@@ -513,7 +513,7 @@
           <label class="field" id="d-method-field"><span>Allocation across strata</span><select id="d-method"><option value="proportional">Proportional to size</option><option value="neyman">Neyman: size and spread</option></select></label>
         </details>
         <div id="single-out" aria-live="polite"></div>
-        <div id="single-chart"><div id="single-curve"></div><p class="help" id="single-curve-note"></p><details class="tool" id="single-table"></details></div>
+        <div id="single-chart"><div id="single-curve"></div><p class="help" id="single-curve-note"></p><details class="tool" id="single-table"></details><div class="curve-export"><button type="button" class="tool-btn" data-export="copy">Copy image</button><button type="button" class="tool-btn" data-export="png">Download PNG</button><button type="button" class="tool-btn" data-export="csv">Download CSV</button><p class="help" role="status"></p></div></div>
         <details class="tool"><summary>I already know my sample size</summary><label class="field"><span>Participants</span><input type="number" id="single-n" min="2" step="1"></label><p id="single-known" aria-live="polite"></p></details>
       </div>
       <div class="calc-grid">
@@ -576,6 +576,7 @@
               <h2>Power Curve</h2>
             </div>
             <div id="curve-container" class="curve-container" role="img" aria-label="Sample size versus statistical power curve"></div>
+            <div class="curve-export"><button type="button" class="tool-btn" data-export="copy">Copy image</button><button type="button" class="tool-btn" data-export="png">Download PNG</button><button type="button" class="tool-btn" data-export="csv">Download CSV</button><p class="help" role="status"></p></div>
 
             <details class="table-disclosure">
               <summary>Show the curve as a table</summary>
@@ -679,5 +680,6 @@
 <script type="module" src="./src/ui/rounds.js"></script>
 <script type="module" src="./src/ui/about.js"></script>
   <script type="module" src="./src/ui/pdf.js"></script>
+  <script type="module" src="./src/ui/curve-export.js"></script>
 </body>
 </html>

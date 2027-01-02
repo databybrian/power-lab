@@ -98,3 +98,4 @@ main.on-about>:not(#about),.about-off{display:none!important}
 /* The report scrolls inside its own area, so the page does not grow with it. Copy and export stay above it. */
 #report-preview { box-sizing: border-box; height: clamp(420px, 70vh, 650px); max-height: none; overflow-y: auto; }
 @media (max-width: 767px) { #report-preview { height: clamp(300px, 55vh, 480px); } }
+.curve-export{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}.curve-export .help{flex-basis:100%;margin:0}

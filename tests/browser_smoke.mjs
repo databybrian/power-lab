@@ -264,13 +264,35 @@ try {
   await page.locator('[data-mode="groups"]').click();
   if (await page.locator('#rounds').isVisible() || !(await page.locator('#panel-calculator .calc-grid').isVisible())) throw new Error('Returning to Compare groups failed.');
 
+  // Curve exports in all three modes: PNG size, CSV content and the copy fallback.
+  await page.locator('#tab-calculator').click();
+  for (const [mode, box, method] of [['groups', '.chart-card', 'Method,'], ['one', '#single-chart', 'Method,'], ['rounds', '#rounds-chart', 'Method,Change in']]) {
+    await page.locator(`[data-mode="${mode}"]`).click();
+    const take = async kind => {
+      const [file] = await Promise.all([page.waitForEvent('download'), page.locator(`${box} [data-export="${kind}"]`).click()]);
+      const path = resolve(temp, file.suggestedFilename());
+      await file.saveAs(path);
+      if (!file.suggestedFilename().endsWith(`-curve.${kind}`)) throw new Error(`Wrong ${kind} file name: ${file.suggestedFilename()}`);
+      return readFile(path);
+    };
+    const png = await take('png');
+    if (png.readUInt32BE(16) !== 1600 || png.readUInt32BE(20) !== 900) throw new Error(`${mode} PNG is not 1600 x 900.`);
+    const csv = (await take('csv')).toString('utf8');
+    for (const want of ['Power Lab version,0.5.0', 'Date,', method, 'Mode,', 'Status,Selected checks passed.', 'Inputs', 'Adjustments', 'Planned', ',yes']) {
+      if (!csv.includes(want)) throw new Error(`${mode} CSV is missing ${want}`);
+    }
+    await page.evaluate(() => { navigator.clipboard.write = () => Promise.reject(new Error('blocked')); });
+    await page.locator(`${box} [data-export="copy"]`).click();
+    await page.waitForFunction(b => document.querySelector(`${b} [role="status"]`).textContent === 'Copy unavailable. Use Download PNG.', box);
+  }
+
   const visible = await page.evaluate(() => [document.title, document.body.textContent, ...[...document.querySelectorAll('option, optgroup')].map((o) => o.label)].join(' '));
   if (/\u2014|PL-[A-Z]|\bW-[A-Z]|DOMAIN_ERROR/.test(visible.replace(/import [^;]+;/g, ''))) throw new Error('Method codes or long dashes are visible on the page.');
   if (pageErrors.length) throw new Error('Browser runtime errors: ' + pageErrors.join(' | '));
   console.log(JSON.stringify({
     result: 'PASS',
     browser: 'Chromium (Playwright)',
-    checks: ['initial calculation', 'seven method switches including one-sample, Welch and McNemar', 'one-sample direction handling', 'Welch unequal-variance method selection', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', '390px mobile layout', 'no uncaught page errors'],
+    checks: ['initial calculation', 'seven method switches including one-sample, Welch and McNemar', 'one-sample direction handling', 'Welch unequal-variance method selection', 'invalid alpha', 'invalid equal-proportion input and recovery', 'target power must exceed alpha', 'cluster adjustment explicitly excluded', 'attrition adjustment', 'invalid attrition', 'report content and achieved power', 'generated R/Python code display', 'Markdown export equality', 'curve PNG, CSV and copy fallback', '390px mobile layout', 'no uncaught page errors'],
     mobile: layout,
   }, null, 2));
 } finally {

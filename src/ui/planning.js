@@ -1,7 +1,7 @@
 // Planning report: one structure for all three calculator modes.
 import { VERSION } from '../version.js';
 const list = a => a.filter(Boolean).map(t => `- ${t}`).join('\n');
-const STATUS = 'Selected checks passed. Not reviewed by a statistician.';
+export const STATUS = 'Selected checks passed. Not reviewed by a statistician.';
 
 // Five curve points, including the planned one, read from the table shown on the Calculator tab.
 function curveSection(sel) {
