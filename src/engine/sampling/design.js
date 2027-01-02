@@ -6,6 +6,15 @@ const up = v => Math.ceil(v - 1e-9);
 const whole = v => Number.isInteger(v) && v >= 1;
 
 export const designEffect = (m, icc, cv = 0) => 1 + ((cv * cv + 1) * m - 1) * icc;
+// Three levels: m participants per class (secondary unit), k classes per school (primary unit).
+// icc1: same class. icc2: same school, different class. Heo and Leon (2008); Teerenstra et al. (2010).
+export function twoStageDeff(m, k, icc1, icc2) {
+  need(m >= 1, 'Enter at least 1 participant per class (secondary unit).');
+  need(k >= 1, 'Enter at least 1 class per school (secondary units per primary unit).');
+  need(icc1 >= 0 && icc1 <= 1 && icc2 >= 0 && icc2 <= 1, 'Enter both ICCs as decimals from 0 to 1.');
+  need(icc2 <= icc1, 'The school-level ICC cannot be higher than the class-level ICC.');
+  return 1 + (m - 1) * icc1 + m * (k - 1) * icc2;
+}
 export const fpc = (n, N) => n / (1 + (n - 1) / N);
 // Inverse of the adjustments: the simple-random-sample size that n analyzed participants are worth.
 export function effectiveSize(n, { deff = 1, N = null } = {}) {
