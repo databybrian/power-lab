@@ -11,6 +11,9 @@ export const HELP = {
   p2: 'Evidence. Expected proportion in each group, from 0 to 1.',
   p12: 'Evidence. Share of pairs changing yes to no.',
   p21: 'Evidence. Share of pairs changing no to yes.',
+  dzMatched: 'Evidence. Mean within-pair difference divided by the SD of those differences. It is not an independent-groups Cohen’s d.',
+  p12Matched: 'Evidence. Probability that a pair disagrees with the first group yes and the second no. Not a group’s overall proportion.',
+  p21Matched: 'Evidence. Probability that a pair disagrees with the first group no and the second yes. Not a group’s overall proportion.',
   groups: 'Choice. Groups you will compare.',
   rows: 'Choice. At least 2.',
   cols: 'Choice. At least 2.',
@@ -66,8 +69,8 @@ const HELPERS = {
     return m.length < 2 ? NaN : Math.sqrt(m.reduce((x, y) => x + (y - a) ** 2, 0) / m.length) / v[1];
   }, 'f']
 };
-export function renderHelper(id, apply) {
-  const host = $('helper'), h = HELPERS[id];
+export function renderHelper(id, apply, matched) {
+  const host = $('helper'), h = matched && id === 'PL-TT-PAIRED-01' ? [['Mean in first group', 'Mean in second group', 'SD of the within-pair differences'], HELPERS[id][1], HELPERS[id][2]] : HELPERS[id];
   host.hidden = !h; host.open = false;
   if (!h) return;
   host.innerHTML = '<summary>Calculate from means and SDs</summary>' + h[0].map(l => `<label class="field"><span>${l}</span><input inputmode="${l.includes('commas') ? 'text' : 'decimal'}"></label>`).join('') + '<p class="help" aria-live="polite"></p><button type="button" class="tool-btn" disabled>Use this value</button>';
@@ -97,10 +100,10 @@ function smallest(id, p, n) {
   return name.replace('%', (sign * b).toFixed(3));
 }
 let current;
-export function updateFixed(id, params) {
-  current = { id, params };
+export function updateFixed(id, params, matched = current?.matched) {
+  current = { id, params, matched };
   const pairs = id.includes('PAIRED'), two = ['PL-TT-IND-01', 'PL-TT-WELCH-01', 'PL-PROP-2-01'].includes(id);
-  $('fixed-label').textContent = pairs ? 'Complete pairs' : two ? 'Participants in group 1' : id.includes('ANOVA') ? 'Participants per group' : 'Participants';
+  $('fixed-label').textContent = matched ? 'Matched pairs' : pairs ? 'Complete pairs' : two ? 'Participants in group 1' : id.includes('ANOVA') ? 'Participants per group' : 'Participants';
   const n = Number($('fixed-n').value), out = $('fixed-out');
   out.textContent = '';
   if (!$('fixed-n').value) return;

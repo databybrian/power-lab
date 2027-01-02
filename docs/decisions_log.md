@@ -32,3 +32,4 @@
 | Batch 03 design effect applies to the three One group calculations only | Group comparisons need per-group worked values first |
 | Batch 04 takes no precision credit for repeating the same clusters | Cluster autocorrelation is rarely known at planning time |
 | 2027-01-02 | Chi-square: two separate methods, independence and goodness of fit; w entered directly | Different questions, inputs and degrees of freedom (owner) |
+| 2027-01-02 | Matched distinct pairs: an option in the paired t-test and McNemar, no new formula; incomplete-pair loss entered per pair; version 0.6.0 | Same within-pair analysis; one member lost makes the pair incomplete (owner) |

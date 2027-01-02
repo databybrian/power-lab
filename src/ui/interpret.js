@@ -24,6 +24,7 @@ const CHECKS = [
   'Have you considered clustering, repeated measurements or other design features?',
   'Does the planned analysis match the assumptions used in the calculation?'
 ];
+export const MATCHING = 'Matching can improve comparability on the characteristics used to form pairs, but it does not necessarily control for differences in other characteristics.';
 export const LIMITS = [
   'Power does not guarantee a statistically significant result.',
   'Power does not represent the probability that a conclusion is correct.',
@@ -34,18 +35,18 @@ export const LIMITS = [
 const list = items => `<ul>${items.map(i => `<li>${i}</li>`).join('')}</ul>`;
 const num = v => v.toLocaleString('en-US');
 
-export function interpretationHtml({ methodId, params, ss, nTotal, adj, r }) {
-  const unit = methodId.includes('PAIRED') ? 'complete pairs' : 'participants';
+export function interpretationHtml({ methodId, params, ss, nTotal, adj, r, matched }) {
+  const unit = matched ? 'matched pairs' : methodId.includes('PAIRED') ? 'participants with complete measurements' : 'participants';
   const split = (a, b) => a === b ? ` (${num(a)} per group)` : ` (${num(a)} and ${num(b)} in the two groups)`;
   const per = ss.n1 ? split(ss.n1, ss.n2) : ss.nPerGroup ? ` (${num(ss.nPerGroup)} per group)` : '';
   const ra = adj.recruitmentAllocation;
   const target = +(params.power * 100).toFixed(1);
   const achieved = (ss.achievedPower * 100).toFixed(1);
-  let result = `To detect the effect you assumed with ${target}% power, you need <b>${num(nTotal)} ${unit}</b>${per} in the analysis. Because sample sizes are rounded up, achieved power is ${achieved}%.`;
-  if (r > 0) result += ` Allowing for ${+(r * 100).toFixed(1)}% attrition, recruit ${num(adj.nRecruit)}${unit === 'complete pairs' ? ' pairs' : ''}${ra?.n1Recruit ? split(ra.n1Recruit, ra.n2Recruit) : ''}.`;
+  let result = `To detect the effect you assumed with ${target}% power, you need <b>${num(nTotal)} ${unit}</b>${per}${matched ? ` (${num(2 * nTotal)} people)` : ''} in the analysis. Because sample sizes are rounded up, achieved power is ${achieved}%.`;
+  if (r > 0) result += ` Allowing for ${+(r * 100).toFixed(1)}% attrition, recruit ${num(adj.nRecruit)}${matched ? ` matched pairs (${num(2 * adj.nRecruit)} people)` : methodId.includes('PAIRED') ? ' participants' : ''}${ra?.n1Recruit ? split(ra.n1Recruit, ra.n2Recruit) : ''}.`;
   return `<h3>What the result means</h3><p>${result}</p>
     <h3>Understanding power</h3><p>Power is the chance that the study detects an effect of the assumed size, if that effect is real. ${target}% power is not ${/^(8|11|18)/.test(String(target)) ? 'an' : 'a'} ${target}% chance that your conclusion is correct. Alpha is the risk you accept of finding a difference when there is none. A smaller effect needs a larger sample.</p>
     <h3>Assumptions and why they matter</h3>${list(ASSUME[methodId])}
     <h3>Study planning checklist</h3><div class="checks">${CHECKS.map(c => `<label><input type="checkbox"> <span>${c}</span></label>`).join('')}</div>
-    <h3>Limitations and further reading</h3>${list(LIMITS)}<div class="reading">${referencesHtml(methodId)}</div>`;
+    <h3>Limitations and further reading</h3>${list(matched ? [MATCHING, ...LIMITS] : LIMITS)}<div class="reading">${referencesHtml(methodId)}</div>`;
 }
