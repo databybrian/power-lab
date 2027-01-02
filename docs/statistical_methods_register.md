@@ -189,3 +189,10 @@ src/engine/sampling/design.js. Order: n, design effect, finite population correc
 | Neyman allocation | n x Nh Sh / sum(Nk Sk) | Penn State STAT 506, lesson 6 (optimal, equal cost) | SD .5/.4/.45/.3: 182, 110, 82, 28 |
 
 Conventions: m is people sampled per cluster; each stratum is rounded up; no minimum number of clusters is set (needs a source). Group comparisons have no design effect.
+
+## Batch 04: repeated cross-sectional design (January 2, 2027)
+src/engine/methods/rounds.js. Two independent rounds. Percentages: existing two-proportion z-test. Averages: existing independent t-test. Not reviewed by a statistician.
+- Each round: n, design effect 1 + ((CV^2 + 1)m - 1) x ICC, non-response, whole clusters. A fixed sample is worth floor(n / design effect).
+- No credit for returning to the same clusters (owner decision). With a non-negative cluster autocorrelation this errs toward a larger sample.
+- Pinned (assumed inputs): 40% to 50%, power 0.80: 388 per round; ICC 0.05, m 30, 10% non-response: 951, 1,057, 36 clusters. Fixed 1,070 and 1,420: power 0.999 without design effect, 0.888 with 2.45; smallest rise from 40% to 45.6% and 48.8%.
+- Not covered: strata, finite population correction, unequal planned rounds.

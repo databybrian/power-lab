@@ -50,6 +50,8 @@ jobs:
         run: node tests/codegen_consistency.mjs
       - name: Verify generated one-group code
         run: node tests/single_codegen.mjs
+      - name: Verify generated two-round code
+        run: node tests/rounds_codegen.mjs
   browser:
     runs-on: ubuntu-24.04
     steps:

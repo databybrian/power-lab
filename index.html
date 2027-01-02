@@ -482,12 +482,27 @@
 
     <!-- TAB 2: CALCULATOR -->
     <section id="panel-calculator" class="tab-panel" role="tabpanel" aria-labelledby="tab-calculator" hidden>
-      <div class="subtabs" role="group" aria-label="Calculation type"><button type="button" data-mode="groups" aria-pressed="true">Compare groups</button><button type="button" data-mode="one" aria-pressed="false">One group</button></div>
+      <div class="subtabs" role="group" aria-label="Calculation type"><button type="button" data-mode="groups" aria-pressed="true">Compare groups</button><button type="button" data-mode="one" aria-pressed="false">One group</button><button type="button" data-mode="rounds" aria-pressed="false">Two rounds</button></div>
+      <div id="rounds" class="card" hidden>
+        <p class="help">For a baseline and an endline with different people in each round.</p>
+        <label class="field"><span>Outcome</span><select id="rounds-outcome"><option value="prop">Percentage (yes or no)</option><option value="mean">Average (numeric)</option></select></label>
+        <label class="field"><span>Question</span><select id="rounds-mode"></select></label>
+        <div id="rounds-inputs" class="input-stack"></div>
+        <details class="tool" id="rounds-design"><summary>Sampling design: clusters and comparability</summary>
+          <label class="field"><span>People sampled per cluster, per round (average)</span><input type="number" id="w-m" min="1" step="1"><small class="help">Choice. Leave blank if you do not sample through clusters. Covers one sampling stage only (for example, schools or classes). Designs that sample schools and then classes are not yet supported, and a single value can understate the sample needed.</small></label>
+          <label class="field"><span>Intracluster correlation (ICC)</span><input type="number" id="w-icc" min="0" max="1" step="0.01"><small class="help">Evidence. How alike people in one cluster are, from a pilot or a similar study. No default.</small></label>
+          <label class="field"><span>Variation in cluster size (CV)</span><input type="number" id="w-cv" min="0" step="0.1"><small class="help">Evidence. Blank means equal sizes.</small></label>
+          <label class="field"><span>Same clusters in both rounds?</span><select id="w-same"><option value="unknown">Not known</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+          <label class="field"><span>Same population in both rounds?</span><select id="w-pop"><option value="unknown">Not known</option><option value="yes">Yes</option><option value="no">No</option></select></label>
+        </details>
+        <div id="rounds-out" aria-live="polite"></div>
+        <div id="rounds-chart"><div id="rounds-curve"></div><p class="help" id="rounds-curve-note"></p><details class="tool" id="rounds-table"></details></div>
+      </div>
       <div id="single" class="card" hidden>
         <label class="field"><span>Calculation</span><select id="single-method"></select></label>
         <div id="single-inputs" class="input-stack"></div>
         <details class="tool" id="design"><summary>Sampling design: clusters, population, strata</summary>
-          <label class="field"><span>People sampled per cluster (average)</span><input type="number" id="d-m" min="1" step="1"><small class="help">Choice. Leave blank if you are not sampling through clusters such as schools or villages.</small></label>
+          <label class="field"><span>People sampled per cluster (average)</span><input type="number" id="d-m" min="1" step="1"><small class="help">Choice. Leave blank if you do not sample through clusters. Covers one sampling stage only (for example, schools or classes). Designs that sample schools and then classes are not yet supported, and a single value can understate the sample needed.</small></label>
           <label class="field"><span>Intracluster correlation (ICC)</span><input type="number" id="d-icc" min="0" max="1" step="0.01"><small class="help">Evidence. How alike people in one cluster are, from a pilot or a similar study. No default.</small></label>
           <label class="field"><span>Variation in cluster size (CV)</span><input type="number" id="d-cv" min="0" step="0.1"><small class="help">Evidence. SD of cluster sizes divided by their mean. Blank means equal sizes.</small></label>
           <label class="field" id="d-pop"><span>Population size</span><input type="number" id="d-n" min="2" step="1"><small class="help">Evidence. Enter only if the population is small enough that the sample is a sizable share of it.</small></label>
@@ -657,6 +672,7 @@
   <footer class="axf"><img src="./assets/power-lab-mark.svg" width="28" height="28" alt="" /><span>Power Lab is an <a href="https://axorient.co.ke/">Axorient</a> product • Practical solutions • © 2026</span></footer>
 
   <script type="module" src="./src/ui/app.js"></script>
+<script type="module" src="./src/ui/rounds.js"></script>
 <script type="module" src="./src/ui/about.js"></script>
 </body>
 </html>

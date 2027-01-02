@@ -210,7 +210,7 @@ $('adj-r').addEventListener('change', () => {
   state.adjustments = { ...state.adjustments, r: Number($('adj-r').value) };
   calculate();
 });
-$('tab-calculator').addEventListener('click', () => setTimeout(() => { if ($('single').hidden) calculate(); }));
+$('tab-calculator').addEventListener('click', () => setTimeout(() => { if (!document.querySelector('#panel-calculator .calc-grid').hidden) calculate(); }));
 $('btn-copy-report').addEventListener('click', async () => {
   try {
     await navigator.clipboard.writeText($('report-preview').textContent);

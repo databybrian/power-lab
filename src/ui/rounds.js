@@ -1,0 +1,166 @@
+// "Two rounds" mode of the Calculator: a repeated cross-sectional design. Writes its own report and code.
+import { roundsPlan, roundsPowerAt } from '../engine/methods/rounds.js';
+import { roundsCode } from './rounds-code.js';
+import { setSlug } from './report.js';
+
+const $ = id => document.getElementById(id);
+const num = v => v.toLocaleString('en-US');
+const pct = v => (v * 100).toFixed(1) + '%';
+const STATUS = 'Selected checks passed. Not reviewed by a statistician.';
+const MODES = { size: 'How many participants per round?', power: 'What power does my sample give?', mde: 'What is the smallest change I can detect?' };
+const NAMES = { prop: 'Change in a percentage between two rounds', mean: 'Change in an average between two rounds' };
+const F = {
+  p1: ['First-round proportion', 0.4, 'Evidence. From a baseline, prior study or pilot.', x => x.outcome === 'prop'],
+  p2: ['Second-round proportion', 0.5, 'Choice. The change that would matter, not the change you hope to see.', x => x.outcome === 'prop' && x.mode !== 'mde'],
+  change: ['Change in the average', 0.5, 'Choice. The smallest change that would matter, in the units measured.', x => x.outcome === 'mean' && x.mode !== 'mde'],
+  sd: ['Standard deviation', 2, 'Evidence. Expected spread, assumed the same in both rounds.', x => x.outcome === 'mean'],
+  alpha: ['Alpha', 0.05, 'Choice. Two-sided.', () => true],
+  power: ['Target power', 0.8, 'Choice. Chance of detecting the change if it is real.', x => x.mode !== 'power'],
+  r1: ['Non-response, first round', 0, 'Evidence. From 0 to less than 1.', x => x.mode === 'size'],
+  r2: ['Non-response, second round', 0, 'Evidence. From 0 to less than 1.', x => x.mode === 'size'],
+  n1: ['Analyzed, first round', 400, 'Evidence. Participants with usable data.', x => x.mode !== 'size'],
+  n2: ['Analyzed, second round', 400, 'Evidence. Participants with usable data.', x => x.mode !== 'size']
+};
+const values = Object.fromEntries(Object.entries(F).map(([k, f]) => [k, f[1]]));
+const pick = () => ({ outcome: $('rounds-outcome').value, mode: $('rounds-mode').value });
+
+function read() {
+  const x = { ...pick() };
+  for (const [k, f] of Object.entries(F)) if (f[3](x)) {
+    if (Number.isNaN(values[k])) throw new Error('Fill in every input with a number.');
+    x[k] = values[k];
+  }
+  const v = id => $(id).value.trim() === '' ? null : Number($(id).value);
+  const m = v('w-m'), icc = v('w-icc'), cv = v('w-cv') ?? 0;
+  if ((m === null) !== (icc === null)) throw new Error('For clustered sampling, enter both people per cluster and the ICC.');
+  if (m === null && cv !== 0) throw new Error('Variation in cluster size applies only to clustered sampling.');
+  x.cluster = m === null ? null : { m, icc, cv };
+  x.sameClusters = $('w-same').value;
+  x.samePopulation = $('w-pop').value;
+  return x;
+}
+
+function notes(x, plan) {
+  const out = [];
+  if (x.samePopulation === 'no') out.push('Warning: the two rounds cover different populations, so a difference between them may not be a change in either one.');
+  else if (x.samePopulation === 'unknown') out.push('Check that both rounds cover the same population, ages and places.');
+  out.push('Without a comparison group, a change cannot be attributed to a program.');
+  out.push('Assumes different people in each round. If the same people are measured twice, use a paired method.');
+  if (x.cluster) out.push('Covers one sampling stage only (for example, schools or classes). Designs that sample schools and then classes are not yet supported, and a single value can understate the sample needed.', 'The same design effect applies to each round. No credit is taken for returning to the same clusters. It depends on the ICC you enter; results with few clusters are unreliable.');
+  else out.push('No clustering allowance. With clustered sampling, such as students sampled through schools, you will usually need more.');
+  if (x.mode !== 'size') out.push('A sample already achieved does not by itself show that a study was adequately powered. This is power for an assumed change, not for the change observed.');
+  if (x.mode === 'size' && x.r1 === 0 && x.r2 === 0) out.push('Non-response is set to zero.');
+  if (x.outcome === 'prop') {
+    const ns = plan.worth || [plan.base, plan.base];
+    const second = x.mode === 'mde' ? plan.rise ?? plan.fall ?? x.p1 : x.p2;
+    if (Math.min(ns[0] * x.p1, ns[0] * (1 - x.p1), ns[1] * second, ns[1] * (1 - second)) <= 5) out.push('Expected counts are 5 or fewer, so the normal approximation is unreliable here.');
+  }
+  return out;
+}
+
+function results(x, plan) {
+  const prop = x.outcome === 'prop';
+  if (x.mode === 'size') {
+    const [a, b] = plan.rounds;
+    const cards = [['Analyze per round', num(a.analyze)], ['Approach, first round', num(a.approach)], ['Approach, second round', num(b.approach)]];
+    if (x.cluster) cards.push(['Clusters, first round', num(a.clusters)], ['Clusters, second round', num(b.clusters)]);
+    const steps = [['Simple random sample per round', num(plan.base)]];
+    if (x.cluster) steps.push([`Design effect ${plan.deff.toFixed(3)}`, (plan.base * plan.deff).toFixed(2)]);
+    steps.push(['Analyze per round, rounded up', num(a.analyze)]);
+    if (x.r1 > 0 || x.r2 > 0) steps.push(['Approach after non-response', `${num(a.approach)} and ${num(b.approach)}`]);
+    if (x.cluster) steps.push([`People in whole clusters of ${x.cluster.m}`, `${num(a.planned)} and ${num(b.planned)}`]);
+    const text = `You need ${num(a.analyze)} analyzable participants in each round to detect this change with ${pct(x.power)} power. Approach ${num(a.approach)} in the first round and ${num(b.approach)} in the second.${x.cluster ? ` Sample ${num(a.clusters)} and ${num(b.clusters)} clusters of ${x.cluster.m}.` : ''}`;
+    return { cards, steps, text };
+  }
+  const steps = x.cluster ? [[`Design effect`, plan.deff.toFixed(3)], ['Worth as a simple random sample', `${num(plan.worth[0])} and ${num(plan.worth[1])}`]] : [];
+  if (x.mode === 'power') return { cards: [['Power', pct(plan.achieved)]], steps, text: `With ${num(x.n1)} and ${num(x.n2)} analyzed participants, power to detect this change is ${pct(plan.achieved)}.` };
+  const cards = prop
+    ? [['Smallest detectable rise', plan.rise === null ? 'Not reachable' : 'to ' + pct(plan.rise)], ['Smallest detectable fall', plan.fall === null ? 'Not reachable' : 'to ' + pct(plan.fall)]]
+    : [['Smallest detectable change', plan.change === null ? 'Not reachable' : '± ' + plan.change.toFixed(3)]];
+  return { cards, steps, text: `With ${num(x.n1)} and ${num(x.n2)} analyzed participants and ${pct(x.power)} power: ${cards.map(c => `${c[0].toLowerCase()} ${c[1]}`).join('; ')}${prop ? ` from ${pct(x.p1)}` : ''}.` };
+}
+
+function draw(x, plan) {
+  const box = $('rounds-curve'), prop = x.outcome === 'prop', size = x.mode === 'size';
+  let points, mark, xName, xTick;
+  if (size) {
+    const lo = Math.max(2, Math.floor(plan.base * 0.4)), hi = Math.ceil(plan.base * 1.6);
+    const ks = [...new Set([...Array.from({ length: 25 }, (_, i) => Math.round(lo + i * (hi - lo) / 24)), plan.base])].sort((a, b) => a - b);
+    const moved = k => Math.ceil(k * plan.deff - 1e-9);
+    points = ks.map(k => ({ x: moved(k), y: roundsPowerAt(x, k, k) }));
+    mark = moved(plan.base); xName = 'Analyzable participants per round'; xTick = v => num(Math.round(v));
+  } else {
+    const centre = prop ? x.p1 : 0;
+    const target = x.mode === 'power' ? (prop ? x.p2 : x.change) : (prop ? plan.rise ?? plan.fall : plan.change);
+    if (target === null) { box.innerHTML = ''; $('rounds-curve-note').textContent = ''; $('rounds-table').hidden = true; return; }
+    let far = centre + 2 * (target - centre);
+    if (prop) far = Math.min(0.999, Math.max(0.001, far));
+    const vs = [...new Set([...Array.from({ length: 25 }, (_, i) => centre + i * (far - centre) / 24), target])].sort((a, b) => a - b);
+    points = vs.map(v => ({ x: v, y: v === centre ? x.alpha : roundsPowerAt(x, ...plan.worth, v) }));
+    mark = target; xName = prop ? 'Second-round proportion' : 'Change in the average';
+    xTick = v => prop ? pct(v) : v.toFixed(2);
+  }
+  $('rounds-table').hidden = false;
+  const w = Math.max(280, box.clientWidth || 600), h = 260, L = 44, R = 22, T = 14, B = 44;
+  const lo = points[0].x, hi = points.at(-1).x, at = points.find(p => p.x === mark).y;
+  const X = v => L + (v - lo) / (hi - lo || 1) * (w - L - R), Y = v => T + (1 - v) * (h - T - B);
+  const text = (a, b, c, anchor = 'middle', extra = '') => `<text x="${a}" y="${b}" text-anchor="${anchor}" fill="#cbd5e1" font-size="11" ${extra}>${c}</text>`;
+  const line = (x1, y1, x2, y2, c, dash = '') => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-dasharray="${dash}"/>`;
+  let g = '';
+  for (let i = 0; i <= 4; i++) g += line(L, Y(i / 4), w - R, Y(i / 4), '#1f2d32') + text(L - 6, Y(i / 4) + 4, i * 25 + '%', 'end');
+  for (let i = 0; i < 5; i++) { const v = lo + i * (hi - lo) / 4; g += text(X(v), h - B + 16, xTick(v), i === 4 ? 'end' : 'middle'); }
+  if (x.mode !== 'power') g += line(L, Y(x.power), w - R, Y(x.power), '#f59e0b', '6 4');
+  g += line(X(mark), Y(0), X(mark), Y(at), '#c9bdf0', '3 3') + `<polyline fill="none" stroke="#2dd4bf" stroke-width="2.5" points="${points.map(p => X(p.x) + ',' + Y(p.y)).join(' ')}"/><circle cx="${X(mark)}" cy="${Y(at)}" r="5" fill="#c9bdf0"/>`;
+  g += text((L + w - R) / 2, h - 8, xName) + text(11, (T + h - B) / 2, 'Statistical power', 'middle', `transform="rotate(-90 11 ${(T + h - B) / 2})"`);
+  box.innerHTML = `<svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Power by ${xName.toLowerCase()}">${g}</svg>`;
+  $('rounds-curve-note').textContent = `${size ? 'n = ' + num(mark) : xTick(mark)}: power ${pct(at)}.${x.mode !== 'power' ? ` Dashed line: target power ${pct(x.power)}.` : ''}`;
+  $('rounds-table').innerHTML = `<summary>Show the ${points.length} curve values</summary><div class="curve-scroll"><table><thead><tr><th>${xName}</th><th>Power</th></tr></thead><tbody>${points.map(p => `<tr${p.x === mark ? ' class="is-required"' : ''}><td>${xTick(p.x)}</td><td>${pct(p.y)}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+function render() {
+  const out = $('rounds-out');
+  try {
+    const x = read(), plan = roundsPlan(x), res = results(x, plan), warn = notes(x, plan), name = NAMES[x.outcome];
+    out.innerHTML = `<div class="single-cards">${res.cards.map(c => `<div class="kpi"><small>${c[0]}</small><b>${c[1]}</b></div>`).join('')}</div>${res.steps.length ? `<h4>How the number was built</h4><table class="steps"><tbody>${res.steps.map(([a, b]) => `<tr><th scope="row">${a}</th><td>${b}</td></tr>`).join('')}</tbody></table>` : ''}${warn.map(t => `<p class="help">${t}</p>`).join('')}`;
+    const inputs = [`- Question: ${MODES[x.mode]}`, ...Object.entries(F).filter(([, f]) => f[3](x)).map(([k, f]) => `- ${f[0]}: ${x[k]}`),
+      ...(x.cluster ? [`- People sampled per cluster: ${x.cluster.m}`, `- ICC: ${x.cluster.icc}`, `- Variation in cluster size (CV): ${x.cluster.cv}`] : []),
+      `- Same clusters in both rounds: ${$('w-same').selectedOptions[0].text}`, `- Same population in both rounds: ${$('w-pop').selectedOptions[0].text}`];
+    const formula = x.outcome === 'prop' ? 'Two-proportion z-test with pooled variance under no change, applied to two independent rounds.' : 'Independent t-test with pooled variance (noncentral t), applied to two independent rounds.';
+    const analysis = x.outcome === 'prop' ? 'Compare the two proportions, and report the difference with a confidence interval.' : 'Compare the two averages, and report the difference with a confidence interval.';
+    const analysisPlan = x.cluster ? `${analysis} The analysis must account for clustering, for example with cluster-robust standard errors or a multilevel model.` : analysis;
+    const refs = [x.outcome === 'prop' ? 'Fleiss, J. L., Levin, B., & Paik, M. C. (2003). Statistical methods for rates and proportions (3rd ed.), subject to formula confirmation.' : 'Cohen, J. (1988). Statistical power analysis for the behavioral sciences (2nd ed.).',
+      ...(x.cluster ? ['Eldridge, S. M., Ashby, D., & Kerry, S. (2006). International Journal of Epidemiology, 35(5), 1292-1300. https://doi.org/10.1093/ije/dyl129'] : [])];
+    $('interpretation-content').innerHTML = `<h3>What the result means</h3><p>${res.text}</p><h3>Assumptions and why they matter</h3><ul>${warn.map(t => `<li>${t}</li>`).join('')}</ul><h3>Analysis plan</h3><p>${analysisPlan}</p>`;
+    $('report-preview').textContent = ['# Power Lab planning report', '## Study and method', `Repeated cross-sectional design. ${name}.`, formula, '## Inputs and assumptions', inputs.join('\n'), '## Results', res.text, res.steps.map(([a, b]) => `- ${a}: ${b}`).join('\n'), '## Analysis plan', analysisPlan, '## Limitations', warn.map(t => `- ${t}`).join('\n'), 'Bias and measurement error are not corrected by a larger sample.', '## References and software', refs.join('\n'), `Validation status: ${STATUS}`].filter(Boolean).join('\n\n');
+    $('rounds-chart').hidden = false; // before drawing, so the width can be measured
+    draw(x, plan);
+    const files = roundsCode(name, x);
+    for (const l of ['r', 'py']) {
+      $(`code-${l}`).textContent = files[l];
+      $(`explain-${l}`).textContent = formula;
+      $(`versions-${l}`).textContent = l === 'r' ? 'Base R.' : 'Tested versions: Python 3.12, SciPy';
+    }
+    setSlug(x.outcome === 'prop' ? 'two-rounds-percentage' : 'two-rounds-average');
+  } catch (e) {
+    out.innerHTML = '<p role="alert"></p>';
+    out.firstChild.textContent = e.message;
+    $('rounds-chart').hidden = true;
+    for (const i of ['interpretation-content', 'report-preview', 'code-r', 'code-py']) $(i).textContent = 'Correct the inputs on the Calculator tab.';
+  }
+}
+
+function inputs() {
+  const x = pick();
+  $('rounds-inputs').innerHTML = Object.entries(F).filter(([, f]) => f[3](x)).map(([k, f]) => `<label class="field"><span>${f[0]}</span><input type="number" step="any" data-w="${k}" value="${Number.isNaN(values[k]) ? '' : values[k]}"><small class="help">${f[2]}</small></label>`).join('');
+  $('rounds-inputs').querySelectorAll('input').forEach(i => i.addEventListener('input', () => { values[i.dataset.w] = i.value === '' ? NaN : Number(i.value); render(); }));
+}
+
+$('rounds-mode').innerHTML = Object.entries(MODES).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+for (const id of ['rounds-outcome', 'rounds-mode']) $(id).addEventListener('change', () => { inputs(); render(); });
+$('rounds-design').addEventListener('input', render);
+$('rounds-design').addEventListener('change', render);
+document.querySelector('[data-mode="rounds"]').addEventListener('click', () => {
+  document.querySelectorAll('#btn-copy-report, #btn-download-md, [data-copy], [data-save]').forEach(e => { e.disabled = false; });
+  render();
+});
+inputs();

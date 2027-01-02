@@ -65,3 +65,9 @@ Achieved sample sizes alone do not show the study was adequately powered.
 ## 11. Before coding Batch 02
 - Source for each new formula, agreed with worked values before coding.
 - Work on a branch `expansion`, merged after tests pass.
+
+## 12. Owner decisions for later batches (January 2, 2027)
+- Batch 05 report, section "Repeated-cluster adjustment", owner wording: "The same sampling clusters may be revisited at baseline and endline, but no reduction in the design effect has been applied for this feature. Such an adjustment requires a defensible estimate of cluster autocorrelation across rounds, which was not available. The calculation therefore uses the specified clustering assumptions without credit for repeated-cluster correlation. The resulting sample requirement should be interpreted alongside the sensitivity analysis."
+- Batch 05 therefore needs a sensitivity analysis before this wording is used.
+- Two-stage sampling: where two levels are both sampling stages (for example, schools and classes), ask for the number of each separately. A school and a class are not interchangeable cluster units. Source and worked values to be agreed before coding.
+- Future enhancement: cluster autocorrelation. Assess Hooper et al. (2016) when it is specified. Do not add a formula only because a reference exists.
